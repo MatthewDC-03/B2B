@@ -6,7 +6,7 @@
         <title>Laravel</title>
         @vite('resources/css/app.css')
     </head>
-    <body class="bg-red-500" >
+    <body class="bg-customBlue" >
         Hello
     </body>
 </html>
