@@ -19,5 +19,3 @@ Route::post('/signup',[AuthController::class,'handleSignup']);
 Route::get('/dashboard',  function(){
     return 'Welcome to Dashboard';
 }) -> middleware('auth');
-
-
