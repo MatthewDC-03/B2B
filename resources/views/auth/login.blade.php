@@ -3,15 +3,15 @@
 @section('title', 'Sign-In')
 
 @section('content')
-    <div class="w-full h-full flex justify-between items-center flex-col">
-        <div class="flex flex-col justify-center items-center gap-3" >
+    <div class="w-full h-full flex justify-between items-center flex-col max-sm:gap-5">
+        <div class="flex flex-col justify-center items-center gap-3 max-sm:gap-1" >
             <h2 class="text-colorBluePrimary text-4xl font-medium" >LOGO</h2>
             <p class="text-md text-center" >
                 Lorem ipsum dolor sit amet consectetur adipiscing elit. Dolor sit amet consectetur adipiscing elit quisque faucibus.
             </p>
         </div>
 
-        <form action="/login" method="post" class="flex flex-col w-full h-fit gap-10">
+        <form action="/login" method="post" class="flex flex-col w-full h-fit gap-10 max-sm:gap-11">
             @csrf
             <input class="border-[.15rem] rounded-md border-colorGray text-lg px-3 py-1 outline-blue-500" type="email" name="email" id="email" placeholder="Email" value="{{old('email')}}" required>
             <input class="border-[.15rem] rounded-md border-colorGray text-lg px-3 py-1 outline-blue-500" type="password" name="password" id="password" placeholder="Password" required>
