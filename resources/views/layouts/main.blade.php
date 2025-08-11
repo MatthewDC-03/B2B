@@ -5,12 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>@yield('title')</title>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope&display=swap" rel="stylesheet" />
     @vite('resources/css/app.css')
 </head>
     <body class="relative h-full flex justify-center items-center w-full bg-secondaryBlue" >
         <div class="h-3/4 w-4/6 z-1 bg-white rounded-2xl shadow-2xl p-2 flex gap-2" >
             <div class=" h-full w-11/12 rounded-xl bg-[url('/public/svg/dummy-image.svg')] bg-no-repeat bg-center bg-cover" ></div>
-            <div class="h-full w-12/12 p-2 py-10" >
+            <div class="h-full w-12/12 p-2 py-8" >
             @yield('content')
             </div>
         </div>
