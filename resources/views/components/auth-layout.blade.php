@@ -9,7 +9,9 @@
     <body class="relative h-full flex justify-center items-center w-full bg-secondaryBlue" >
         <div class="h-3/4 w-4/6 z-1 bg-white rounded-2xl shadow-2xl p-2 flex gap-2" >
             <div class=" h-full w-11/12 rounded-xl bg-[url('/public/svg/dummy-image.svg')] bg-no-repeat bg-center bg-cover" ></div>
-            <div class="h-full w-12/12 bg-red-500" ></div>
+            <div class="h-full w-12/12 bg-red-500" >
+            @yield('content')
+            </div>
         </div>
         <img class="left-0 bottom-0 absolute z-0" src="/svg/package.svg" alt="" srcset="">
         <img class="right-0 top-0 absolute z-0" src="/svg/bag.svg" alt="" srcset="">

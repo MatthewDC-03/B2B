@@ -59,3 +59,12 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+
+## Routes
+    <ul>
+        <a href="/">Home</a>
+        <a href="{{route('auth.loginform')}}">Sign-In</a>
+        <a href="{{route('auth.signupform')}}">Sign-Up</a>
+    </ul>

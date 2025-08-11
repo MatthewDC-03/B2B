@@ -19,3 +19,8 @@ Route::post('/signup',[AuthController::class,'handleSignup']);
 Route::get('/dashboard',  function(){
     return 'Welcome to Dashboard';
 }) -> middleware('auth');
+
+// TEST
+Route::get('/register', function(){
+    return view('auth.register');
+});
