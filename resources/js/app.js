@@ -26,16 +26,16 @@ if (phoneInput) {
             console.log("✅ Valid:", phoneNumber.formatInternational());
             // Show success message
     if (phoneCorrect) {
-        phoneCorrect.textContent = "Valid phone number";
-        phoneCorrect.classList.remove("hidden"); // unhide
-        phoneError.classList.add("hidden"); // hide
+        // phoneCorrect.textContent = "Valid phone number";
+        // phoneCorrect.classList.remove("hidden"); // unhide
+        // phoneError.classList.add("hidden"); // hide
     }
         } else {
             console.log("❌ Invalid phone number");
             if (phoneError) {
-            phoneError.textContent = "Invalid phone number";
-            phoneError.classList.remove("hidden"); // unhide error
-            phoneCorrect.classList.add("hidden"); // unhide error
+            // phoneError.textContent = "Invalid phone number";
+            // phoneError.classList.remove("hidden"); // unhide error
+            // phoneCorrect.classList.add("hidden"); // unhide error
         }
         }
     });

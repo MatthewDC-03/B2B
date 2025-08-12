@@ -11,8 +11,8 @@
 
 </head>
     <body class="relative h-full flex justify-center items-center w-full bg-secondaryBlue" >
-        <div class="h-3/4 w-4/6 z-1 bg-white rounded-2xl shadow-2xl p-2 flex gap-2 max-sm:p-1 max-sm:rounded-none max-sm:h-full max-sm:w-full max-sm:flex-col md:w-11/12 lg:w-4/6" >
-            <div class=" h-full w-11/12 rounded-xl bg-[url('/public/svg/dummy-image.svg')] bg-no-repeat bg-center bg-cover max-sm:w-full" ></div>
+        <div class="h-3/4 w-4/6 z-1 bg-white rounded-2xl shadow-2xl p-2 flex gap-2 max-sm:p-1 max-sm:rounded-none max-sm:h-full max-sm:w-full max-sm:flex-col max-sm:py-6 md:w-11/12 lg:w-4/6" >
+            <div class=" h-full w-11/12 rounded-xl bg-[url('/public/svg/dummy-image.svg')] bg-no-repeat bg-center bg-cover max-sm:w-full max-sm:hidden" ></div>
             <div class="h-full w-12/12 p-2 py-8 max-sm:py-2 md:py-3" >
             @yield('content')
             </div>

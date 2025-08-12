@@ -1,0 +1,1 @@
+<button class="w-full bg-primaryBlue text-white text-lg py-2 rounded-md cursor-pointer md:text-base" type="{{$type}}">{{$placeholder}}</button>
