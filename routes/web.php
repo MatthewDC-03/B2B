@@ -24,11 +24,11 @@ Route::get('/dashboard',  function(){
     }elseif
     //PLACEHOLDER-DASHBOARD-BUYER
     (auth()->user()->role==='buyer'){
-    return 'Welcome to Admin Dashboard';
+    return 'Welcome to Buyer Dashboard';
     }elseif
     //PLACEHOLDER-DASHBOARD-Supplier
     (auth()->user()->role==='supplier'){
-    return 'Welcome to Admin Dashboard';
+    return 'Welcome to Supplier Dashboard';
     }else{
         return 'Authentication Error';
     }
