@@ -15,10 +15,26 @@ Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupfor
 Route::post('/signup',[AuthController::class,'handleSignup']);
 //AUTH-LOGOUT
 
-//DASHBOARD
+//PLACEHOLDER-DASHBOARD-ADMIN
+
 Route::get('/dashboard',  function(){
-    return 'Welcome to Dashboard';
+
+    if(auth()->user()->role==='admin'){
+    return 'Welcome to Admin Dashboard';
+    }elseif
+    //PLACEHOLDER-DASHBOARD-BUYER
+    (auth()->user()->role==='buyer'){
+    return 'Welcome to Buyer Dashboard';
+    }elseif
+    //PLACEHOLDER-DASHBOARD-Supplier
+    (auth()->user()->role==='supplier'){
+    return 'Welcome to Supplier Dashboard';
+    }else{
+        return 'Authentication Error';
+    }
 }) -> middleware('auth');
+
+
 
 // TEST
 Route::get('/register', function(){
