@@ -11,8 +11,11 @@
             </p>
         </div>
 
-        <form action="/login" method="post" class="flex flex-col w-full h-fit gap-10 max-sm:gap-11">
+        <form action="/" method="post" class="flex flex-col w-full h-fit gap-10 max-sm:gap-11">
             @csrf
+            <div class="w-full p-3 rounded-md text-base text-center text-red-950 bg-red-300" >
+                Invalid email or password
+            </div>
             <input class="border-[.15rem] rounded-md border-colorGray text-lg px-3 py-1 outline-blue-500" type="email" name="email" id="email" placeholder="Email" value="{{old('email')}}" required>
             <input class="border-[.15rem] rounded-md border-colorGray text-lg px-3 py-1 outline-blue-500" type="password" name="password" id="password" placeholder="Password" required>
             <button class="w-full bg-primaryBlue text-white text-lg py-2 rounded-md cursor-pointer" type="submit">Login</button>

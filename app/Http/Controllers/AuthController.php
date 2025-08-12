@@ -25,7 +25,7 @@ class AuthController extends Controller
         'email' => $request->email,
         'password' => Hash::make($request->password),
     ]);
-    return redirect('/login') -> with('success', 'You have successfully registered!');
+    return redirect('/') -> with('success', 'You have successfully registered!');
     }
 
 
@@ -40,18 +40,30 @@ class AuthController extends Controller
             'password' => 'required|string',
         ]);
 
+        // both correct
         if(Auth::attempt($credentials)){
             $request->session()->regenerate();
             return redirect('/dashboard');
         }
 
-        return back()->withErrors(['email' => 'Invalid email or password.']);
+        // Check if the email exists
+        $user = User::where('email', $credentials['email'])->first();
+
+        if (!$user){
+            // Email not found or wrong email
+            return back()->withErrors(['email' => 'Invalid email or password']);
+        }
+        // Check if the password is correct
+        if (!Hash::check($credentials['password'], $user->password)){
+            return back()->withErrors(['password' => 'Invalid email or password']);
+        }
+        return redirect('/');
     }
 
     public function logout(Request $request){
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        return redirect('/login');
+        return redirect('/');
     }
 }

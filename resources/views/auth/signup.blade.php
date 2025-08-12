@@ -21,7 +21,7 @@
         <div class="h-[2px] w-full bg-gray-600" ></div>
         <span class="w-full text-center">
             Already have an account?
-            <a class="text-colorBlueSecondary"  href="/login"> Login</a>
+            <a class="text-colorBlueSecondary"  href="/"> Login</a>
         </span>
     </form>
     </div>

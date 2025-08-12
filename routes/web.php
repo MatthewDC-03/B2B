@@ -3,13 +3,11 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
-//HOME
-Route::get('/', [PageController::class,'home']);
 
 
 //AUTH-LOGIN
-Route::get('/login',[AuthController::class,'showLogin'])->name('auth.loginform');
-Route::post('/login',[AuthController::class,'login']);
+Route::get('/',[AuthController::class,'showLogin'])->name('auth.loginform');
+Route::post('/',[AuthController::class,'login']);
 //AUTH-SIGNUP
 Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupform');
 Route::post('/signup',[AuthController::class,'handleSignup']);
