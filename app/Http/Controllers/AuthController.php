@@ -14,16 +14,25 @@ class AuthController extends Controller
         return view('auth.signup');
     }
     //REGISTER USER
-    public function handleSignup(Request $request){
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users',
-            'password' => 'required|string|min:8|confirmed'
-        ]);
-        User::create([
+public function handleSignup(Request $request)
+{
+    $request->validate([
+        'name' => 'required|string|max:255',
+        'email' => 'required|email|unique:users,email',
+        'password' => 'required|string|min:8|confirmed',
+        'companyname' => 'required|string|max:255',
+        'role' => 'required|in:buyer,supplier,both',
+        'phone' => 'required|string|min:10|max:20|unique:users,phone',
+
+    ]);
+
+    User::create([
         'name' => $request->name,
         'email' => $request->email,
         'password' => Hash::make($request->password),
+        'companyname' => $request->companyname,
+        'role' => $request->role,
+        'phone' => $request->phone,
     ]);
     return redirect('/') -> with('success', 'You have successfully registered!');
     }

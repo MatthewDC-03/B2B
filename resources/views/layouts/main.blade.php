@@ -6,7 +6,9 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>@yield('title')</title>
     <link href="https://fonts.googleapis.com/css2?family=Manrope&display=swap" rel="stylesheet" />
-    @vite('resources/css/app.css')
+      @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+
 </head>
     <body class="relative h-full flex justify-center items-center w-full bg-secondaryBlue" >
         <div class="h-3/4 w-4/6 z-1 bg-white rounded-2xl shadow-2xl p-2 flex gap-2 max-sm:p-1 max-sm:rounded-none max-sm:h-full max-sm:w-full max-sm:flex-col md:w-11/12 lg:w-4/6" >
@@ -17,6 +19,7 @@
         </div>
         <img class="max-sm:hidden left-0 bottom-0 absolute z-0" src="/svg/package.svg" alt="" srcset="">
         <img class=" max-sm:hidden right-0 top-0 absolute z-0" src="/svg/bag.svg" alt="" srcset="">
+
     </body>
 </html>
 
