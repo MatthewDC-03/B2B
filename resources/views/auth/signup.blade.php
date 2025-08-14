@@ -34,7 +34,7 @@
     />
     <!-- Phone Number Field -->
 <div class="flex w-full gap-3 h-fit flex-row justify-between items-center">
-    
+
     <x-dropdown
     name="role"
     placeholder="Select Role"
@@ -51,7 +51,16 @@
     hiddenName="phone"
     placeholder="e.g. 912 345 6789"
 />
-</div> 
+</div>
+
+       {{-- Hidden input for the clean E.164 number --}}
+        <input type="hidden" name="phone" id="full-phone">
+
+        {{-- Phone Error --}}
+        <div id="phone-error" class="mt-1 text-sm text-red-600 hidden">Invalid phone number</div>
+        @error('phone')
+            <div class="mt-1 text-sm text-red-600">{{ $message }}</div>
+        @enderror
 
 <x-input
 type="password"
@@ -61,7 +70,7 @@ required
 />
 
 <x-input
-type="password_confirmation"
+type="password"
 name="password_confirmation"
 placeholder="Confirm password"
 required
