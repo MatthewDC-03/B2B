@@ -1,4 +1,4 @@
-<div class="flex flex-col w-fit h-fit justify-between items-center">
+<div class="flex flex-col w-fit h-fit justify-center items-center lg:flex-row lg:gap-3">
     <input
         type="tel"
         id="{{ $id ?? 'phone' }}"
@@ -9,7 +9,12 @@
         required
         {{ $attributes->except(['class', 'id', 'name', 'placeholder']) }}
     />
-    <small id="{{ $id ?? 'phone' }}-error" class="text-red-500 mt-1 hidden"></small>
-    <small id="{{ $id ?? 'phone' }}-correct" class="text-green-500 mt-1 hidden"></small>
-    <input type="hidden" id="{{ $id ?? 'phone' }}_full" name="{{ $hiddenName ?? 'phone' }}">
+
+    {{-- Hidden input for the clean E.164 number --}}
+    <input type="hidden" name="phone" id="full-phone">
+
+    {{-- Phone Error --}}
+    <div>
+        <span id="phone-error" class="mt-1 text-sm text-red-800 bg-red-300 p-2 rounded-sm hidden">Invalid phone number</span>
+    </div>
 </div>

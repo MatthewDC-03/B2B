@@ -7,7 +7,7 @@
     >
         <option value="" disabled selected >{{ $placeholder }}</option>
         @foreach($options as $value => $text)
-            <option class="cursor-pointer" value="{{ $value }}">{{ $text }} {{ old($name) == $value ? 'selected' : '' }} </option>
+            <option class="cursor-pointer" value="{{ $value }}">{{ $text }}</option>
         @endforeach
     </select>
 </div>

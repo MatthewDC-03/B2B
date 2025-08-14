@@ -4,7 +4,7 @@
 @section('title', 'SignUp')
 
 @section('content')
-        <div class="w-full h-full flex justify-between items-center flex-col max-sm:gap-5">
+        <div class="w-full h-full flex justify-around items-center flex-col max-sm:gap-5">
             <div class="flex flex-col justify-center items-center gap-3 max-sm:gap-1 md:gap-1" >
                 <h2 class="text-colorBluePrimary text-4xl font-medium md:text-3xl lg:text-2xl" >LOGO</h2>
                 <p class="text-md text-center md:text-sm" >
@@ -44,24 +44,13 @@
         'both' => 'Both'
     ]"
     />
-
-    <x-phone-input
+        <x-phone-input
     id="phone"
     name="phone_display"
     hiddenName="phone"
     placeholder="e.g. 912 345 6789"
 />
 </div>
-
-       {{-- Hidden input for the clean E.164 number --}}
-        <input type="hidden" name="phone" id="full-phone">
-
-        {{-- Phone Error --}}
-        <div id="phone-error" class="mt-1 text-sm text-red-600 hidden">Invalid phone number</div>
-        @error('phone')
-            <div class="mt-1 text-sm text-red-600">{{ $message }}</div>
-        @enderror
-
 <x-input
 type="password"
 name="password"

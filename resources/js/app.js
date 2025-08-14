@@ -39,7 +39,7 @@ if (phoneInput) {
         }
     };
 
-    phoneInput.addEventListener("blur", validatePhone);
+    phoneInput.addEventListener("input", validatePhone);
 
     // Final check on form submit
     phoneInput.closest("form").addEventListener("submit", (e) => {

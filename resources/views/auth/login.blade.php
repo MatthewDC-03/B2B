@@ -3,7 +3,7 @@
 @section('title', 'Sign-In')
 
 @section('content')
-    <div class="w-full h-full flex justify-between items-center flex-col max-sm:gap-5">
+    <div class="w-full h-full flex justify-around items-center flex-col max-sm:gap-5">
         <div class="flex flex-col justify-center items-center gap-3 max-sm:gap-1 md:gap-1 lg:gap-3" >
             <h2 class="text-colorBluePrimary text-4xl font-medium md:text-3xl lg:text-4xl" >LOGO</h2>
             <p class="text-md text-center md:text-sm lg:text-lg" >
