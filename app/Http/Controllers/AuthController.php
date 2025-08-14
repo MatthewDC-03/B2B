@@ -6,6 +6,9 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+
 
 class AuthController extends Controller
 {
@@ -43,31 +46,48 @@ public function handleSignup(Request $request)
         return view('auth.login');
     }
 
-        public function login(Request $request){
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+        public function login(Request $request) {
+    // Validate input
+    $credentials = $request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string',
+    ]);
+
+    $key = Str::lower($request->input('email')) . '|' . $request->ip();
+
+    // Check rate limit
+    if (RateLimiter::tooManyAttempts($key, 5)) {
+        $seconds = RateLimiter::availableIn($key);
+        return back()->withErrors([
+            'email' => "Too many login attempts. Try again in {$seconds} seconds."
         ]);
-
-        // both correct
-        if(Auth::attempt($credentials)){
-            $request->session()->regenerate();
-            return redirect('/dashboard');
-        }
-
-        // Check if the email exists
-        $user = User::where('email', $credentials['email'])->first();
-
-        if (!$user){
-            // Email not found or wrong email
-            return back()->withErrors(['email' => 'Invalid email or password']);
-        }
-        // Check if the password is correct
-        if (!Hash::check($credentials['password'], $user->password)){
-            return back()->withErrors(['password' => 'Invalid email or password']);
-        }
-        return redirect('/');
     }
+
+    // Check if the email exists
+    $user = User::where('email', $credentials['email'])->first();
+    if (!$user) {
+        RateLimiter::hit($key, 30);
+        return back()->withErrors(['email' => 'The email is not registered.']);
+    }
+
+    // Check if the password is correct
+    if (!Hash::check($credentials['password'], $user->password)) {
+        RateLimiter::hit($key, 30);
+        return back()->withErrors(['password' => 'The password is incorrect.']);
+    }
+
+    // Try to authenticate
+    if (!Auth::attempt($credentials, $request->filled('remember'))) {
+        RateLimiter::hit($key, 30);
+        return back()->withErrors(['email' => 'Invalid email or password.']);
+    }
+
+    // Successful login
+    RateLimiter::clear($key);
+    $request->session()->regenerate();
+
+    return redirect('/dashboard');
+}
 
     public function logout(Request $request){
         Auth::logout();

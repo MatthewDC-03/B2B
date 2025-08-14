@@ -13,21 +13,34 @@
 
         <form action="/" method="post" class="flex flex-col w-full h-fit gap-10 max-sm:gap-11 md:gap-6">
             @csrf
-            <div class="w-full p-3 rounded-md text-base text-center text-red-950 bg-red-300" >
-                Invalid email or password
-            </div>
+
+
             <x-input
             type="email"
             name="email"
             placeholder="Email"
             required
             />
+
+
+
             <x-input
             type="password"
             name="password"
             placeholder="Password"
             required
             />
+            @error('email')
+            <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+            @enderror
+              @error('password')
+              <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+            @enderror
+
             <x-button
             type="submit"
             placeholder="Login"
