@@ -1,9 +1,9 @@
-<div class="flex flex-col w-fit h-fit justify-center items-center lg:flex-row lg:gap-3">
+<div class="flex flex-col w-fit h-fit justify-center items-start">
     <input
         type="tel"
         id="{{ $id ?? 'phone' }}"
         name="{{ $name ?? 'phone_display' }}"
-        class="w-full rounded-md border-[.15em] border-colorGray outline-blue-500 px-3 py-2 md:py-1
+        class="w-fit rounded-md border-[.15em] border-colorGray outline-blue-500 px-3 py-1 text-lg
                focus:border-blue-500 focus:ring focus:ring-blue-200"
         placeholder="{{ $placeholder ?? 'e.g. 912 345 6789' }}"
         required
@@ -15,6 +15,6 @@
 
     {{-- Phone Error --}}
     <div>
-        <span id="phone-error" class="mt-1 text-sm text-red-800 bg-red-300 p-2 rounded-sm hidden">Invalid phone number</span>
+        <span id="phone-error" class="mt-1 text-sm text-red-600 rounded-sm hidden">Invalid phone number</span>
     </div>
 </div>
