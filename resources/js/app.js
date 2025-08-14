@@ -12,9 +12,12 @@ let iti;
 
 
 if (phoneInput) {
+    const container = phoneInput.parentNode;
+    container.style.position = "relative";
     const iti = intlTelInput(phoneInput, {
         initialCountry: "ph",
         nationalMode: true,
+        dropdownContainer: container,
         separateDialCode: true,
         utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.2.1/build/js/utils.js",
     });
@@ -26,15 +29,17 @@ if (phoneInput) {
         if (phoneNumber && phoneNumber.isValid()) {
             phoneError.classList.add("hidden");
             fullPhoneInput.value = phoneNumber.number; // E.164 format
+            console.log("Valid phone number:", fullPhoneInput.value);
             return true;
         } else {
             phoneError.classList.remove("hidden");
             fullPhoneInput.value = "";
+            console.log("Invalid phone number");
             return false;
         }
     };
 
-    phoneInput.addEventListener("input", validatePhone);
+    phoneInput.addEventListener("blur", validatePhone);
 
     // Final check on form submit
     phoneInput.closest("form").addEventListener("submit", (e) => {

@@ -6,13 +6,13 @@
 @section('content')
         <div class="w-full h-full flex justify-between items-center flex-col max-sm:gap-5">
             <div class="flex flex-col justify-center items-center gap-3 max-sm:gap-1 md:gap-1" >
-                <h2 class="text-colorBluePrimary text-4xl font-medium md:text-3xl" >LOGO</h2>
+                <h2 class="text-colorBluePrimary text-4xl font-medium md:text-3xl lg:text-2xl" >LOGO</h2>
                 <p class="text-md text-center md:text-sm" >
                     Lorem ipsum dolor sit amet consectetur adipiscing elit. Dolor sit amet consectetur adipiscing elit quisque faucibus.
                 </p>
             </div>
 
-   <form action="/signup" method="POST" class="flex flex-col w-full h-fit gap-3 max-sm:gap-6 xl:gap-7">
+   <form action="/signup" method="POST" class="flex flex-col w-full h-fit gap-3 max-sm:gap-6 xl:gap-3">
         @csrf
     <x-input
     type="text"
