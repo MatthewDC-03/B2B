@@ -3,7 +3,7 @@
 @section('title', 'Sign-In')
 
 @section('content')
-    <form action="/" method="post" class="flex flex-col w-full h-full gap-10">
+    <form action="/" method="post" class="flex flex-col w-full h-full gap-10 xl:gap-5">
         @csrf
 
 
@@ -34,15 +34,8 @@
             type="submit"
             placeholder="Login"
             />
-            <div class="h-[2px] w-full bg-gray-600" ></div>
-            <span class="w-full text-center md:text-sm lg:text-base">
-                Don't have an account?
-                <a class="text-colorBlueSecondary" href="/signup">Register now!</a>
-            </span>
         </form>
 
     </div>
-
-        <x-button type="submit" placeholder="Login" />
     </form>
 @endsection

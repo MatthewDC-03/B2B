@@ -13,11 +13,11 @@
 
 <body class="relative h-full w-full m-0 p-0 box-border flex justify-center items-center lg:bg-blue-400 lg:h-screen">
     <div
-        class="w-full h-full z-1 bg-white flex flex-col justify-center p-2 lg:flex-row lg:w-4/6 lg:h-11/12 lg:rounded-2xl">
+        class="w-full h-full z-1 bg-white flex flex-col justify-center p-2 lg:flex-row lg:items-center lg:w-4/6 lg:rounded-2xl {{ request()->is('signup') ? "lg:h-11/12" : "lg:h-8/12" }} ">
         <div
             class="w-full min-h-[350px] h-full rounded-xl bg-[url('/public/svg/dummy-image.svg')] md:self-start bg-no-repeat bg-center bg-cover hidden md:block lg:h-full">
         </div>
-        <div class="min-h-fit gap-5 w-full p-2 py-8 flex flex-col justify-around items-center md:h-auto">
+        <div class="min-h-fit gap-5 w-full p-2 py-8 flex flex-col justify-around items-center lg:gap-10 md:h-auto">
             <div class="flex flex-col gap-3 justify-center items-center">
                 <h2 class="text-colorBluePrimary text-5xl text-bold lg:text-4xl">LOGO</h2>
                 <p class="text-md text-justify lg:text-sm">
@@ -26,18 +26,17 @@
                 </p>
             </div>
 
-            <div class="w-full flex flex-col gap-5">
+            <div class="w-full h-fit flex flex-col gap-5">
                 @yield('content')
 
-                <div class="w-full flex flex-col justify-center items-center gap-4">
-                    <div class="h-[2px] w-full bg-gray-600"></div>
-                    <span class="w-full text-center text-md lg:text-sm">
-                        {{ request()->is('signup') ? 'Already have an account?' : "Don't have an account?" }}
-                        <a class="text-colorBlueSecondary" href="{{ request()->is('signup') ? '/' : '/signup' }}">
-                            {{ request()->is('signup') ? 'Login now!' : 'Register now!' }}
-                        </a>
-                    </span>
-                </div>
+                
+                <div class="h-[2px] w-full bg-gray-600"></div>
+                <span class="w-full text-center text-md lg:text-sm">
+                    {{ request()->is('signup') ? 'Already have an account?' : "Don't have an account?" }}
+                    <a class="text-colorBlueSecondary" href="{{ request()->is('signup') ? '/' : '/signup' }}">
+                        {{ request()->is('signup') ? 'Login now!' : 'Register now!' }}
+                    </a>
+                </span>
             </div>
 
         </div>
