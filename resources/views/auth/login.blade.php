@@ -21,7 +21,7 @@
             <div class="mt-1 text-sm text-red-600">
                 {{ $message }}
             </div>
-            @enderror
+        @enderror
 
             @if(session('retry_after'))
                 <div class="" id="rate-limit-msg"
@@ -42,7 +42,6 @@
         </form>
 
     </div>
-        @enderror
 
         <x-button type="submit" placeholder="Login" />
     </form>
