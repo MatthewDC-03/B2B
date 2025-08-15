@@ -13,11 +13,17 @@ Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupfor
 Route::post('/signup',[AuthController::class,'handleSignup']);
 //AUTH-LOGOUT
 
+//EXISTING PHONE NUMBER ROUTE
+Route::post('/check-phone', function(\Illuminate\Http\Request $request){
+    $exists = \App\Models\User::where('phone', $request->phone)->exists();
+    return response()->json(['exists' => $exists]);
+});
+
 //PLACEHOLDER-DASHBOARD-ADMIN
 
 Route::get('/dashboard',  function(){
 
-    
+
     if(auth()->user()->role==='admin'){
     return 'Welcome to Admin Dashboard';
     }elseif

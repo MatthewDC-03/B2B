@@ -38,7 +38,7 @@ public function handleSignup(Request $request)
         'phone' => $request->phone,
     ]);
     return redirect('/') -> with('success', 'You have successfully registered!');
-    }
+}
 
 
     //SHOW LOGIN FORM
@@ -56,29 +56,30 @@ public function handleSignup(Request $request)
     $key = Str::lower($request->input('email')) . '|' . $request->ip();
 
     // Check rate limit
-    if (RateLimiter::tooManyAttempts($key, 5)) {
+    if (RateLimiter::tooManyAttempts($key, 3)) {
         $seconds = RateLimiter::availableIn($key);
         return back()->withErrors([
-            'email' => "Too many login attempts. Try again in {$seconds} seconds."
-        ]);
+            'email' => ""
+        ])->with('retry_after', $seconds);
     }
 
     // Check if the email exists
     $user = User::where('email', $credentials['email'])->first();
     if (!$user) {
-        RateLimiter::hit($key, 30);
+        RateLimiter::hit($key, 60);
         return back()->withErrors(['email' => 'The email is not registered.']);
     }
 
     // Check if the password is correct
     if (!Hash::check($credentials['password'], $user->password)) {
-        RateLimiter::hit($key, 30);
+        RateLimiter::hit($key, 60);
         return back()->withErrors(['password' => 'The password is incorrect.']);
     }
 
+
     // Try to authenticate
     if (!Auth::attempt($credentials, $request->filled('remember'))) {
-        RateLimiter::hit($key, 30);
+        RateLimiter::hit($key, 60);
         return back()->withErrors(['email' => 'Invalid email or password.']);
     }
 
@@ -88,6 +89,8 @@ public function handleSignup(Request $request)
 
     return redirect('/dashboard');
 }
+
+
 
     public function logout(Request $request){
         Auth::logout();

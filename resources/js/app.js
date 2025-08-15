@@ -22,14 +22,33 @@ if (phoneInput) {
         utilsScript: "https://cdn.jsdelivr.net/npm/intl-tel-input@18.2.1/build/js/utils.js",
     });
 
-    const validatePhone = () => {
+    const validatePhone = async () => {
         const countryCode = iti.getSelectedCountryData().iso2.toUpperCase();
         const phoneNumber = parsePhoneNumberFromString(phoneInput.value, countryCode);
 
         if (phoneNumber && phoneNumber.isValid()) {
             phoneError.classList.add("hidden");
-            fullPhoneInput.value = phoneNumber.number; // E.164 format
+            fullPhoneInput.value = phoneNumber.number;// E.164 format
             console.log("Valid phone number:", fullPhoneInput.value);
+            fetch("/check-phone",{
+                method: "POST",
+                headers: {
+                    "Content-Type":"application/json",
+                    "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]').getAttribute("content"),
+                },
+                body: JSON.stringify({phone: fullPhoneInput.value})
+            })
+            .then(response=>response.json())
+            .then(data=>{
+                if(data.exists){
+                    phoneError.textContent="Phone number already registered.";
+                    phoneError.classList.remove("hidden");
+                    fullPhoneInput.value = "";
+                }
+            })
+            .catch(err =>{
+                console.error("Error checking phone:", err);
+            });
             return true;
         } else {
             phoneError.classList.remove("hidden");

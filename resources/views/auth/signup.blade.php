@@ -18,20 +18,34 @@
     type="text"
     name="name"
     placeholder="Name"
-    required
     />
+    @error('name')
+            <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+    @enderror
     <x-input
     type="email"
     name="email"
     placeholder="Email"
-    required
+
     />
+    @error('email')
+            <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+    @enderror
     <x-input
     type="text"
     name="companyname"
     placeholder="Company Name"
-    required
+
     />
+    @error('companyname')
+            <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+    @enderror
     <!-- Phone Number Field -->
 <div class="flex w-full gap-3 h-fit flex-row justify-between items-center">
 
@@ -43,7 +57,13 @@
         'supplier' => 'Supplier',
         'both' => 'Both'
     ]"
+
     />
+    @error('role')
+            <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+    @enderror
         <x-phone-input
     id="phone"
     name="phone_display"
@@ -55,15 +75,21 @@
 type="password"
 name="password"
 placeholder="Password"
-required
+
 />
 
 <x-input
 type="password"
 name="password_confirmation"
 placeholder="Confirm password"
-required
+
 />
+
+@error('password')
+              <div class="mt-1 text-sm text-red-600" >
+                {{$message}}
+            </div>
+@enderror
 <x-button
 type="submit"
 placeholder="Register"

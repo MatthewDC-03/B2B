@@ -41,6 +41,13 @@
             </div>
             @enderror
 
+            @if(session('retry_after'))
+                <div class="" id="rate-limit-msg"
+                    data-seconds="{{session('retry_after')}}"
+                    class="text-red-500 text-sm mt-2">
+                    Too many login attempts. Try again in {{session('retry_after')}} seconds
+                </div>
+            @endif
             <x-button
             type="submit"
             placeholder="Login"
