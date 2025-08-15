@@ -6,7 +6,7 @@
         class="w-fit rounded-md border-[.15em] border-colorGray outline-blue-500 px-3 py-1 text-lg
                focus:border-blue-500 focus:ring focus:ring-blue-200"
         placeholder="{{ $placeholder ?? 'e.g. 912 345 6789' }}"
-        required
+
         {{ $attributes->except(['class', 'id', 'name', 'placeholder']) }}
     />
 
@@ -14,7 +14,9 @@
     <input type="hidden" name="phone" id="full-phone">
 
     {{-- Phone Error --}}
+
     <div>
         <span id="phone-error" class="mt-1 text-sm text-red-600 rounded-sm hidden">Invalid phone number</span>
     </div>
+
 </div>
