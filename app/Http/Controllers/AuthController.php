@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 
 
 class AuthController extends Controller
@@ -21,11 +22,19 @@ public function handleSignup(Request $request)
 {
     $request->validate([
         'name' => 'required|string|max:255',
-        'email' => 'required|email|unique:users,email',
-        'password' => 'required|string|min:8|confirmed',
+        'email' => 'required|email|max:255|unique:users,email',
+          'password' => [
+        'required',
+        'confirmed',
+        Password::min(8)
+            ->letters()     // must have letters
+            ->mixedCase()   // must have upper + lowercase
+            ->numbers()     // must have a number
+            ->uncompromised(), // not in known breached pw list
+    ],
         'companyname' => 'required|string|max:255',
         'role' => 'required|in:buyer,supplier,both',
-        'phone' => 'required|string|min:10|max:20|unique:users,phone',
+        'phone' => 'required|string|min:10|max:20',
 
     ]);
 

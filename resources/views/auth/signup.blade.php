@@ -56,6 +56,8 @@ name="password_confirmation"
 placeholder="Confirm password"
 
 />
+
+
 <x-button
 type="submit"
 placeholder="Register"
