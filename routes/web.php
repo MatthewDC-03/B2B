@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
+use Illuminate\Support\Facades\Storage;
 
 
 //AUTH-LOGIN
@@ -14,10 +15,10 @@ Route::post('/signup',[AuthController::class,'handleSignup']);
 //AUTH-LOGOUT
 
 //EXISTING PHONE NUMBER ROUTE
-Route::post('/check-phone', function(\Illuminate\Http\Request $request){
-    $exists = \App\Models\User::where('phone', $request->phone)->exists();
-    return response()->json(['exists' => $exists]);
-});
+// Route::post('/check-phone', function(\Illuminate\Http\Request $request){
+//     $exists = \App\Models\User::where('phone', $request->phone)->exists();
+//     return response()->json(['exists' => $exists]);
+// });
 
 //PLACEHOLDER-DASHBOARD-ADMIN
 
@@ -38,3 +39,10 @@ Route::get('/dashboard',  function(){
         return 'Authentication Error';
     }
 }) -> middleware('auth');
+
+
+//Google Drive Test
+// Route::get('/test-drive', function () {
+//     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
+//     return 'Uploaded to Google Drive!';
+// });

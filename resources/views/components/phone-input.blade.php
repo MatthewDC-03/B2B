@@ -6,7 +6,7 @@
         class="w-fit rounded-md border-[.15em] border-colorGray outline-blue-500 px-3 py-1 text-lg
                focus:border-blue-500 focus:ring focus:ring-blue-200"
         placeholder="{{ $placeholder ?? 'e.g. 912 345 6789' }}"
-
+        value="{{old($name)}}"
         {{ $attributes->except(['class', 'id', 'name', 'placeholder']) }}
     />
 

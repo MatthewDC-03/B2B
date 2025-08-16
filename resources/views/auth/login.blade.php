@@ -12,16 +12,7 @@
 
 
         <x-input type="password" name="password" placeholder="Password" required />
-        @error('email')
-            <div class="mt-1 text-sm text-red-600">
-                {{ $message }}
-            </div>
-        @enderror
-        @error('password')
-            <div class="mt-1 text-sm text-red-600">
-                {{ $message }}
-            </div>
-        @enderror
+
 
             @if(session('retry_after'))
                 <div class="" id="rate-limit-msg"

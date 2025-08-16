@@ -60,6 +60,21 @@ return [
             'report' => false,
         ],
 
+        //IF YOU WANT ONE THAT USES OAUTH FLOW
+     'google' => [
+        'driver' => 'google',
+        'clientId' => env('GOOGLE_DRIVE_CLIENT_ID'),
+        'clientSecret' => env('GOOGLE_DRIVE_CLIENT_SECRET'),
+        'refreshToken' => env('GOOGLE_DRIVE_REFRESH_TOKEN'),
+        'folderId' => env('GOOGLE_DRIVE_FOLDER_ID'), // target folder in Google Drive
+    ],
+
+    //NO AUTH FLOW NEEDED JUST SERVICE ACCOUNT
+// 'google' => [
+//     'driver' => 'google',
+//     'clientSecretPath' => storage_path('app/google/b2b-backup-469202-051c485ef353.json'),
+//     'folder' => env('GOOGLE_DRIVE_FOLDER_ID', null),
+// ],
     ],
 
     /*
