@@ -1,5 +1,5 @@
-<div class="flex flex-col w-full h-fit justify-center items-start lg:w-fit">
-    <div class="relative w-full">
+<div class="flex flex-col w-fit h-fit justify-center items-start lg:w-fit">
+    <div class="relative">
         <input
         type="tel"
         id="{{ $id ?? 'phone' }}"

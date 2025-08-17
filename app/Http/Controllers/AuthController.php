@@ -21,7 +21,7 @@ class AuthController extends Controller
 public function handleSignup(Request $request)
 {
     $request->validate([
-        'name' => 'required|string|max:255',
+        'name' => 'required|string|max:255|min:5',
         'email' => 'required|email|max:255|unique:users,email',
           'password' => [
         'required',
@@ -32,7 +32,7 @@ public function handleSignup(Request $request)
             ->numbers()     // must have a number
             ->uncompromised(), // not in known breached pw list
     ],
-        'companyname' => 'required|string|max:255',
+        'companyname' => 'required|string|max:255|min:2',
         'role' => 'required|in:buyer,supplier,both',
         'phone' => 'required|string|min:10|max:20',
 
