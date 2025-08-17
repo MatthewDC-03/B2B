@@ -3,30 +3,44 @@
 @section('title', 'Sign-In')
 
 @section('content')
-    <form action="/" method="post" class="flex flex-col w-full h-full gap-10 xl:gap-5">
-        @csrf
-
-
-        <x-input type="email" name="email" placeholder="Email" required />
-
-
-
-        <x-input type="password" name="password" placeholder="Password" required />
-
-
-            @if(session('retry_after'))
-                <div class="" id="rate-limit-msg"
-                    data-seconds="{{session('retry_after')}}"
-                    class="text-red-500 text-sm mt-2">
-                    Too many login attempts. Try again in {{session('retry_after')}} seconds
-                </div>
-            @endif
-            <x-button
-            type="submit"
-            placeholder="Login"
+        <form action="/" method="POST" class="w-full h-full flex flex-col gap-5">
+            @csrf
+                
+            {{-- Email Field --}}
+            <x-input
+            name="email"
+            type="email"
+            id="signinEmail"
+            leftIcon="mail"
+            placeholder="Email"
+            rightErrorIcon="wrong"
+            rightCorrectIcon="correct"
+            correctName="emailLoginCorrect"
+            wrongName="emailLoginWrong"
             />
+    
+            <x-input
+            name="password"
+            type="password"
+            id="signinPassword"
+            leftIcon="locked"
+            placeholder="Password"
+            rightErrorIcon="wrong"
+            rightCorrectIcon="correct"
+            correctName="passwordLoginCorrect"
+            wrongName="passwordLoginWrong"
+            />
+    
+    
+                @if(session('retry_after'))
+                    <div class="" id="rate-limit-msg"
+                        data-seconds="{{session('retry_after')}}"
+                        class="text-red-500 text-sm mt-2">
+                        Too many login attempts. Try again in {{session('retry_after')}} seconds
+                    </div>
+                @endif
+                <button type="submit" class="w-full h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
+                    Login
+                </button>
         </form>
-
-    </div>
-    </form>
 @endsection

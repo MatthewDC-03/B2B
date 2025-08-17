@@ -4,27 +4,43 @@
 
 @section('content')
 
-    <form action="/signup" method="POST"
-        class="flex flex-col w-full h-fit gap-3 max-sm:gap-4 sm:gap-2 md:gap-3 lg:gap-3 xl:gap-4">
+<form action="/signup" method="POST" class="w-full h-full flex flex-col gap-5">
         @csrf
-    <x-input
+        <x-input
     type="text"
     name="name"
+    id="name"
     placeholder="Name"
+    leftIcon="user"
+    rightErrorIcon="wrong"
+    rightCorrectIcon="correct"
+    correctName="nameCorrect"
+    wrongName="nameWrong"
     />
     <x-input
     type="email"
     name="email"
+    id="signupEmail"
     placeholder="Email"
+    leftIcon="mail"
+    rightErrorIcon="wrong"
+    rightCorrectIcon="correct"
+    correctName="emailCorrect"
+    wrongName="emailWrong"
     />
     <x-input
     type="text"
     name="companyname"
+    id="companyname"
     placeholder="Company Name"
-
+    leftIcon="company"
+    rightErrorIcon="wrong"
+    rightCorrectIcon="correct"
+    correctName="companyCorrect"
+    wrongName="companyWrong"
     />
     <!-- Phone Number Field -->
-<div class="flex w-full gap-3 h-fit flex-row justify-between items-start">
+<div class="flex w-full gap-3 h-fit flex-col justify-start items-start lg:flex-row">
 
     <x-dropdown
     name="role"
@@ -34,34 +50,48 @@
         'supplier' => 'Supplier',
         'both' => 'Both'
     ]"
+    wrongName="roleWrong"
+    correctName="roleCorrect"
 
     />
         <x-phone-input
     id="phone"
-    name="phone_display"
+    name="phone"
     hiddenName="phone"
     placeholder="e.g. 912 345 6789"
+    rightErrorIcon="wrong"
+    rightCorrectIcon="correct"
+    correctName="phoneCorrect"
+    wrongName="phoneWrong"
 />
 </div>
 <x-input
 type="password"
 name="password"
+id="signUppassword"
 placeholder="Password"
-
+leftIcon="locked"
+rightErrorIcon="wrong"
+rightCorrectIcon="correct"
+correctName="passwordCorrect"
+wrongName="passwordWrong"
 />
 
 <x-input
 type="password"
 name="password_confirmation"
+id="confirmPassword"
 placeholder="Confirm password"
-
+leftIcon="locked"
+rightErrorIcon="wrong"
+rightCorrectIcon="correct"
+correctName="confirmPasswordCorrect"
+wrongName="confirmPasswordWrong"
 />
+<button type="submit" class="w-full h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
+    Register
+</button>
 
-
-<x-button
-type="submit"
-placeholder="Register"
-/>
-    </form>
+</form>
 
 @endsection
