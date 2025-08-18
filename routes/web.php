@@ -14,6 +14,17 @@ Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupfor
 Route::post('/signup',[AuthController::class,'handleSignup']);
 //AUTH-LOGOUT
 
+// AUTH-EMAIL-VERRIFICATION
+Route::get('/verify-account',[AuthController::class, 'verifyAccount'])->name('auth.verify');
+Route::post('/verifying-account',[AuthController::class, 'useractivation'])->name('auth.verifyotp');
+// AUTH-EMAIL-RESEND-OTP
+Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
+
+// AUTH-WAITING-FOR-APPROVAL
+Route::get('/pending', function(){
+    return view('auth.pending');
+});
+
 //EXISTING PHONE NUMBER ROUTE
 // Route::post('/check-phone', function(\Illuminate\Http\Request $request){
 //     $exists = \App\Models\User::where('phone', $request->phone)->exists();

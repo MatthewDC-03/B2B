@@ -5,8 +5,20 @@
 @section('content')
         <form action="/" method="POST" class="w-full h-full flex flex-col gap-5">
             @csrf
-                
-            {{-- Email Field --}}
+
+            
+            <x-input
+            name="userID"
+            type="text"
+            id="userID"
+            leftIcon="user"
+            placeholder="ID"
+            rightErrorIcon="wrong"
+            rightCorrectIcon="correct"
+            correctName="userIDLoginCorrect"
+            wrongName="userIDLoginWrong"
+            />
+            
             <x-input
             name="email"
             type="email"
@@ -39,7 +51,7 @@
                         Too many login attempts. Try again in {{session('retry_after')}} seconds
                     </div>
                 @endif
-                <button type="submit" class="w-full h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
+                <button type="submit" class="w-full cursor-pointer h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
                     Login
                 </button>
         </form>

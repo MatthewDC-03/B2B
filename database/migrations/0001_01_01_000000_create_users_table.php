@@ -18,7 +18,8 @@ return new class extends Migration
             $table->uuid('id')->primary()->default(DB::raw('uuid_generate_v4()'));
             $table->string('name');
             $table->string('email')->unique();
-            // $table->timestamp('email_verified_at')->nullable();
+            $table->boolean('is_activated')->default(0);
+            $table->timestamp('email_verified_at')->nullable();
             $table->string('companyname');
             $table->string('password');
             $table->string('role')->default('buyer');

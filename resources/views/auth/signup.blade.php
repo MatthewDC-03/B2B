@@ -88,7 +88,7 @@ rightCorrectIcon="correct"
 correctName="confirmPasswordCorrect"
 wrongName="confirmPasswordWrong"
 />
-<button type="submit" class="w-full h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
+<button type="submit" class="w-full cursor-pointer h-11 rounded-full text-white bg-indigo-500 hover:opacity-90 transition-opacity">
     Register
 </button>
 

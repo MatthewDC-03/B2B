@@ -22,14 +22,28 @@
         <div class="w-full h-full flex flex-col items-center justify-center">
             <div class="xl:w-3/4 p-5 w-full flex flex-col items-center justify-cente gap-5">
                 <div class="flex flex-col justify-center items-center">
-                    <h2 class="text-4xl text-gray-900 font-medium">{{request()->is('signup') ? 'Sign Up' : 'Sign In' }}</h2>
-                    <p class="text-sm text-gray-500/90 mt-3">{{request()->is('signup') ? 'Join us today! Fill in your information to sign up and start using your account.' : 'Glad to see you again! Sign in to continue where you left off.'}}</p>
+                    <h2 class="text-4xl text-gray-900 font-medium">
+
+                        @if(request()->is('signup'))
+                            Sign Up
+                        @elseif(request()->is('/'))
+                            Sign In
+                        @endif
+
+                    </h2>
+                    <p class="text-sm text-gray-500/90 mt-3">
+                    @if(request()->is('signup'))
+                        Join us today! Fill in your information to sign up and start using your account..
+                    @elseif(request()->is('/'))
+                        Glad to see you again! Sign in to continue where you left off.
+                    @endif
+                    </p>
                 </div>
                 <div class="w-full h-full flex flex-col gap-5">
 
                     @yield('content')
                     
-                    @if(!request()->is('signup'))
+                    @if(request()->is('/'))
                     <div class="w-full flex items-center justify-between text-gray-500/80">
                         <div class="flex items-center gap-2">
                             <input class="h-5" type="checkbox" id="checkbox">
@@ -39,11 +53,13 @@
                     </div>
                     @endif
 
-                    <p class="w-full text-center text-gray-500/90 text-sm">{{request()->is('signup') ? 'Already have an account?' : 'Don’t have an account?'}} <a class="text-indigo-500 hover:underline"
+                    @if(request()->is('signup') || request()->is('/'))
+                        <p class="w-full text-center text-gray-500/90 text-sm">{{request()->is('signup') ? 'Already have an account?' : 'Don’t have an account?'}} <a class="text-indigo-500 hover:underline"
                             href="{{ request()->is('signup') ? '/' : 'signup' }}">
                             {{ request()->is('signup') ? 'Login' : 'Register now!' }}
                         </a>
                     </p>
+                    @endif
                 </div>
             </div>
         </div>

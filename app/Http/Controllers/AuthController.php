@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\VerifyMail;
 use Illuminate\Http\Request;
 use App\Models\User;
+use App\Models\VerifyToken;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
@@ -46,7 +49,20 @@ public function handleSignup(Request $request)
         'role' => $request->role,
         'phone' => $request->phone,
     ]);
-    return redirect('/') -> with('success', 'You have successfully registered!');
+
+    /* EMAIL VERIFICATION OTP */
+    $validToken = rand(100000, 999999); // generate 6 randomize digits
+    VerifyToken::create([
+        'token' => $validToken,
+        'email' => $request->email,
+        'expires_at' => now()->addMinutes(5), // OTP expires in 5 minutes
+    ]);
+    Mail::to($request->email)->send(new VerifyMail($request->email, $request->name, $validToken));
+    session([
+        'getEmail' => $request->email,
+        'last_otp_sent' => time(), // Start 3-min cooldown immediately
+    ]);
+    return redirect('/verify-account') -> with('success', 'You have successfully registered!');
 }
 
 
@@ -107,4 +123,99 @@ public function handleSignup(Request $request)
         $request->session()->regenerateToken();
         return redirect('/');
     }
+
+    public function verifyAccount(){
+        return view('auth.email-verify');
+    }
+
+    public function useractivation(Request $request)
+{
+    $tokenInput = $request->token;
+
+    // Find the token that matches and is not expired
+    $get_token = VerifyToken::where('token', $tokenInput)
+        ->where('expires_at', '>=', now()) // ensures token is still valid
+        ->first();
+
+    if ($get_token) {
+        // Mark the token as activated (optional)
+        $get_token->is_activated = 1;
+        $get_token->save();
+
+        // Activate the user
+        $user = User::where('email', $get_token->email)->first();
+        $user->is_activated = 1;
+        $user->save();
+
+        // Delete the token after use
+        $get_token->delete();
+
+        // Clear session
+        session()->forget('getEmail');
+
+        return redirect('/pending')->with('success', 'Your account has been activated successfully!');
+    } else {
+        return redirect('/verify-account')
+            ->withErrors(['invalidOtp' => 'The verification token is invalid or has expired.']);
+    }
+}
+
+    public function sendOtp(User $user)
+{
+    // Generate 6-digit OTP
+    $otp = rand(100000, 999999);
+
+    // Store OTP in VerifyToken table with expiration
+    VerifyToken::create([
+        'email' => $user->email,
+        'token' => $otp,
+        'expires_at' => now()->addMinutes(5), // OTP expires in 5 minutes
+    ]);
+
+    // Store email and timestamp in session
+    session(['getEmail' => $user->email]);
+    session(['last_otp_sent' => time()]);
+
+    // Send OTP email
+    Mail::to($user->email)->send(new \App\Mail\VerifyMail($user->email, $user->name, $otp));
+}
+
+
+public function resendOtp(Request $request)
+{
+    $email = session('getEmail');
+
+    if (!$email) {
+        return redirect('/signup')->withErrors(['email' => 'No email found in session.']);
+    }
+
+    $cooldown = 180; // 3 minutes
+    $lastSent = session('last_otp_sent');
+
+    if ($lastSent && (time() - $lastSent) < $cooldown) {
+        $remaining = $cooldown - (time() - $lastSent);
+        return back()->withErrors(['otp' => "Please wait {$remaining} seconds before resending OTP."]);
+    }
+
+    // Generate new OTP
+    $otp = rand(100000, 999999);
+
+    // Store new OTP in database with expiration
+    VerifyToken::create([
+        'email' => $email,
+        'token' => $otp,
+        'expires_at' => now()->addMinutes(5), // OTP expires in 5 minutes
+    ]);
+
+    // Send OTP email
+    $user = User::where('email', $email)->first();
+    Mail::to($email)->send(new \App\Mail\VerifyMail($email, $user->name, $otp));
+
+    // Update session timestamp
+    session(['last_otp_sent' => time()]);
+    session()->flash('otpSent', 'We’ve sent a verification code to your email. Please enter it below to verify your account');
+
+    return back();
+}
+
 }

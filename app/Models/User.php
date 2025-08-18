@@ -53,4 +53,13 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    protected static function booted()
+    {
+        static::saving(function ($user) {
+            if ($user->is_activated && is_null($user->email_verified_at)) {
+                $user->email_verified_at = now();
+            }
+        });
+    }
 }
