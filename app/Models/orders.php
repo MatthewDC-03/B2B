@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class orders extends Model
+{
+    protected $fillable = [
+        'buyer_id',
+        'seller_id',
+        'total_amount',
+        'status',
+    ];
+}
