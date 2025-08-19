@@ -1,6 +1,4 @@
-@extends('layouts.main')
-
-@section('title', 'Sign-In')
+@extends('layouts.auth-main')
 
 @section('content')
 

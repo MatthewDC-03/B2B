@@ -1,11 +1,18 @@
-@extends('layouts.main')
-
-@section('title', 'Sign-In')
+@extends('layouts.auth-main')
 
 @section('content')
         <form action="/" method="POST" class="w-full h-full flex flex-col gap-5">
             @csrf
-
+            
+            @error('emailNotActivated')
+            <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>
+            @enderror
+            @error('emailNotApproved')
+            <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>
+            @enderror
+            @error('password')
+            <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>
+            @enderror
             
             <x-input
             name="userID"

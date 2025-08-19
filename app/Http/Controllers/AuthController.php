@@ -98,7 +98,7 @@ public function handleSignup(Request $request)
     // Check if the password is correct
     if (!Hash::check($credentials['password'], $user->password)) {
         RateLimiter::hit($key, 60);
-        return back()->withErrors(['password' => 'The password is incorrect.']);
+        return back()->withErrors(['password' => 'Invalid email or password.']);
     }
 
 
@@ -107,22 +107,35 @@ public function handleSignup(Request $request)
         RateLimiter::hit($key, 60);
         return back()->withErrors(['email' => 'Invalid email or password.']);
     }
-
-    // Successful login
-    RateLimiter::clear($key);
-    $request->session()->regenerate();
-
-    return redirect('/dashboard');
-}
-
-
-
-    public function logout(Request $request){
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-        return redirect('/');
+    
+    if (!$user->is_activated) {
+        $lastSent = session('last_otp_sent') ?? 0;
+        $cooldown = 180; // 3 minutes
+    
+        // Only send OTP if cooldown passed
+        if ((time() - $lastSent) >= $cooldown) {
+            $this->sendOtp($user);
+        }
+    
+        $remaining = max(0, $cooldown - (time() - $lastSent));
+    
+        return back()->withErrors([
+            'emailNotActivated' => $remaining > 0
+                ? "Your account is not activated. Please wait {$remaining} seconds before requesting a new OTP."
+                : "Your account is not activated. A verification code has been sent to your email."
+        ]);
     }
+    if (!$user->is_approved) {
+        return back()->withErrors(['emailNotApproved' => 'Your account has not been approved yet.']);
+    }
+    else{
+        // Successful login
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+    
+        return redirect()->route('user.show', $user->id);
+    }
+}
 
     public function verifyAccount(){
         return view('auth.email-verify');

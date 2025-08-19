@@ -24,6 +24,7 @@ return new class extends Migration
             $table->string('password');
             $table->string('role')->default('buyer');
             $table->string('phone')->unique;
+            $table->boolean('is_approved')->default(false);
             // $table->rememberToken();
             $table->timestamps();
         });

@@ -4,10 +4,12 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Storage;
-
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Auth;
 
 //AUTH-LOGIN
-Route::get('/',[AuthController::class,'showLogin'])->name('auth.loginform');
+Route::get('/',[AuthController::class,'showLogin'])->name('login');
 Route::post('/',[AuthController::class,'login']);
 //AUTH-SIGNUP
 Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupform');
@@ -19,6 +21,29 @@ Route::get('/verify-account',[AuthController::class, 'verifyAccount'])->name('au
 Route::post('/verifying-account',[AuthController::class, 'useractivation'])->name('auth.verifyotp');
 // AUTH-EMAIL-RESEND-OTP
 Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
+
+// ADMIN ROUTE
+Route::prefix('dashboard/admin')->group(function () {
+    Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
+
+    // Approve / Disapprove routes
+    Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
+    Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
+    Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
+});
+
+// USER ROUTE
+Route::middleware(['auth'])->group(function () {
+    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+});
+
+// LOG OUT
+Route::post('/logout', function () {
+    Auth::logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    return redirect('/'); // redirect to your login page
+})->name('logout');
 
 // AUTH-WAITING-FOR-APPROVAL
 Route::get('/pending', function(){
