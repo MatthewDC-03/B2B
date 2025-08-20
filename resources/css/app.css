@@ -11,6 +11,16 @@
     background-color: #60A5FA;
 }
 
+#slider::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: inherit; /* optional if you want to overlay same content */
+    clip-path: inherit;  /* same polygon */
+    border-radius: 16px;  /* rounded corners */
+    pointer-events: none; /* don’t block clicks */
+}
+
 .bg-primaryBlue{
     background-color: #1D4ED8;
 }
