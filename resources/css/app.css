@@ -11,6 +11,8 @@
     background-color: #60A5FA;
 }
 
+
+
 #slider::before {
     content: "";
     position: absolute;
