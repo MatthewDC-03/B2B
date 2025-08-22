@@ -1,27 +1,57 @@
 <div class="w-full p-10 mx-auto relative">
-  <div class="relative w-full h-96 overflow-hidden rounded-lg bg-white">
+  <div class="relative w-full h-96 overflow-hidden rounded-lg bg-[#F1F5F9]">
     <!-- Slider container (row with gap) -->
     <div id="slider" class="flex h-full items-stretch gap-10 will-change-transform">
       <div class="relative slide min-w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute bg-white rounded-tl-xl z-50 h-20 w-60 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-20 w-fit px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
-          " ></div>
+          " >
+        <div class="flex items-center gap-5">
+          <form action="" method="POST">
+            <button type="submit" class="bg-white font-semibold shadow-sm text-lg px-10 py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >Add to Cart</button>
+          </form>
+          <form action="" method="POST">
+            <button type="submit" class="bg-indigo-500 font-semibold text-lg px-10 py-3 rounded-lg cursor-pointer text-white" >Buy now</button>
+          </form>
+        </div>
+
+        </div>
       </div>
       <div class="relative slide min-w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-2.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute bg-white rounded-tl-xl z-50 h-20 w-60 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-20 w-fit px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
-          " ></div>
+          " >
+        <div class="flex items-center gap-5">
+          <form action="" method="POST">
+            <button type="submit" class="bg-white font-semibold shadow-sm text-lg px-10 py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >Add to Cart</button>
+          </form>
+          <form action="" method="POST">
+            <button type="submit" class="bg-indigo-500 font-semibold text-lg px-10 py-3 rounded-lg cursor-pointer text-white" >Buy now</button>
+          </form>
+        </div>
+
+        </div>
       </div>
       <div class="relative slide min-w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-3.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute bg-white rounded-tl-xl z-50 h-20 w-60 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-20 w-fit px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
-          " ></div>
+          " >
+        <div class="flex items-center gap-5">
+          <form action="" method="POST">
+            <button type="submit" class="bg-white font-semibold shadow-sm text-lg px-10 py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >Add to Cart</button>
+          </form>
+          <form action="" method="POST">
+            <button type="submit" class="bg-indigo-500 font-semibold text-lg px-10 py-3 rounded-lg cursor-pointer text-white" >Buy now</button>
+          </form>
+        </div>
+
+        </div>
       </div>
     </div>
 
@@ -40,7 +70,7 @@
   </div>
 
   <!-- Prev Button (moved outside overflow) -->
-  <button id="prev" class="absolute cursor-pointer left-5 top-1/2 -translate-y-1/2 bg-white text-white p-2 rounded-full z-30">
+  <button id="prev" class="absolute cursor-pointer left-5 top-1/2 -translate-y-1/2 bg-[#F1F5F9] text-white p-2 rounded-full z-30">
     <svg class="w-5 h-5 text-[#1E1E1E] hover:text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
                 xmlns="http://www.w3.org/2000/svg">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
@@ -48,7 +78,7 @@
   </button>
 
   <!-- Next Button (moved outside overflow) -->
-  <button id="next" class="absolute cursor-pointer right-5 top-1/2 -translate-y-1/2 bg-white text-white p-2 rounded-full z-30">
+  <button id="next" class="absolute cursor-pointer right-5 top-1/2 -translate-y-1/2 bg-[#F1F5F9] text-white p-2 rounded-full z-30">
     <svg class="w-5 h-5 text-[#1E1E1E] hover:text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"
           xmlns="http://www.w3.org/2000/svg">
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
