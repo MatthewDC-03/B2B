@@ -15,10 +15,16 @@
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
             </svg>
         </div>
-        <input type="search" id="default-search" class="block outline-0 w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-indigo-300 focus:border-indigo-300" placeholder="Search Products, Services" required />
+        <input type="search" id="search" class="block outline-0 w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-indigo-300 focus:border-indigo-300" placeholder="Search Products, Services" required />
         <button type="submit" class="text-white absolute end-2.5 bottom-2.5 bg-indigo-500 hover:bg-blue-600 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-4 py-2">Search</button>
     </div>
 </form>
+
+
+      <!-- Results Container -->
+      <div id="search-results" 
+      class="absolute top-full left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
+  </div>
 
     <div class=" flex flex-row items-center justify-center gap-5" >
 
@@ -56,4 +62,39 @@
       </button>
     </div>
   </nav>
-  
+  <script>
+    // Load all products into JS from Laravel
+    const products = @json($products);
+    console.log("Loaded products:", products);
+
+    const searchInput = document.getElementById('search');
+    const resultsBox = document.getElementById('search-results');
+
+    searchInput.addEventListener('input', function() {
+        let query = this.value.toLowerCase();
+
+        resultsBox.innerHTML = '';
+
+        if (query.length < 2) {
+            resultsBox.classList.add('hidden');
+            return;
+        }
+
+        let matches = products.filter(p => p.name.toLowerCase().includes(query));
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = `<p class="p-2 text-gray-500">No Product</p>`;
+        } else {
+            matches.forEach(product => {
+                resultsBox.innerHTML += `
+                    <a href="/products/${product.id}" 
+                       class="block p-2 hover:bg-gray-100">
+                       ${product.name} - ₱${product.price}
+                    </a>
+                `;
+            });
+        }
+
+        resultsBox.classList.remove('hidden');
+    });
+</script>

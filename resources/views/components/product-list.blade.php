@@ -1,6 +1,6 @@
-<ul class=" w-full h-fit p-5 grid grid-cols-4 gap-3" >
+<ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-4 gap-3" >
     @foreach($products as $product)
-    <li class="relative h-fit rounded-lg bg-white flex flex-col overflow-hidden">
+    <li class="relative h-fit rounded-lg bg-white flex flex-col overflow-hidden" data-price="{{ $product->price ?? 0 }}">
         <!-- Product Card Content -->
         <a href="#" class="h-fit flex flex-col">
             <figure>
@@ -21,7 +21,7 @@
                             </p>
                         </div>
                         <p class="text-indigo-500 font-semibold tracking-wider text-2xl">
-                            ₱{{$product->price}}
+                            ₱{{ $product->price !== null ? number_format($product->price, 2) : '0.00' }}
                         </p>
                     </header>
                 </div>

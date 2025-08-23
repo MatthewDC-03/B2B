@@ -17,15 +17,14 @@
     </div>
     <div>
         <x-dropdown
-        name="price"
+        name="sort"
         placeholder="Price"
         :options="[
-            'buyer' => 'Buyer',
-            'supplier' => 'Supplier',
-            'both' => 'Both'
+            'low' => 'Low -> High',
+            'high' => 'High -> Low'
         ]"
-        wrongName="locationWrong"
-        correctName="locationCorrect"
+        wrongName="sortWrong"
+        correctName="sortCorrect"
         />
         </div>
 
