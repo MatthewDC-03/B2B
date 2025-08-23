@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
@@ -30,6 +31,12 @@ Route::get('/verify-account',[AuthController::class, 'verifyAccount'])->name('au
 Route::post('/verifying-account',[AuthController::class, 'useractivation'])->name('auth.verifyotp');
 // AUTH-EMAIL-RESEND-OTP
 Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
+// FORGOT-PASSWORD
+Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('forgot-password.send');
+// FORGOT-PASSWORD: CHANGE NEW PASSWORD
+Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
 
 // ADMIN ROUTE
 Route::prefix('dashboard/admin')->group(function () {

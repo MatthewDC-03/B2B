@@ -4,6 +4,11 @@
 
 @section('content')
 @php
+
+    use Illuminate\Support\Facades\Auth;
+
+    // Check if user is not logged in
+
     $cooldown = 180; // seconds
     $lastSent = session('last_otp_sent');
     $remaining = $lastSent ? max(0, $cooldown - (time() - $lastSent)) : 0;

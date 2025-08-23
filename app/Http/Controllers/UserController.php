@@ -22,6 +22,13 @@ class UserController extends Controller
 
         $user = User::findOrFail($id);
 
+        if($user->role === 'supplier') {
+            return view('dashboard.user.seller.main', compact('user'));
+        }
+        else{
+            return view('dashboard.user.buyer.main', compact('user'));
+        }
+
         return view('dashboard.user.user-main', compact('user'));
     }
 }
