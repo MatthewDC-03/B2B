@@ -2,7 +2,7 @@
     @foreach($products as $product)
     <li class="relative h-fit rounded-lg bg-white flex flex-col overflow-hidden" data-price="{{ $product->price ?? 0 }}">
         <!-- Product Card Content -->
-        <a href="#" class="h-fit flex flex-col">
+        <a href="{{ route('products.show', ['id' => auth()->id(), 'product_id' => $product->id]) }}" class="h-fit flex flex-col">
             <figure>
                 <img class="h-72 w-full object-cover" 
                      src="https://flowbite.com/docs/images/carousel/carousel-1.svg" 
@@ -21,7 +21,7 @@
                             </p>
                         </div>
                         <p class="text-indigo-500 font-semibold tracking-wider text-2xl">
-                            ₱{{ $product->price !== null ? number_format($product->price, 2) : '0.00' }}
+                            ₱{{ $product->price}}
                         </p>
                     </header>
                 </div>

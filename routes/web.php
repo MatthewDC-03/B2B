@@ -6,6 +6,7 @@ use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 
@@ -42,6 +43,8 @@ Route::prefix('dashboard/admin')->group(function () {
 // USER ROUTE
 Route::middleware(['auth'])->group(function () {
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+    // Products
+    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
 });
 
 // LOG OUT
