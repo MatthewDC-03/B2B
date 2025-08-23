@@ -3,11 +3,11 @@
 <nav class=" fixed z-50 w-full bg-indigo-500">
     <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4 px-2">
         {{-- LOGO --}}
-      <a href="#" class="flex items-center space-x-3 rtl:space-x-reverse">
+      <a href="#" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
           <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
       </a>
         {{-- SEARCH INPUT --}}
-<form class="w-2/4">   
+<form class="w-3/4 lg:w-2/4">   
     <label for="default-search" class="mb-2 text-sm font-medium text-gray-900 sr-only">Search</label>
     <div class="relative">
         <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
@@ -22,7 +22,7 @@
 
     <div class=" flex flex-row items-center justify-center gap-5" >
 
-        <form action="">
+        <form action="" class="hidden lg:inline-block">
             <div class="flex flex-row bg-white/20 rounded-xl p-3 px-5 gap-3 items-center justify-center" >
                 <span class=" font-semibold text-white tracking-wider " >₱3999</span>
             <button class=" cursor-pointer" >
@@ -33,13 +33,13 @@
 
         {{-- NOTIFICATIONS BELL --}}
         <form action="">
-        <button class="p-2 bg-white/20 rounded-full cursor-pointer " >
+        <button class="hidden lg:inline-block p-2 bg-white/20 rounded-full cursor-pointer " >
             <span><svg width="30" height="30" fill="#FFFFFF" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="#FFFFFF"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><path d="M10,20h4a2,2,0,0,1-4,0Zm8-4V10a6,6,0,0,0-5-5.91V3a1,1,0,0,0-2,0V4.09A6,6,0,0,0,6,10v6L4,18H20Z"></path></g></svg></span>
         </button>
     </form>
 
     {{-- PROFILE ICON --}}
-      <button type="button" class="border-4 border-white/20 cursor-pointer flex text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
+      <button type="button" class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
         <span class="sr-only">Open user menu</span>
         <img class="w-10 h-10 rounded-full object-cover object-center" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="user photo">
       </button>
@@ -48,7 +48,7 @@
     </div>
 
       {{-- HAMBURGER --}}
-      <button id="navbar-humburger-btn" data-collapse-toggle="navbar-hamburger" type="button" class="lg:hidden inline-flex items-center justify-center p-2 w-10 h-10 text-sm text-gray-500 rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200" aria-controls="navbar-hamburger" aria-expanded="false">
+      <button id="navbar-humburger-btn" data-collapse-toggle="navbar-hamburger" type="button" class="lg:hidden inline-flex items-center justify-center p-2 w-10 h-10 text-sm text-white rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200" aria-controls="navbar-hamburger" aria-expanded="false">
         <span class="sr-only">Open main menu</span>
         <svg class="w-10 h-10" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15"/>

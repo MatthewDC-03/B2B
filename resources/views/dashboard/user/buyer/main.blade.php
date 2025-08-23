@@ -5,13 +5,14 @@
     <x-slider/>
     <x-category/>
     <x-filter/>
-    <x-product-list/>
+    <x-product-list :products="$products"/>
 
     <div class="p-6">
         <h1 class="text-2xl font-bold">Welcome, {{ $user->name }} 👋</h1>
         <p class="mt-2 text-gray-600">Email: {{ $user->email }}</p>
         <p class="mt-2 text-gray-600">Company: {{ $user->companyname }}</p>
         <p class="mt-2 text-gray-600">Company: {{ $user->role }}</p>
+        
     </div>
     <h1>Welcome Buyer</h1>
     <form method="POST" action="{{ route('logout') }}">

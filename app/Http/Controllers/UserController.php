@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Products;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,14 +22,13 @@ class UserController extends Controller
         }
 
         $user = User::findOrFail($id);
+        $products = Products::all();
 
         if($user->role === 'supplier') {
-            return view('dashboard.user.seller.main', compact('user'));
+            $products = Products::where('seller_id', $user->id)->get();
+            return view('dashboard.user.seller.main', compact('user', 'products'));
         }
-        else{
-            return view('dashboard.user.buyer.main', compact('user'));
-        }
+            return view('dashboard.user.buyer.main', compact('user', 'products'));
 
-        return view('dashboard.user.user-main', compact('user'));
     }
 }
