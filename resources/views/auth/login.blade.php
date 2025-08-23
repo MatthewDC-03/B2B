@@ -5,10 +5,10 @@
             @csrf
             
             @error('emailNotActivated')
-            <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>
+            <div class="w-full bg-yellow-200 text-yellow-800 border-yellow-800 border rounded-lg text-center text-base p-2" >{{$message}} <a class=" underline text-indigo-500 " href="/verify-account">Verify.</a></div>
             @enderror
             @error('emailNotApproved')
-            <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>
+            <div class="w-full bg-yellow-200 text-yellow-800 border-yellow-800 border rounded-lg text-center text-base p-2" >{{$message}}</div>
             @enderror
             @error('password')
             <div class="w-full bg-red-300 text-red-800 border-red-800 border rounded-lg text-center text-base py-2" >{{$message}}</div>

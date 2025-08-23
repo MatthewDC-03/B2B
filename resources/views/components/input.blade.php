@@ -1,4 +1,4 @@
-<div class="flex flex-col">
+<div class="flex flex-col w-full">
     <div class="relative">
         <x-icon name="{{ $leftIcon }}" errorName="" correctName="" wrongName="" />
         <input type="{{ $type }}" name="{{ $name }}" id="{{ $id }}"
