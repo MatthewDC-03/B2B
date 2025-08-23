@@ -16,7 +16,6 @@
             </svg>
         </div>
         <input type="search" id="search" class="block outline-0 w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-indigo-300 focus:border-indigo-300" placeholder="Search Products, Services" required />
-        <button type="submit" class="text-white absolute end-2.5 bottom-2.5 bg-indigo-500 hover:bg-blue-600 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-4 py-2">Search</button>
     </div>
 </form>
 
@@ -69,6 +68,8 @@
 
     const searchInput = document.getElementById('search');
     const resultsBox = document.getElementById('search-results');
+    const userId = {{ auth()->id() }};
+    const routeTemplate = "{{ url('/user') }}/" + userId + "/products/";
 
     searchInput.addEventListener('input', function() {
         let query = this.value.toLowerCase();
@@ -87,14 +88,23 @@
         } else {
             matches.forEach(product => {
                 resultsBox.innerHTML += `
-                    <a href="/products/${product.id}" 
-                       class="block p-2 hover:bg-gray-100">
-                       ${product.name} - ₱${product.price}
-                    </a>
+                    <a href="${routeTemplate}${product.id}" 
+               class="block p-2 hover:bg-gray-100">
+               ${product.name} - ₱${product.price}
+                </a>
                 `;
             });
         }
 
         resultsBox.classList.remove('hidden');
     });
+
+    // Hide results when clicking outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+        resultsBox.classList.add('hidden');
+        searchInput.value = ""; // clear the input
+    }
+});
+
 </script>
