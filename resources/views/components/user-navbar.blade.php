@@ -43,11 +43,29 @@
         </button>
     </form>
 
-    {{-- PROFILE ICON --}}
-      <button type="button" class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
+   <div class="relative inline-block" >
+     {{-- PROFILE ICON --}}
+     <button type="button" 
+     
+     class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
         <span class="sr-only">Open user menu</span>
         <img class="w-10 h-10 rounded-full object-cover object-center" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="user photo">
       </button>
+
+      {{-- DROPDOWN MENU --}}
+      <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg overflow-hidden hidden">
+        <a href="/profile" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
+        <a href="/settings" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Settings</a>
+        <form method="POST" action="{{route('logout')}}">
+          @csrf
+          <button type="submit" class="w-full text-left block px-4 py-2 text-gray-700 hover:bg-gray-100">
+            Logout
+          </button>
+        </form>
+      </div>
+   </div>
+
+
 
 
     </div>
@@ -104,6 +122,21 @@ document.addEventListener('click', function(e) {
     if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
         resultsBox.classList.add('hidden');
         searchInput.value = ""; // clear the input
+    }
+});
+
+const userMenuButton = document.getElementById('user-menu-button');
+const userDropdown = document.getElementById('user-dropdown');
+
+userMenuButton.addEventListener('click', function (e) {
+    e.stopPropagation(); // prevent document click from immediately closing it
+    userDropdown.classList.toggle('hidden');
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function (e) {
+    if (!userMenuButton.contains(e.target) && !userDropdown.contains(e.target)) {
+        userDropdown.classList.add('hidden');
     }
 });
 

@@ -1,4 +1,4 @@
-<ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-4 gap-3" >
+<ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
     @foreach($products as $product)
     <li class="relative h-fit rounded-lg bg-white flex flex-col overflow-hidden" data-price="{{ $product->price ?? 0 }}">
         <!-- Product Card Content -->

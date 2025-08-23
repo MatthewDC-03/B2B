@@ -15,12 +15,6 @@
         
     </div>
     <h1>Welcome Buyer</h1>
-    <form method="POST" action="{{ route('logout') }}">
-        @csrf
-        <button type="submit" class="px-4 py-2 bg-red-500 text-white rounded">
-            Logout
-        </button>
-    </form>
 
 </div>
 
