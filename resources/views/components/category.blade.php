@@ -1,6 +1,6 @@
 <section class=" w-full h-fit p-5" >
     <h2 class="text-[#1E1E1E] font-semibold text-xl mb-5" >Categories</h2>
-    <ul class="grid grid-cols-7 gap-5" >
+    <ul class="grid grid-cols-2 lg:grid-cols-7 gap-5" >
         <li>
             <a href="#" class="relative py-8 px-12 bg-white shadow-lg rounded-lg w-fit h-fit flex flex-col gap-3 text-center" >
             <img class=" w-20 h-20 " src="{{asset('svg/product-category.svg')}}" alt="">

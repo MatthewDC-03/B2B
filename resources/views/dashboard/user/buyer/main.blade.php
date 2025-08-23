@@ -1,7 +1,7 @@
 @extends('layouts.main')
 <x-user-navbar/>
 
-<div class="h-fit bg-[#F1F5F9] pt-20 flex flex-col items-center justify-center" >
+<div class="w-full overflow-x-hidden h-fit bg-[#F1F5F9] pt-20 flex flex-col items-center justify-center" >
     <x-slider/>
     <x-category/>
     <x-filter/>
