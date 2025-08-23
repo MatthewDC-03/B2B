@@ -1,8 +1,11 @@
 @extends('layouts.main')
-
 <x-user-navbar/>
-<div class="h-full bg-[#F1F5F9] flex flex-col items-center justify-center" >
+
+<div class="h-fit bg-[#F1F5F9] pt-20 flex flex-col items-center justify-center" >
     <x-slider/>
+    <x-category/>
+    <x-filter/>
+    <x-product-list/>
 
     <div class="p-6">
         <h1 class="text-2xl font-bold">Welcome, {{ $user->name }} 👋</h1>
