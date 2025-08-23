@@ -38,7 +38,7 @@
                             <input class="h-5" type="checkbox" id="checkbox">
                             <label class="text-sm" for="checkbox">Remember me</label>
                         </div>
-                        <a class="text-sm underline" href="#">Forgot password?</a>
+                        <a class="text-sm underline" href="/forgot-password">Forgot password?</a>
                     </div>
                     @endif
 

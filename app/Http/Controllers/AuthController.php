@@ -114,6 +114,10 @@ public function handleSignup(Request $request)
     
         // Only send OTP if cooldown passed
         if ((time() - $lastSent) >= $cooldown) {
+            session([
+        'getEmail' => $user->email,
+        'last_otp_sent' => time(), // ✅ save timestamp
+    ]);
             $this->sendOtp($user);
         }
     
@@ -128,13 +132,11 @@ public function handleSignup(Request $request)
     if (!$user->is_approved) {
         return back()->withErrors(['emailNotApproved' => 'Your account has not been approved yet.']);
     }
-    else{
         // Successful login
         RateLimiter::clear($key);
         $request->session()->regenerate();
     
         return redirect()->route('user.show', $user->id);
-    }
 }
 
     public function verifyAccount(){
