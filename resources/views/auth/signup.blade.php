@@ -6,17 +6,39 @@
 
 <form action="/signup" method="POST" class="w-full h-full flex flex-col gap-5">
         @csrf
-        <x-input
+            <x-input
     type="text"
-    name="name"
-    id="name"
-    placeholder="Name"
-    leftIcon="user"
+    name="companyname"
+    id="companyname"
+    placeholder="Company Name"
+    leftIcon="company"
     rightErrorIcon="wrong"
     rightCorrectIcon="correct"
-    correctName="nameCorrect"
-    wrongName="nameWrong"
+    correctName="companyCorrect"
+    wrongName="companyWrong"
     />
+    <x-dropdown
+    name="industry"
+    placeholder="Select Industry"
+    :options="[
+        'IT' => 'Information Technology',
+        'Finance' => 'Finance',
+        'Healthcare' => 'Healthcare',
+        'Education' => 'Education',
+        'Retail' => 'Retail',
+        'Manufacturing' => 'Manufacturing',
+        'Construction' => 'Construction',
+        'Transportation' => 'Transportation',
+        'Hospitality' => 'Hospitality',
+        'Other' => 'Other'
+    ]"
+    leftIcon="industry"
+    rightErrorIcon="wrong"
+    rightCorrectIcon="correct"
+    correctName="industryCorrect"
+    wrongName="industryWrong"
+/>
+
     <x-input
     type="email"
     name="email"
@@ -28,17 +50,7 @@
     correctName="emailCorrect"
     wrongName="emailWrong"
     />
-    <x-input
-    type="text"
-    name="companyname"
-    id="companyname"
-    placeholder="Company Name"
-    leftIcon="company"
-    rightErrorIcon="wrong"
-    rightCorrectIcon="correct"
-    correctName="companyCorrect"
-    wrongName="companyWrong"
-    />
+
     <!-- Phone Number Field -->
 <div class="flex w-full gap-3 h-fit flex-col justify-start items-start lg:flex-row">
 
