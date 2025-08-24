@@ -29,6 +29,11 @@ const role = document.querySelector("#role");
 const roleSpan = document.querySelector("#roleCorrect");
 const roleWrong = document.querySelector("#roleWrong");
 
+/* INDUSTRY */
+const industry = document.querySelector("#industry");
+const industrySpan = document.querySelector("#industryCorrect");
+const industryWrong = document.querySelector("#industryWrong");
+
 /* NAME */
 const name = document.querySelector("#name");
 const nameSpan = document.querySelector("#nameCorrect");
@@ -226,6 +231,22 @@ if(role){
             roleSpan.classList.add("flex");
             roleSpan.classList.remove("hidden");
             roleWrong.classList.add("hidden");
+        }
+    });
+}
+
+if(industry){
+    industry.addEventListener("input", () => {
+        if (industry.value === "") {
+            industry.style.borderColor = "#d1d5dc";
+            industrySpan.classList.add("hidden");
+            industrySpan.classList.remove("flex");
+            industryWrong.classList.add("hidden");
+        } else {
+            industry.style.borderColor = "#05df72";
+            industrySpan.classList.add("flex");
+            industrySpan.classList.remove("hidden");
+            industryWrong.classList.add("hidden");
         }
     });
 }

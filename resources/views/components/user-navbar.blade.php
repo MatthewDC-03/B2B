@@ -15,10 +15,15 @@
                 <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m19 19-4-4m0-7A7 7 0 1 1 1 8a7 7 0 0 1 14 0Z"/>
             </svg>
         </div>
-        <input type="search" id="default-search" class="block outline-0 w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-indigo-300 focus:border-indigo-300" placeholder="Search Products, Services" required />
-        <button type="submit" class="text-white absolute end-2.5 bottom-2.5 bg-indigo-500 hover:bg-blue-600 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-lg text-sm px-4 py-2">Search</button>
+        <input type="search" id="search" class="block outline-0 w-full p-4 ps-10 text-sm text-gray-900 border border-gray-300 rounded-lg bg-gray-50 focus:ring-indigo-300 focus:border-indigo-300" placeholder="Search Products, Services" required />
     </div>
 </form>
+
+
+      <!-- Results Container -->
+      <div id="search-results" 
+      class="absolute top-full h-60 overflow-y-scroll overflow-x-hidden left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
+  </div>
 
     <div class=" flex flex-row items-center justify-center gap-5" >
 
@@ -38,11 +43,29 @@
         </button>
     </form>
 
-    {{-- PROFILE ICON --}}
-      <button type="button" class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
+   <div class="relative inline-block" >
+     {{-- PROFILE ICON --}}
+     <button type="button" 
+     
+     class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
         <span class="sr-only">Open user menu</span>
         <img class="w-10 h-10 rounded-full object-cover object-center" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="user photo">
       </button>
+
+      {{-- DROPDOWN MENU --}}
+      <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg overflow-hidden hidden">
+        <a href="/profile" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
+        <a href="/settings" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Settings</a>
+        <form method="POST" action="{{route('logout')}}">
+          @csrf
+          <button type="submit" class="w-full text-left block px-4 py-2 text-gray-700 hover:bg-gray-100">
+            Logout
+          </button>
+        </form>
+      </div>
+   </div>
+
+
 
 
     </div>
@@ -56,4 +79,64 @@
       </button>
     </div>
   </nav>
-  
+  <script>
+    // Load all products into JS from Laravel
+    const products = @json($products);
+
+    const searchInput = document.getElementById('search');
+    const resultsBox = document.getElementById('search-results');
+    const userId = {{ auth()->id() }};
+    const routeTemplate = "{{ url('/user') }}/" + userId + "/products/";
+
+    searchInput.addEventListener('input', function() {
+        let query = this.value.toLowerCase();
+
+        resultsBox.innerHTML = '';
+
+        if (query.length < 2) {
+            resultsBox.classList.add('hidden');
+            return;
+        }
+
+        let matches = products.filter(p => p.name.toLowerCase().includes(query));
+
+        if (matches.length === 0) {
+            resultsBox.innerHTML = `<p class="p-2 text-gray-500">No Product</p>`;
+        } else {
+            matches.forEach(product => {
+                resultsBox.innerHTML += `
+                    <a href="${routeTemplate}${product.id}" 
+               class="block p-2 hover:bg-gray-100">
+               ${product.name} - ₱${product.price}
+                </a>
+                `;
+            });
+        }
+
+        resultsBox.classList.remove('hidden');
+    });
+
+    // Hide results when clicking outside
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !resultsBox.contains(e.target)) {
+        resultsBox.classList.add('hidden');
+        searchInput.value = ""; // clear the input
+    }
+});
+
+const userMenuButton = document.getElementById('user-menu-button');
+const userDropdown = document.getElementById('user-dropdown');
+
+userMenuButton.addEventListener('click', function (e) {
+    e.stopPropagation(); // prevent document click from immediately closing it
+    userDropdown.classList.toggle('hidden');
+});
+
+// Close dropdown when clicking outside
+document.addEventListener('click', function (e) {
+    if (!userMenuButton.contains(e.target) && !userDropdown.contains(e.target)) {
+        userDropdown.classList.add('hidden');
+    }
+});
+
+</script>

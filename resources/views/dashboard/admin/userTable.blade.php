@@ -39,7 +39,7 @@
         <tbody>
             @foreach($users as $user)
             <tr class="bg-white border-b border-gray-200 hover:bg-gray-50">
-                
+
                 <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
                     {{$user->id}}
                 </th>
@@ -74,7 +74,7 @@
                         <li>
                             <form action="{{ route('admin.user.disapprove', $user->id) }}" method="POST">
                                 @csrf
-                                <button type="submit" 
+                                <button type="submit"
                                     class="w-full cursor-pointer rounded-lg px-4 py-2 text-red-800 bg-red-400 hover:bg-red-500 hover:text-red-900 text-left whitespace-nowrap">
                                     Not Approved
                                 </button>
@@ -86,8 +86,40 @@
             @endforeach
         </tbody>
     </table>
+
+
 </div>
     </div>
+        <x-modal/>
+
+
+    <script>
+        function approveUser(userId) {
+            fetch(`/dashboard/admin/user/${userId}/approve`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Show modal with company ID
+                    document.getElementById('companyIdDisplay').textContent = data.companyId;
+                    document.getElementById('companyIdModal').classList.remove('hidden');
+
+                    // Refresh the table or update UI as needed
+                    location.reload();
+                }
+            });
+        }
+
+        // Modal close button
+        document.getElementById('closeModal').addEventListener('click', function() {
+            document.getElementById('companyIdModal').classList.add('hidden');
+        });
+    </script>
 @endsection
 
 
@@ -122,3 +154,4 @@
     </tbody>
 </table>
  --}}
+

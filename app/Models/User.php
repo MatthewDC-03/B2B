@@ -23,12 +23,13 @@ class User extends Authenticatable
     protected $keyType = 'string';
     public $incrementing = false;
     protected $fillable = [
-        'name',
         'email',
+        'industry',
         'password',
         'companyname',
         'role',
         'phone',
+        'company_id',
     ];
 
     /**

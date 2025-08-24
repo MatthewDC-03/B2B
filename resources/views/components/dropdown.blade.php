@@ -1,5 +1,5 @@
-<div class="relative w-full lg:mx-auto lg:max-w-sm">
-    <select id="{{ $name }}" name="{{ $name }}"
+<div class="relative w-full">
+    <select required id="{{ $name }}" name="{{ $name }}"
         class="@error($name) border-red-400 @else border-gray-300/60 @enderror w-full appearance-none rounded-full border bg-transparent text-dark text-gray-500/80 p-3 pr-10 placeholder-gray-500/80 outline-hidden">
         <option value="" disabled selected>{{ $placeholder }}</option>
         @foreach ($options as $value => $text)

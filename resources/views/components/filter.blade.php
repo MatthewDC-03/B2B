@@ -1,8 +1,8 @@
 <section class="flex flex-col w-full h-fit p-5" >
     <h2 class="text-[#1E1E1E] font-semibold text-xl mb-5" >Products</h2>
-<form action="#" class="rounded-lg shadow-md bg-white p-3 px-6 flex flex-row items-center gap-10 justify-start" >
-    <h2 class="text-[#1E1E1E] font-semibold text-lg" >Sort by</h2>
-    <div>
+<form action="#" class="rounded-lg shadow-md bg-white p-3 px-2 lg:px-6 flex flex-row items-center gap-1 lg:gap-10 justify-start" >
+    <h2 class="text-[#1E1E1E] font-semibold text-sm md:text-lg whitespace-nowrap " >Sort by</h2>
+    <div class="w-fit" >
     <x-dropdown
     name="location"
     placeholder="Location"
@@ -15,17 +15,16 @@
     correctName="locationCorrect"
     />
     </div>
-    <div>
+    <div class=" w-22" >
         <x-dropdown
-        name="price"
+        name="sort"
         placeholder="Price"
         :options="[
-            'buyer' => 'Buyer',
-            'supplier' => 'Supplier',
-            'both' => 'Both'
+            'low' => 'Low -> High',
+            'high' => 'High -> Low'
         ]"
-        wrongName="locationWrong"
-        correctName="locationCorrect"
+        wrongName="sortWrong"
+        correctName="sortCorrect"
         />
         </div>
 

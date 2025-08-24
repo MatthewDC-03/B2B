@@ -4,9 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Mail\ApprovedMail;
 use App\Models\User;
-
+use App\Models\Admin;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Hash;
+
 
 class AdminController extends Controller
 {
@@ -16,7 +19,7 @@ class AdminController extends Controller
         return view('dashboard.admin.userTable', compact('users'));
     }
 
-    
+
     public function adminUserTable(){
         $users = User::where('is_activated', true)
                  ->orderBy('created_at', 'desc') // newest first
@@ -24,14 +27,40 @@ class AdminController extends Controller
         return view('dashboard.admin.userTable', compact('users'));
     }
 
+
+    private function generateCompanyId($role){
+        do{
+            $roleCode = $role === 'supplier' ? '11' : '22';
+
+            $industryCode = '11';
+
+            $randomDigits = str_pad(rand(0,9999), 4, '0', STR_PAD_LEFT);
+
+            $companyId = $roleCode . $industryCode . $randomDigits;
+
+            $exists = User::where('company_id', $companyId)->exists();
+        }while ($exists);
+
+        return $companyId;
+    }
     public function approveUser($id)
 {
     $user = User::findOrFail($id);
+    $companyId = $this->generateCompanyId($user->role);
+
+
     $user->is_approved  = true; // make sure your users table has 'approved' column
+    $user->company_id = $companyId;
+    $user->save();
+
     Mail::to($user->email)->send(new ApprovedMail($user->email));
     $user->save();
 
-    return back()->with('success', 'User approved successfully.');
+    return response()->json([
+        'success' => true,
+        'message' => 'User approved successfully.',
+        'company_Id' => $companyId
+    ]);
 }
 
 public function disapproveUser($id)
@@ -43,5 +72,24 @@ public function disapproveUser($id)
     return back()->with('success', 'User disapproved successfully.');
 }
 
+public function login(Request $request)
+{
+    $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+        'login-type' => 'required|in:administrator'
+    ]);
 
+    if (Auth::guard('admin')->attempt([
+        'email' => $request->email,
+        'password' => $request->password
+    ])) {
+        $request->session()->regenerate();
+        return redirect()->route('admin.page');
+    }
+
+    return back()->withErrors([
+        'email' => 'The provided credentials do not match our records.',
+    ])->withInput($request->except('password'));
+}
 }
