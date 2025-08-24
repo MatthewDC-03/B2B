@@ -1,35 +1,45 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\AuthController;
-use App\Http\Controllers\PageController;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Auth;
+
+use App\Http\Controllers\RegistrationController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\OtpController;
+
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\UserController;
-use Illuminate\Support\Facades\Auth;
 
-//AUTH-LOGIN
-Route::get('/',[AuthController::class,'showLogin'])->name('login');
-Route::post('/',[AuthController::class,'login']);
-//AUTH-SIGNUP
-Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupform');
-Route::post('/signup',[AuthController::class,'handleSignup']);
-//AUTH-LOGOUT
+// ----------------------------
+// AUTH ROUTES
+// ----------------------------
 
-// AUTH-EMAIL-VERRIFICATION
-Route::get('/verify-account',[AuthController::class, 'verifyAccount'])->name('auth.verify');
-Route::post('/verifying-account',[AuthController::class, 'useractivation'])->name('auth.verifyotp');
-// AUTH-EMAIL-RESEND-OTP
-Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
-// FORGOT-PASSWORD
+// LOGIN
+Route::get('/', [LoginController::class, 'showLogin'])->name('login');
+Route::post('/', [LoginController::class, 'login']);
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+
+// SIGNUP
+Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
+Route::post('/signup', [RegistrationController::class, 'handleSignup']);
+
+// EMAIL / OTP VERIFICATION
+Route::get('/verify-account', [OtpController::class, 'verifyAccount'])->name('auth.verify');
+Route::post('/verify-account', [OtpController::class, 'verifyAccount']);
+Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
+
+// FORGOT PASSWORD
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('forgot-password.send');
-// FORGOT-PASSWORD: CHANGE NEW PASSWORD
 Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
 
-// ADMIN ROUTE
+// ----------------------------
+// ADMIN ROUTES
+// ----------------------------
 Route::prefix('dashboard/admin')->group(function () {
     Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
 
@@ -39,52 +49,38 @@ Route::prefix('dashboard/admin')->group(function () {
     Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
 });
 
-// USER ROUTE
+// ----------------------------
+// USER ROUTES
+// ----------------------------
 Route::middleware(['auth'])->group(function () {
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 });
 
-// LOG OUT
-Route::post('/logout', function () {
-    Auth::logout();
-    request()->session()->invalidate();
-    request()->session()->regenerateToken();
-    return redirect('/'); // redirect to your login page
-})->name('logout');
+// ----------------------------
+// DASHBOARD (ROLE-BASED PLACEHOLDER)
+// ----------------------------
+Route::get('/dashboard', function () {
+    if (auth()->user()->role === 'admin') {
+        return 'Welcome to Admin Dashboard';
+    } elseif (auth()->user()->role === 'buyer') {
+        return 'Welcome to Buyer Dashboard';
+    } elseif (auth()->user()->role === 'supplier') {
+        return 'Welcome to Supplier Dashboard';
+    } else {
+        return 'Authentication Error';
+    }
+})->middleware('auth');
 
-// AUTH-WAITING-FOR-APPROVAL
-Route::get('/pending', function(){
+// ----------------------------
+// PENDING VIEW (WAITING FOR APPROVAL)
+// ----------------------------
+Route::get('/pending', function () {
     return view('auth.pending');
 });
 
-//EXISTING PHONE NUMBER ROUTE
-// Route::post('/check-phone', function(\Illuminate\Http\Request $request){
-//     $exists = \App\Models\User::where('phone', $request->phone)->exists();
-//     return response()->json(['exists' => $exists]);
-// });
-
-//PLACEHOLDER-DASHBOARD-ADMIN
-
-Route::get('/dashboard',  function(){
-
-
-    if(auth()->user()->role==='admin'){
-    return 'Welcome to Admin Dashboard';
-    }elseif
-    //PLACEHOLDER-DASHBOARD-BUYER
-    (auth()->user()->role==='buyer'){
-    return 'Welcome to Buyer Dashboard';
-    }elseif
-    //PLACEHOLDER-DASHBOARD-Supplier
-    (auth()->user()->role==='supplier'){
-    return 'Welcome to Supplier Dashboard';
-    }else{
-        return 'Authentication Error';
-    }
-}) -> middleware('auth');
-
-
-//Google Drive Test
+// ----------------------------
+//   GOOGLE DRIVE TEST
+// ----------------------------
 // Route::get('/test-drive', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
 //     return 'Uploaded to Google Drive!';
