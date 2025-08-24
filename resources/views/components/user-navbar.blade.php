@@ -82,7 +82,6 @@
   <script>
     // Load all products into JS from Laravel
     const products = @json($products);
-    console.log("Loaded products:", products);
 
     const searchInput = document.getElementById('search');
     const resultsBox = document.getElementById('search-results');

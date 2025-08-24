@@ -5,7 +5,7 @@
     <x-slider/>
     <x-category/>
     <x-filter/>
-    <x-product-list :products="$products"/>
+    <x-product-list :products="$products" :user="$user"/>
 
     <div class="p-6">
         <h1 class="text-2xl font-bold">Welcome, {{ $user->name }} 👋</h1>
@@ -24,27 +24,19 @@
         const productList = document.getElementById('product-list');
     
         if (!sortSelect || !productList) {
-            console.warn("Sort select or product list not found.");
             return;
         }
     
-        console.log("Sort select and product list found:", sortSelect, productList);
     
         sortSelect.addEventListener('change', function () {
             let sortValue = this.value;
-            console.log("Selected sort option:", sortValue);
     
             let items = Array.from(productList.querySelectorAll('li'));
-            console.log("Products before sorting:", items.map(i => ({
-                name: i.querySelector('h3')?.innerText,
-                price: i.getAttribute('data-price')
-            })));
+           
     
             items.sort((a, b) => {
                 let priceA = parseFloat(a.getAttribute('data-price')) || 0;
                 let priceB = parseFloat(b.getAttribute('data-price')) || 0;
-
-                console.log(`Comparing: ${priceA} vs ${priceB}`);
     
                 if (sortValue === 'low') return priceA - priceB;
                 if (sortValue === 'high') return priceB - priceA;
@@ -54,14 +46,8 @@
             // Clear and re-append
             productList.innerHTML = '';
             items.forEach(item => {
-                console.log("Appending item:", item.querySelector('h3')?.innerText);
                 productList.appendChild(item);
             });
-    
-            console.log("Products after sorting:", items.map(i => ({
-                name: i.querySelector('h3')?.innerText,
-                price: i.getAttribute('data-price')
-            })));
         });
     });
     </script>

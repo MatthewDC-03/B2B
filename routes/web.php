@@ -51,10 +51,18 @@ Route::prefix('dashboard/admin')->group(function () {
 
 // USER ROUTE
 Route::middleware(['auth'])->group(function () {
-    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
-    // Products
+
+    // Load more first (more specific)
+    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
+
+    // Product show route after
     Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
+
+    // User main page
+    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+
 });
+
 
 // LOG OUT
 Route::post('/logout', function () {
