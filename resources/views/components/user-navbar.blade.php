@@ -22,7 +22,7 @@
 
       <!-- Results Container -->
       <div id="search-results" 
-      class="absolute top-full left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
+      class="absolute top-full h-60 overflow-y-scroll overflow-x-hidden left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
   </div>
 
     <div class=" flex flex-row items-center justify-center gap-5" >
