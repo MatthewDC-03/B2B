@@ -36,16 +36,17 @@ return new class extends Migration
             ]);
             $table->string('role')->default('buyer');
             $table->string('companyname');
-            $table->string('phone')->unique;
-            $table->string('first_name')->nullable();
-            $table->string('last_name')->nullable();
+            $table->string('phone')->unique();
             $table->string('email')->unique();
             $table->string('password');
             $table->boolean('is_activated')->default(0);
             $table->timestamp('email_verified_at')->nullable();
             $table->boolean('is_approved')->default(false);
-            $table->string('employee_code')->nullable()->unique();
-            $table->foreignId('company_id')->nullable()->constrained('companies');
+            //for Company Profile
+            //
+
+            $table->string('address')->nullable();
+            $table->integer('company_id')->unique()->nullable();
             // $table->rememberToken();
             $table->timestamps();
         });

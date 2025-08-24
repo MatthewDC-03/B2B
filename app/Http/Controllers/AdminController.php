@@ -27,14 +27,40 @@ class AdminController extends Controller
         return view('dashboard.admin.userTable', compact('users'));
     }
 
+
+    private function generateCompanyId($role){
+        do{
+            $roleCode = $role === 'supplier' ? '11' : '22';
+
+            $industryCode = '11';
+
+            $randomDigits = str_pad(rand(0,9999), 4, '0', STR_PAD_LEFT);
+
+            $companyId = $roleCode . $industryCode . $randomDigits;
+
+            $exists = User::where('company_id', $companyId)->exists();
+        }while ($exists);
+
+        return $companyId;
+    }
     public function approveUser($id)
 {
     $user = User::findOrFail($id);
+    $companyId = $this->generateCompanyId($user->role);
+
+
     $user->is_approved  = true; // make sure your users table has 'approved' column
+    $user->company_id = $companyId;
+    $user->save();
+
     Mail::to($user->email)->send(new ApprovedMail($user->email));
     $user->save();
 
-    return back()->with('success', 'User approved successfully.');
+    return response()->json([
+        'success' => true,
+        'message' => 'User approved successfully.',
+        'company_Id' => $companyId
+    ]);
 }
 
 public function disapproveUser($id)
@@ -51,7 +77,7 @@ public function login(Request $request)
     $request->validate([
         'email' => 'required|email',
         'password' => 'required',
-        'login-type' => 'required|in:administrator'  // Changed from 'role' to 'login-type'
+        'login-type' => 'required|in:administrator'
     ]);
 
     if (Auth::guard('admin')->attempt([
