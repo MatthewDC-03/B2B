@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Support\Facades\Log;
+
 
 
 class AuthController extends Controller
@@ -24,7 +26,6 @@ class AuthController extends Controller
 public function handleSignup(Request $request)
 {
     $request->validate([
-        'name' => 'required|string|max:255|min:5',
         'email' => 'required|email|max:255|unique:users,email',
           'password' => [
         'required',
@@ -37,18 +38,24 @@ public function handleSignup(Request $request)
     ],
         'companyname' => 'required|string|max:255|min:2',
         'role' => 'required|in:buyer,supplier,both',
+        'industry' => 'required|in:Manufacturing,Technology,Retail,Wholesale,Construction,Healthcare,Agriculture,Food and Beverage,Energy,Other',
         'phone' => 'required|string|min:10|max:20',
 
     ]);
-
+    Log::info('Industry selected', ['industry' => $request->industry]);
     User::create([
-        'name' => $request->name,
         'email' => $request->email,
         'password' => Hash::make($request->password),
         'companyname' => $request->companyname,
         'role' => $request->role,
+        'industry' => $request->industry,
         'phone' => $request->phone,
     ]);
+
+    Log::info('Industry value received', [
+        'industry' => $request->industry,
+    ]);
+    
 
     /* EMAIL VERIFICATION OTP */
     $validToken = rand(100000, 999999); // generate 6 randomize digits

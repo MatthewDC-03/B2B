@@ -17,19 +17,20 @@
     correctName="companyCorrect"
     wrongName="companyWrong"
     />
-    <x-dropdown
+    <div class="w-full" >
+        <x-dropdown
     name="industry"
     placeholder="Select Industry"
     :options="[
-        'IT' => 'Information Technology',
-        'Finance' => 'Finance',
-        'Healthcare' => 'Healthcare',
-        'Education' => 'Education',
-        'Retail' => 'Retail',
         'Manufacturing' => 'Manufacturing',
+        'Technology' => 'Technology',
+        'Retail' => 'Retail',
+        'Wholesale' => 'Wholesale',
         'Construction' => 'Construction',
-        'Transportation' => 'Transportation',
-        'Hospitality' => 'Hospitality',
+        'Healthcare' => 'Healthcare',
+        'Agriculture' => 'Agriculture',
+        'Food and Beverage' => 'Food and Beverage',
+        'Energy' => 'Energy',
         'Other' => 'Other'
     ]"
     leftIcon="industry"
@@ -38,6 +39,7 @@
     correctName="industryCorrect"
     wrongName="industryWrong"
 />
+    </div>
 
     <x-input
     type="email"
