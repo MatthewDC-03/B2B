@@ -17,34 +17,39 @@ return new class extends Migration
         Schema::create('users', callback: function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->default(DB::raw('uuid_generate_v4()'));
-            $table->string('name');
+            $table->enum('industry', [
+                'Manufacturing',
+                'Technology',
+                'Retail',
+                'Wholesale',
+                'Construction',
+                'Healthcare',
+                'Agriculture',
+                'Transportation',
+                'Food and Beverage',
+                'Energy',
+                'Financial Services',
+                'Consulting',
+                'Real Estate',
+                'Telecommunications',
+                'Other'
+            ]);
+            $table->string('role')->default('buyer');
+            $table->string('companyname');
+            $table->string('phone')->unique;
+            $table->string('first_name')->nullable();
+            $table->string('last_name')->nullable();
             $table->string('email')->unique();
+            $table->string('password');
             $table->boolean('is_activated')->default(0);
             $table->timestamp('email_verified_at')->nullable();
-            $table->string('companyname');
-            $table->string('password');
-            $table->string('role')->default('buyer');
-            $table->string('phone')->unique;
             $table->boolean('is_approved')->default(false);
+            $table->string('employee_code')->nullable()->unique();
+            $table->foreignId('company_id')->nullable()->constrained('companies');
             // $table->rememberToken();
             $table->timestamps();
         });
 
-
-        // Schema::create('password_reset_tokens', function (Blueprint $table) {
-        //     $table->string('email')->primary();
-        //     $table->string('token');
-        //     $table->timestamp('created_at')->nullable();
-        // });
-
-        // Schema::create('sessions', function (Blueprint $table) {
-        //     $table->string('id')->primary();
-        //     $table->foreignId('user_id')->nullable()->index();
-        //     $table->string('ip_address', 45)->nullable();
-        //     $table->text('user_agent')->nullable();
-        //     $table->longText('payload');
-        //     $table->integer('last_activity')->index();
-        // });
     }
 
     /**
@@ -55,7 +60,5 @@ return new class extends Migration
         Schema::dropIfExists('users');
         DB::statement('DROP EXTENSION IF EXISTS citext');
 
-        // Schema::dropIfExists('password_reset_tokens');
-        // Schema::dropIfExists('sessions');
     }
 };

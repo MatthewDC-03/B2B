@@ -9,10 +9,19 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
 
 //AUTH-LOGIN
 Route::get('/',[AuthController::class,'showLogin'])->name('login');
 Route::post('/',[AuthController::class,'login']);
+
+Route::post('/login-attempt', function(Request $request) {
+    if ($request->input('login-type') === 'administrator') {
+        return app(AdminController::class)->login($request);
+    } else {
+        return app(AuthController::class)->login($request);
+    }
+})->name('login.attempt');
 //AUTH-SIGNUP
 Route::get('/signup',[AuthController::class,'showSignup'])->name('auth.signupform');
 Route::post('/signup',[AuthController::class,'handleSignup']);
