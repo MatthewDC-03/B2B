@@ -4,7 +4,6 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 
-// ✅ NEW AUTH CONTROLLERS (moved out of /Auth)
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OtpController;
@@ -13,10 +12,6 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\UserController;
-
-// ----------------------------
-// AUTH ROUTES
-// ----------------------------
 
 // LOGIN
 Route::get('/', [LoginController::class, 'showLogin'])->name('login');
@@ -80,7 +75,6 @@ Route::get('/pending', function () {
 });
 
 // ----------------------------
-// (OPTIONAL) GOOGLE DRIVE TEST
 // ----------------------------
 // Route::get('/test-drive', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
