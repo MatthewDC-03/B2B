@@ -11,13 +11,7 @@ use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
-use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
-
-
-// ----------------------------
-// AUTH ROUTES
-// ----------------------------
 
 // LOGIN
 Route::get('/', [LoginController::class, 'showLogin'])->name('login');
@@ -27,7 +21,6 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 // SIGNUP
 Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
 Route::post('/signup', [RegistrationController::class, 'handleSignup']);
-
 
 // EMAIL / OTP VERIFICATION
 Route::get('/verify-account', [OtpController::class, 'verifyAccount'])->name('auth.verify');
@@ -56,18 +49,8 @@ Route::prefix('dashboard/admin')->group(function () {
 // USER ROUTES
 // ----------------------------
 Route::middleware(['auth'])->group(function () {
-
-    // Load more first (more specific)
-    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
-
-    // Product show route after
-    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
-
-    // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
-
 });
-
 
 // ----------------------------
 // DASHBOARD (ROLE-BASED PLACEHOLDER)
@@ -80,7 +63,6 @@ Route::get('/dashboard', function () {
     } elseif (auth()->user()->role === 'supplier') {
         return 'Welcome to Supplier Dashboard';
     } else {
-
         return 'Authentication Error';
     }
 })->middleware('auth');
@@ -93,7 +75,6 @@ Route::get('/pending', function () {
 });
 
 // ----------------------------
-//   GOOGLE DRIVE TEST
 // ----------------------------
 // Route::get('/test-drive', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
