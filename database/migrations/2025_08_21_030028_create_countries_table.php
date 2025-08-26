@@ -11,15 +11,12 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('companies', function (Blueprint $table) {
+        Schema::create('countries', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-
-            // $table->string('address');
-            // $table->enum('status', ['pending', 'approved', 'rejected']) -> default('pending'); //Removed
-            $table->string('company_code')->nullable()->unique();
-            $table->string('address')->nullable();
-            $table->integer('last_user_number')->default(0);
+            $table->string('iso2', 2)->nullable();
+            $table->string('iso3', 3)->nullable();
+            $table->string('phone_code')->nullable();
             $table->timestamps();
         });
     }
@@ -29,6 +26,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('companies');
+        Schema::dropIfExists('countries');
     }
 };

@@ -10,6 +10,10 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\Api\AddressController;
+use App\Models\State;
+use App\Models\City;
 
 //AUTH-LOGIN
 Route::get('/',[AuthController::class,'showLogin'])->name('login');
@@ -77,11 +81,7 @@ Route::get('/pending', function(){
     return view('auth.pending');
 });
 
-//EXISTING PHONE NUMBER ROUTE
-// Route::post('/check-phone', function(\Illuminate\Http\Request $request){
-//     $exists = \App\Models\User::where('phone', $request->phone)->exists();
-//     return response()->json(['exists' => $exists]);
-// });
+
 
 //PLACEHOLDER-DASHBOARD-ADMIN
 
@@ -109,3 +109,21 @@ Route::get('/dashboard',  function(){
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
 //     return 'Uploaded to Google Drive!';
 // });
+
+Route::middleware(['auth'])->group(function () {
+    Route::prefix('company/profile')->name('company.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+});
+
+
+
+Route::get('Api/states/{country_id}', function ($country_id) {
+    return State::where('country_id', $country_id)->get(['id', 'name']);
+});
+
+Route::get('Api/cities/{state_id}', function ($state_id) {
+    return City::where('state_id', $state_id)->get(['id', 'name']);
+});
