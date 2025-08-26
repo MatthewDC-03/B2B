@@ -46,20 +46,24 @@
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] before:w-[1rem]
             ">
                 <div class="flex items-center gap-2">
-                    <form action="#" method="POST">
-                        @csrf
-                        <button type="submit" class="bg-white font-semibold shadow-sm text-sm px-3 py-2 rounded-lg cursor-pointer text-[#1E1E1E]">
-                           <span class="hidden md:inline-block" > Add to Cart</span>
-                           <span class="max-sm:inline-block md:hidden" > Cart</span>
-                        </button>
-                    </form>
-                    <form action="#" method="POST">
-                        @csrf
-                        <button type="submit" class="bg-indigo-500 font-semibold text-sm px-3 py-2 rounded-lg cursor-pointer text-white">
-                            <span class="hidden md:inline-block" > Buy now</span>
-                           <span class="max-sm:inline-block md:hidden" > Buy</span>
-                        </button>
-                    </form>
+                    <x-buttons.cart
+                    action="#"
+                    method="POST"
+                    mobileText="Cart"
+                    desktopText="Add to Cart"
+                    fontSize="text-sm"
+                    width="w-fit"
+                    height="h-fit"
+                    />
+                    <x-buttons.buy
+                    action="#"
+                    method="POST"
+                    mobileText="Buy"
+                    desktopText="Buy now"
+                    fontSize="text-sm"
+                    width="w-fit"
+                    height="h-fit"
+                    />
                 </div>
             </div>
         </li>

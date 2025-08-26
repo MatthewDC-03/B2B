@@ -11,6 +11,12 @@ use Illuminate\Http\Request;
 
 class OtpController extends Controller
 {
+
+    public function showVerifyAccount()
+    {
+        return view('auth.email-verify');
+    }
+
     public static function sendOtp(User $user)
     {
         $otp = rand(100000, 999999);
@@ -21,7 +27,7 @@ class OtpController extends Controller
         ]);
 
         session(['getEmail' => $user->email, 'last_otp_sent' => time()]);
-        Mail::to($user->email)->send(new VerifyMail($user->email, $user->name, $otp));
+        Mail::to($user->email)->send(new VerifyMail($user->email, $otp));
     }
 
     public function resendOtp(Request $request)
@@ -37,7 +43,7 @@ class OtpController extends Controller
         ]);
 
         $user = User::where('email', $email)->first();
-        Mail::to($email)->send(new VerifyMail($email, $user->name, $otp));
+        Mail::to($email)->send(new VerifyMail($email, $otp));
         session(['last_otp_sent' => time()]);
 
         return back()->with('otpSent', 'OTP sent successfully!');
