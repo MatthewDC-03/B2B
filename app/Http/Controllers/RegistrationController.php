@@ -22,24 +22,25 @@ class RegistrationController extends Controller
     public function handleSignup(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255|min:5',
             'email' => 'required|email|max:255|Unique:users,email',
             'password' => [
                 'required',
                 'confirmed',
                 Password::min(8)->letters()->mixedCase()->numbers()->uncompromised(),
             ],
+            'industry' => 'required|in:Manufacturing,Technology,Retail,Wholesale,Construction,Healthcare,Agriculture,Food and Beverage,Energy,Other',
             'companyname' => 'required|string|max:255|min:2',
             'role' => 'required|in:buyer,supplier,both',
             'phone' => 'required|string|min:10|max:20',
 
         ]);
 
+            //create new user
         $user = user::create([
-            'name' => $request->name,
             'email' => $request->email,
             'password' => hash::make($request->password),
             'companyname' => $request->companyname,
+            'industry' => $request->industry,
             'role' => $request->role,
             'phone' => $request->phone,
         ]);
@@ -50,8 +51,8 @@ class RegistrationController extends Controller
             'email' => $user->email,
             'expires_at' => now()->addMinutes(5)
         ]);
-
-        Mail::to($user->email)->send(new VerifyMail($user->email, $user->name, $otp));
+            //send verification mail with attached OTP
+        Mail::to($user->email)->send(new VerifyMail($user->email, $otp));
 
         session([
             'getEmail' => $user->email,

@@ -1,5 +1,5 @@
 <div class="w-full" >
-    <ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
+    <ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
         @foreach($products->take(4) as $product)
         <x-product-card :product="$product" :userId="$user->id" />
         @endforeach

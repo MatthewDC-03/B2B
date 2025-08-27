@@ -11,6 +11,7 @@ use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 
 // ----------------------------
@@ -18,14 +19,9 @@ use App\Http\Controllers\UserController;
 // ----------------------------
 
 // LOGIN
-Route::get('/', [LoginController::class, 'showLogin'])
-    ->name('login')
-    ->middleware('guest'); // prevent logged-in users from seeing login again
-Route::post('/login', [LoginController::class, 'login'])
-    ->name('login.attempt')
-    ->middleware('guest');
-Route::post('/logout', [LoginController::class, 'logout'])
-    ->name('logout');
+Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
+Route::post('/', [LoginController::class, 'login'])->name('login');
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // SIGNUP
 Route::get('/signup', [RegistrationController::class, 'showSignup'])
@@ -35,14 +31,9 @@ Route::post('/signup', [RegistrationController::class, 'handleSignup'])
     ->middleware('guest');
 
 // EMAIL / OTP VERIFICATION
-Route::get('/verify-account', [OtpController::class, 'verifyAccount'])
-    ->name('auth.verify')
-    ->middleware('guest');
-Route::post('/verify-account', [OtpController::class, 'verifyAccount'])
-    ->middleware('guest');
-Route::post('/resend-otp', [OtpController::class, 'resendOtp'])
-    ->name('resend.otp')
-    ->middleware('guest');
+Route::get('/verify-account', [OtpController::class, 'showVerifyAccount'])->name('auth.verify');
+Route::post('/verifying-account', [OtpController::class, 'verifyAccount']);
+Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
 
 // FORGOT PASSWORD
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
@@ -76,6 +67,13 @@ Route::prefix('dashboard/admin')
 // USER ROUTES (Protected)
 // ----------------------------
 Route::middleware(['auth'])->group(function () {
+    // Load more first (more specific)
+    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
+
+    // Product show route after
+    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
+
+    // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 });
 
