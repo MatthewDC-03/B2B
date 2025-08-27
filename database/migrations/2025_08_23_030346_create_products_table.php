@@ -20,6 +20,8 @@ return new class extends Migration
             $table->text('description')->nullable();
             $table->decimal('price', 10, 2);
             $table->integer('stock')->default(0);
+            $table->unsignedInteger('units_sold')->default(0); // track sales
+            $table->decimal('average_rating', 3, 2)->default(0); // e.g. 4.25 stars
             $table->timestamps();
         });
     }

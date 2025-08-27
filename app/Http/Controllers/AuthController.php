@@ -86,10 +86,7 @@ public function handleSignup(Request $request)
 
         public function login(Request $request) {
     // Validate input
-                  \Log::info('Login attempt:', [
-            'email' => $request->email,
-            'company_id' => $request->company_id
-        ]);
+      
 
 
     if($request->input('login-type') === 'user'){
