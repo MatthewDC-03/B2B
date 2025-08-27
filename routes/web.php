@@ -13,68 +13,100 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\UserController;
 
+// ----------------------------
+// AUTH ROUTES
+// ----------------------------
+
 // LOGIN
-Route::get('/', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/', [LoginController::class, 'login']);
-Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::get('/', [LoginController::class, 'showLogin'])
+    ->name('login')
+    ->middleware('guest'); // prevent logged-in users from seeing login again
+Route::post('/login', [LoginController::class, 'login'])
+    ->name('login.attempt')
+    ->middleware('guest');
+Route::post('/logout', [LoginController::class, 'logout'])
+    ->name('logout');
 
 // SIGNUP
-Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
-Route::post('/signup', [RegistrationController::class, 'handleSignup']);
+Route::get('/signup', [RegistrationController::class, 'showSignup'])
+    ->name('auth.signupform')
+    ->middleware('guest');
+Route::post('/signup', [RegistrationController::class, 'handleSignup'])
+    ->middleware('guest');
 
 // EMAIL / OTP VERIFICATION
-Route::get('/verify-account', [OtpController::class, 'verifyAccount'])->name('auth.verify');
-Route::post('/verify-account', [OtpController::class, 'verifyAccount']);
-Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
+Route::get('/verify-account', [OtpController::class, 'verifyAccount'])
+    ->name('auth.verify')
+    ->middleware('guest');
+Route::post('/verify-account', [OtpController::class, 'verifyAccount'])
+    ->middleware('guest');
+Route::post('/resend-otp', [OtpController::class, 'resendOtp'])
+    ->name('resend.otp')
+    ->middleware('guest');
 
 // FORGOT PASSWORD
-Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
-Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('forgot-password.send');
-Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
-Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
+    ->name('forgot-password.form')
+    ->middleware('guest');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+    ->name('forgot-password.send')
+    ->middleware('guest');
+Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])
+    ->name('password.reset')
+    ->middleware('guest');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
+    ->name('password.update')
+    ->middleware('guest');
 
 // ----------------------------
-// ADMIN ROUTES
+// ADMIN ROUTES (Protected)
 // ----------------------------
-Route::prefix('dashboard/admin')->group(function () {
-    Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
+Route::prefix('dashboard/admin')
+    ->middleware(['auth']) // ✅ only authenticated users
+    ->group(function () {
+        Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
 
-    // Approve / Disapprove routes
-    Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
-    Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
-    Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
-});
+        // Approve / Disapprove routes
+        Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
+        Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
+        Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
+    });
 
 // ----------------------------
-// USER ROUTES
+// USER ROUTES (Protected)
 // ----------------------------
 Route::middleware(['auth'])->group(function () {
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 });
 
 // ----------------------------
-// DASHBOARD (ROLE-BASED PLACEHOLDER)
+// DASHBOARD (ROLE-BASED Protected)
 // ----------------------------
-Route::get('/dashboard', function () {
-    if (auth()->user()->role === 'admin') {
-        return 'Welcome to Admin Dashboard';
-    } elseif (auth()->user()->role === 'buyer') {
-        return 'Welcome to Buyer Dashboard';
-    } elseif (auth()->user()->role === 'supplier') {
-        return 'Welcome to Supplier Dashboard';
-    } else {
-        return 'Authentication Error';
-    }
-})->middleware('auth');
+Route::middleware(['auth', 'prevent-back-history'])->group(function () {
+    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+    Route::get('/dashboard', function () {
+        if (auth()->user()->role === 'admin') {
+            return 'Welcome to Admin Dashboard';
+        } elseif (auth()->user()->role === 'buyer') {
+            return 'Welcome to Buyer Dashboard';
+        } elseif (auth()->user()->role === 'supplier') {
+            return 'Welcome to Supplier Dashboard';
+        } else {
+            return 'Authentication Error';
+        }
+    });
+});
+
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)
 // ----------------------------
 Route::get('/pending', function () {
     return view('auth.pending');
-});
+})->middleware('auth'); // ✅ only logged-in users waiting for approval
 
 // ----------------------------
+// TEST ROUTE (Optional)
 // ----------------------------
 // Route::get('/test-drive', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');

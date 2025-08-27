@@ -14,38 +14,66 @@ class OtpController extends Controller
     public static function sendOtp(User $user)
     {
         $otp = rand(100000, 999999);
+
         VerifyToken::create([
-            'email' => $user->email,
-            'token' => $otp,
+            'email'      => $user->email,
+            'token'      => $otp,
             'expires_at' => now()->addMinutes(5),
         ]);
 
         session(['getEmail' => $user->email, 'last_otp_sent' => time()]);
+
         Mail::to($user->email)->send(new VerifyMail($user->email, $user->name, $otp));
     }
 
     public function resendOtp(Request $request)
     {
         $email = session('getEmail');
-        if (!$email) return redirect('/signup')->withErrors(['email' => 'No email in session.']);
+        if (!$email) {
+            return redirect('/signup')->withErrors(['email' => 'No email in session.']);
+        }
 
         $otp = rand(100000, 999999);
+
         VerifyToken::create([
-            'email' => $email,
-            'token' => $otp,
+            'email'      => $email,
+            'token'      => $otp,
             'expires_at' => now()->addMinutes(5),
         ]);
 
         $user = User::where('email', $email)->first();
+
         Mail::to($email)->send(new VerifyMail($email, $user->name, $otp));
+
         session(['last_otp_sent' => time()]);
 
         return back()->with('otpSent', 'OTP sent successfully!');
     }
 
-    public function verifyAccount(Request $request)
+    /**
+     * Show the OTP verification form (GET)
+     */
+    public function showVerifyForm()
     {
+        $email = session('getEmail');
+        if (!$email) {
+            return redirect('/signup')->withErrors(['email' => 'No email in session.']);
+        }
+
+        return view('auth.verify', ['email' => $email]);
+    }
+
+    /**
+     * Process OTP verification (POST)
+     */
+    public function processVerification(Request $request)
+    {
+        $request->validate([
+            'token' => 'required|digits:6',
+        ]);
+
         $tokenInput = $request->token;
+
         $get_token = VerifyToken::where('token', $tokenInput)
             ->where('expires_at', '>=', now())
             ->first();
@@ -54,11 +82,13 @@ class OtpController extends Controller
             $user = User::where('email', $get_token->email)->first();
             $user->is_activated = 1;
             $user->save();
+
             $get_token->delete();
             session()->forget('getEmail');
+
             return redirect('/pending')->with('success', 'Account activated successfully!');
         }
 
-        return redirect('/verify-account')->withErrors(['invalidOtp' => 'OTP invalid or expired.']);
+        return back()->withErrors(['invalidOtp' => 'OTP invalid or expired.']);
     }
 }
