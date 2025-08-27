@@ -13,6 +13,11 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\Api\AddressController;
+use App\Models\State;
+use App\Models\City;
 
 // LOGIN
 Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
@@ -59,18 +64,6 @@ Route::middleware(['auth'])->group(function () {
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 });
-
-// ----------------------------
-// DASHBOARD (ROLE-BASED PLACEHOLDER)
-// ----------------------------
-Route::get('/dashboard', function () {
-    if (auth()->user()->role === 'admin') {
-        return 'Welcome to Admin Dashboard';
-    } elseif (auth()->user()->role === 'buyer') {
-        return 'Welcome to Buyer Dashboard';
-    } elseif (auth()->user()->role === 'supplier') {
-        return 'Welcome to Supplier Dashboard';
-    } else {
         return 'Authentication Error';
     }
 })->middleware('auth');
@@ -88,3 +81,21 @@ Route::get('/pending', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
 //     return 'Uploaded to Google Drive!';
 // });
+
+Route::middleware(['auth'])->group(function () {
+    Route::prefix('company/profile')->name('company.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+});
+
+
+
+Route::get('Api/states/{country_id}', function ($country_id) {
+    return State::where('country_id', $country_id)->get(['id', 'name']);
+});
+
+Route::get('Api/cities/{state_id}', function ($state_id) {
+    return City::where('state_id', $state_id)->get(['id', 'name']);
+});
