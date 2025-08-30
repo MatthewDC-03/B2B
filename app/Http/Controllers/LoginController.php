@@ -40,7 +40,7 @@ class LoginController extends Controller
         $request->validate([
             'login-type' => 'required|in:administrator,user',
         ]);
-        
+
         $loginType = $request->input('login-type');
 
         if ($loginType === 'administrator') {
@@ -71,6 +71,6 @@ class LoginController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/login');
+        return redirect('/');
     }
 }

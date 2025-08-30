@@ -54,7 +54,7 @@ Route::prefix('dashboard/admin')->group(function () {
 // ----------------------------
 // USER ROUTES
 // ----------------------------
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth:web'])->group(function () {
     // Load more first (more specific)
     Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
 

@@ -5,7 +5,7 @@
         @endforeach
     </ul>
     <div>
-        
+        @if($products->count() > 4)
         <div class="flex justify-center my-6">
             <button id="load-more" 
                     data-page="2" 
@@ -13,6 +13,11 @@
                 Load More
             </button>
         </div>
+        @else
+        <div class="flex justify-center my-6">
+            <h1 class="text-md lg:text-xl text-gray-400/70" >No items available at the moment.</h1>
+        </div>
+        @endif
     </div>
 </div>
 
