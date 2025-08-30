@@ -8,10 +8,27 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use App\Http\Controllers\OtpController;
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OtpController as ControllersOtpController;
+use App\Http\Requests\AdminLoginRequest;
+use App\Http\Requests\UserLoginRequest;
+use App\Services\AdminAuthService;
+use App\Services\UserAuthService;
 
 class LoginController extends Controller
 {
+
+     // Protected properties for services
+     protected AdminAuthService $adminAuthService;
+     protected UserAuthService $userAuthService;
+
+     // Inject services via constructor
+    public function __construct(AdminAuthService $adminAuthService, UserAuthService $userAuthService)
+    {
+        $this->adminAuthService = $adminAuthService;
+        $this->userAuthService = $userAuthService;
+    }
+
     public function showLogin()
     {
         return view('auth.login');
@@ -19,38 +36,33 @@ class LoginController extends Controller
 
     public function login(Request $request)
     {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+
+        $request->validate([
+            'login-type' => 'required|in:administrator,user',
         ]);
+        
+        $loginType = $request->input('login-type');
 
-        $key = Str::lower($request->input('email')) . '|' . $request->ip();
-
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            $seconds = RateLimiter::availableIn($key);
-            return back()->withErrors(['email' => 'Too many login attempts.'])->with('retry_after', $seconds);
+        if ($loginType === 'administrator') {
+            // Admin login via service
+            $validated = app(AdminLoginRequest::class)->validated();
+            $response = $this->adminAuthService->login($validated);
+        } else {
+            // User login via service
+            $validated = app(UserLoginRequest::class)->validated();
+            $response = $this->userAuthService->login($validated);
         }
-
-        if (!Auth::attempt($credentials, $request->filled('remember'))) {
-            RateLimiter::hit($key, 60);
-            return back()->withErrors(['email' => 'Invalid email or password.']);
-        }
-
-        $user = Auth::user();
-
-        // Check activation
-        if (!$user->is_activated) {
-            $remaining = 0; // you could calculate cooldown
-            OtpController::sendOtp($user);
-            return back()->withErrors([
-                'emailNotActivated' => "Your account is not activated. Wait {$remaining} seconds or check your email."
-            ]);
-        }
-
-        RateLimiter::clear($key);
-        $request->session()->regenerate();
-
-        return redirect()->route('user.show', $user->id);
+        
+        // Handle response
+    if ($response['success']) {
+        return redirect($response['redirect']);
+    } else {
+        // Keep errors visible to frontend
+        return back()
+            ->withErrors($response['errors'])
+            ->with('retry_after', $response['retry_after'] ?? null)
+            ->withInput();
+    }
     }
 
     public function logout(Request $request)

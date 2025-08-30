@@ -21,7 +21,7 @@ use App\Models\City;
 
 // LOGIN
 Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
-Route::post('/', [LoginController::class, 'login']);
+Route::post('/', [LoginController::class, 'login'])->name('login');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // SIGNUP
@@ -64,9 +64,6 @@ Route::middleware(['auth'])->group(function () {
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
 });
-        return 'Authentication Error';
-    }
-})->middleware('auth');
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)
