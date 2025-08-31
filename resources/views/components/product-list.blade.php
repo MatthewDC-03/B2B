@@ -13,7 +13,8 @@
                 Load More
             </button>
         </div>
-        @else
+        @endif
+        @if($products->isEmpty())
         <div class="flex justify-center my-6">
             <h1 class="text-md lg:text-xl text-gray-400/70" >No items available at the moment.</h1>
         </div>

@@ -10,7 +10,7 @@ class ProductController extends Controller
 {
     public function showProduct($id, $product_id){
         $products = Products::all();
-        $product = Products::findOrFail($product_id);
+        $product = Products::with('images')->findOrFail($product_id);
         return view('dashboard.user.buyer.product', compact('product','products'));
     }
 

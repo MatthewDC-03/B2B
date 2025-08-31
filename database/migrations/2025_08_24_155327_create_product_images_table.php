@@ -13,7 +13,11 @@ return new class extends Migration
     {
         Schema::create('product_images', function (Blueprint $table) {
             $table->id();
-            $table->timestamps();
+            $table->foreignId('product_id')
+                ->constrained('products')
+                ->onDelete('cascade'); // If product is deleted, images are also deleted
+            $table->string('image_url'); // store the URL or path of the image
+            $table->timestamps(); // created_at and updated_at
         });
     }
 
