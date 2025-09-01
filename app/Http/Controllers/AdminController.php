@@ -22,12 +22,21 @@ class AdminController extends Controller
         $this->adminAuthService = $adminAuthService;
     }
 
-    public function adminpage()
+   public function adminpage(Request $request)
     {
-        $users = User::where('is_activated', true)->get();
-        return view('dashboard.admin.userTable', compact('users'));
+    if (!Auth::guard('admin')->check()) {
+        return redirect()->route('login.attempt');
     }
 
+    $users = User::where('is_activated', true)->get();
+
+    // Add no-cache headers
+    return response()
+        ->view('dashboard.admin.userTable', compact('users'))
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        ->header('Pragma', 'no-cache')
+        ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+    }
 
     public function adminUserTable(){
         $users = User::where('is_activated', true)
@@ -80,4 +89,14 @@ public function disapproveUser($id)
 
     return back()->with('success', 'User disapproved successfully.');
 }
+
+public function adminLogout(Request $request)
+{
+    Auth::guard('admin')->logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login.attempt');
+}
+
 }

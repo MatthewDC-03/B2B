@@ -21,4 +21,10 @@
         sidebar.classList.add('hidden');
         bg.classList.add('hidden');
     })
+
+    window.addEventListener('pageshow', function(event) {
+    if (event.persisted) {
+        window.location.reload();
+    }
+    });
 </script>

@@ -29,9 +29,23 @@ class LoginController extends Controller
         $this->userAuthService = $userAuthService;
     }
 
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        return view('auth.login');
+    // Check if user is logged in as admin
+    if (Auth::guard('admin')->check()) {
+        Auth::guard('admin')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
+    // Check if user is logged in as regular user
+    if (Auth::guard('web')->check()) {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+    }
+
+    return view('auth.login');
     }
 
     public function login(Request $request)

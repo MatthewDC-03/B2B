@@ -43,8 +43,8 @@ Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']
 // ADMIN ROUTES
 // ----------------------------
 Route::prefix('dashboard/admin')->group(function () {
-    Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
-
+    Route::get('/', [AdminController::class, 'adminpage'])->name('admin.page');
+    Route::post('/dashboard/admin/logout', [AdminController::class, 'adminLogout'])->name('admin.logout');
     // Approve / Disapprove routes
     Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
     Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
