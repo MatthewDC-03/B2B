@@ -8,11 +8,26 @@ use Illuminate\Http\Request;
 
 class ProductController extends Controller
 {
-    public function showProduct($id, $product_id){
-        $products = Products::all();
-        $product = Products::with('images')->findOrFail($product_id);
-        return view('dashboard.user.buyer.product', compact('product','products'));
-    }
+    public function showProduct(Request $request, $id, $product_id)
+{
+    $perPage = 5;
+    $page = (int) $request->input('page', 1);
+    $limit = $page * $perPage; // total reviews to fetch
+    $products = Products::all();
+
+    $product = Products::with(['images', 'reviews' => function($query) use ($limit) {
+        $query->with('user')
+              ->orderBy('created_at', 'desc')
+              ->take($limit); // fetch all reviews up to current page
+    }])->findOrFail($product_id);
+
+    $totalReviews = $product->reviews()->count();
+
+    return view('dashboard.user.buyer.product', compact(
+        'product', 'page', 'perPage', 'totalReviews','products'
+    ));
+}
+
 
     public function loadMore(Request $request, $id)
 {

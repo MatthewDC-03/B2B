@@ -44,7 +44,7 @@ class Products extends Model
     // Product reviews
     public function reviews()
     {
-        return $this->hasMany(ProductReview::class);
+        return $this->hasMany(ProductReview::class,'product_id');
     }
 
     /* -----------------------

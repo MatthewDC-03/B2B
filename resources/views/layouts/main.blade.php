@@ -8,13 +8,13 @@
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>B2B</title>
     <link href="https://fonts.googleapis.com/css2?family=Manrope&display=swap" rel="stylesheet" />
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/login.js', 'resources/js/Auth/forgot-password.js', 'resources/js/Api/address.js', 'resources/js/quantity.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/login.js', 'resources/js/Auth/forgot-password.js', 'resources/js/Api/address.js', 'resources/js/quantity.js','resources/js/comment.js'])
 </head>
 
-<body class="h-screen w-full m-0 p-0">
+<body class="h-screen w-full m-0 p-0 bg-[#F1F5F9]">
     @yield('main-content')
 
-    @stack('scripts');
+    @stack('scripts')
 </body>
 
 </html>

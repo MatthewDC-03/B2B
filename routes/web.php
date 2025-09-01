@@ -16,6 +16,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
 
@@ -55,15 +56,23 @@ Route::prefix('dashboard/admin')->group(function () {
 // USER ROUTES
 // ----------------------------
 Route::middleware(['auth:web'])->group(function () {
-    // Load more first (more specific)
-    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
+    // Submit a review
+    Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
+        ->name('product.reviews.store');
 
-    // Product show route after
-    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
+    // Load more reviews (or products)
+    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])
+        ->name('products.loadMore');
+
+    // Show single product
+    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])
+        ->name('products.show');
 
     // User main page
-    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+    Route::get('/user/{id}', [UserController::class, 'show'])
+        ->name('user.show');
 });
+
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)
@@ -86,7 +95,6 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
     });
 });
-
 
 
 Route::get('Api/states/{country_id}', function ($country_id) {
