@@ -51,11 +51,21 @@ return new class extends Migration
      * Reverse the migrations.
      */
     public function down(): void
-    {
-        Schema::dropIfExists('users');
-        DB::statement('DROP EXTENSION IF EXISTS citext');
-           Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn(['logo_path']);
+{
+    // First, drop column if it exists
+    if (Schema::hasTable('users')) {
+        Schema::table('users', function (Blueprint $table) {
+            if (Schema::hasColumn('users', 'logo_path')) {
+                $table->dropColumn('logo_path');
+            }
         });
     }
+
+    // Then drop the table
+    Schema::dropIfExists('users');
+
+    // Drop extension
+    DB::statement('DROP EXTENSION IF EXISTS citext');
+}
+
 };

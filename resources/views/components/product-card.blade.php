@@ -5,7 +5,7 @@
             <a href="{{ route('products.show', ['id' => $userId, 'product_id' => $product->id]) }}" class="h-fit flex flex-col">
                 <figure>
                     <img class="h-72 w-full object-cover" 
-                         src="https://flowbite.com/docs/images/carousel/carousel-1.svg" 
+                    src="{{ isset($product->images[0]) ? $product->images[0]->image_url : 'https://flowbite.com/docs/images/carousel/carousel-1.svg' }}" 
                          alt="Item name">
                 </figure>
         
@@ -39,31 +39,4 @@
                     </div>
                 </section>
             </a>
-        
-            <!-- Action Buttons -->
-            <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
-                after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
-                before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] before:w-[1rem]
-            ">
-                <div class="flex items-center gap-2">
-                    <x-buttons.cart
-                    action="#"
-                    method="POST"
-                    mobileText="Cart"
-                    desktopText="Add to Cart"
-                    fontSize="text-sm"
-                    width="w-fit"
-                    height="h-fit"
-                    />
-                    <x-buttons.buy
-                    action="#"
-                    method="POST"
-                    mobileText="Buy"
-                    desktopText="Buy now"
-                    fontSize="text-sm"
-                    width="w-fit"
-                    height="h-fit"
-                    />
-                </div>
-            </div>
         </li>
