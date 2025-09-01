@@ -14,10 +14,10 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Log;
 
-
-
 class AuthController extends Controller
 {
+
+#region Sign-Up
     //SHOW REGISTER FORM
     public function showSignup(){
         return view('auth.signup');
@@ -61,8 +61,9 @@ public function handleSignup(Request $request)
     Log::info('Industry value received', [
         'industry' => $request->industry,
     ]);
+#endregion
 
-
+#region Email-Verification
     /* EMAIL VERIFICATION OTP */
     $validToken = rand(100000, 999999); // generate 6 randomize digits
     VerifyToken::create([
@@ -78,15 +79,15 @@ public function handleSignup(Request $request)
     return redirect('/verify-account') -> with('success', 'You have successfully registered!');
 }
 
+#endregion
 
+#region Login
     //SHOW LOGIN FORM
     public function showLogin(){
         return view('auth.login');
     }
-
-        public function login(Request $request) {
+public function login(Request $request) {
     // Validate input
-      
 
 
     if($request->input('login-type') === 'user'){
@@ -171,6 +172,9 @@ public function handleSignup(Request $request)
 
 }
 
+#endregion
+
+#region Verify-Account
     public function verifyAccount(){
         return view('auth.email-verify');
     }
@@ -207,6 +211,9 @@ public function handleSignup(Request $request)
     }
 }
 
+#endregion
+
+#region send-OTP
     public function sendOtp(User $user)
 {
     // Generate 6-digit OTP
@@ -265,4 +272,5 @@ public function resendOtp(Request $request)
     return back();
 }
 
+#endregion
 }

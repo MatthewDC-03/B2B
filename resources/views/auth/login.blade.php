@@ -17,12 +17,12 @@
             <div class="w-full bg-yellow-200 text-yellow-800 border-yellow-80 border rounded-lg text-center text-base py-2" >{{$message}}</div>
             @enderror
 
-     <div class="w-full">
-        <select name="login-type" id="login-type" class="w-full h-11 px-4 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-indigo-500" required>
-            <option value="administrator" {{ old('login-type', 'administrator') === 'administrator' ? 'selected' : '' }}>Administrator</option>
-            <option value="user" {{ old('login-type') === 'user' ? 'selected' : '' }}>User</option>
-        </select>
-    </div>
+<div class="w-full">
+    <select name="login-type" id="login-type" class="w-full h-11 px-4 rounded-lg border border-gray-300 focus:border-indigo-500 focus:ring-indigo-500">
+        <option value="administrator" {{ session('login_type', 'administrator') === 'administrator' ? 'selected' : '' }}>Administrator</option>
+        <option value="user" {{ session('login_type') === 'user' ? 'selected' : '' }}>User</option>
+    </select>
+</div>
             <div class="" id="userIDField">
             <x-input
             name="company_id"

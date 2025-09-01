@@ -14,14 +14,16 @@ use Illuminate\Support\Facades\Hash;
 
 class AdminController extends Controller
 {
-
+#region Core
     protected $adminAuthService;
 
     public function __construct(AdminAuthService $adminAuthService)
     {
         $this->adminAuthService = $adminAuthService;
     }
+#endregion
 
+#region Web-Routes
     public function adminpage()
     {
         $users = User::where('is_activated', true)->get();
@@ -35,8 +37,32 @@ class AdminController extends Controller
                  ->get();
         return view('dashboard.admin.userTable', compact('users'));
     }
+#endregion
 
+#region Admin-Login
+public function login(Request $request)
+{
+    $request->validate([
+        'email' => 'required|email',
+        'password' => 'required',
+        'login-type' => 'required|in:administrator'  // Changed from 'role' to 'login-type'
+    ]);
 
+    if (Auth::guard('admin')->attempt([
+        'email' => $request->email,
+        'password' => $request->password
+    ])) {
+        $request->session()->regenerate();
+        return redirect()->route('admin.page');
+    }
+
+    return back()->withErrors([
+        'email' => 'The provided credentials do not match our records.',
+    ])->withInput($request->except('password'));
+}
+#endregion
+
+#region Approve-User
     private function generateCompanyId($role){
         do{
             $roleCode = $role === 'supplier' ? '11' : '22';
@@ -71,7 +97,9 @@ class AdminController extends Controller
         'company_Id' => $companyId
     ]);
 }
+#endregion
 
+#region Disapprove-User
 public function disapproveUser($id)
 {
     $user = User::findOrFail($id);
@@ -80,4 +108,5 @@ public function disapproveUser($id)
 
     return back()->with('success', 'User disapproved successfully.');
 }
+#endregion
 }

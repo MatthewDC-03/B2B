@@ -4,34 +4,43 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 
-use App\Http\Controllers\RegistrationController;
-use App\Http\Controllers\LoginController;
-use App\Http\Controllers\OtpController;
+// use App\Http\Controllers\RegistrationController;
+// use App\Http\Controllers\LoginController;
+// use App\Http\Controllers\OtpController;
 
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
+
+use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
 use App\Models\State;
 use App\Models\City;
 
 // LOGIN
-Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
-Route::post('/', [LoginController::class, 'login'])->name('login');
-Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::post('/login-attempt', function(Request $request) {
+    if ($request->input('login-type') === 'administrator') {
+        return app(AdminController::class)->login($request);
+    } else {
+        return app(AuthController::class)->login($request);
+    }
+})->name('login.attempt');
+Route::get('/', [AuthController::class, 'showLogin'])->name('auth.login');
+Route::post('/', [AuthController::class, 'login'])->name('login');
+Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // SIGNUP
-Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
-Route::post('/signup', [RegistrationController::class, 'handleSignup']);
+Route::get('/signup', [AuthController::class, 'showSignup'])->name('auth.signupform');
+Route::post('/signup', [AuthController::class, 'handleSignup']);
 
 // EMAIL / OTP VERIFICATION
-Route::get('/verify-account', [OtpController::class, 'showVerifyAccount'])->name('auth.verify');
-Route::post('/verifying-account', [OtpController::class, 'verifyAccount']);
-Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
+Route::get('/verify-account', [AuthController::class, 'showVerifyAccount'])->name('auth.verify');
+Route::post('/verifying-account', [AuthController::class, 'verifyAccount']);
+Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
 
 // FORGOT PASSWORD
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
@@ -72,12 +81,7 @@ Route::get('/pending', function () {
     return view('auth.pending');
 });
 
-// ----------------------------
-// ----------------------------
-// Route::get('/test-drive', function () {
-//     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
-//     return 'Uploaded to Google Drive!';
-// });
+
 
 Route::middleware(['auth'])->group(function () {
     Route::prefix('company/profile')->name('company.profile.')->group(function () {

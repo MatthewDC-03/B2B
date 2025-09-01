@@ -10,6 +10,8 @@ use App\Models\State;
 use App\Models\City;
 class CompanyProfileController extends Controller
 {
+
+#region Web-Routes
 public function show()
 {
     $user = auth()->user()->load(['primaryContact', 'secondaryContact']);
@@ -25,6 +27,9 @@ public function edit()
     return view('company.profile.edit', compact('user', 'countries', 'states', 'cities'));
 }
 
+#endregion
+
+#region Edit-Update
     public function update(Request $request)
     {
         $user = auth()->user();
@@ -100,4 +105,5 @@ public function edit()
         ->with('success', 'Company profile updated successfully.');
 
     }
+#endregion
 }
