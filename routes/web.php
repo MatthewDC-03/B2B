@@ -11,11 +11,20 @@ use App\Http\Controllers\OtpController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
+use Illuminate\Http\Request;
+use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\ProductReviewController;
+use App\Models\State;
+use App\Models\City;
 
 // LOGIN
-Route::get('/', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/', [LoginController::class, 'login'])->name('login.attempt');
+
+Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
+Route::post('/', [LoginController::class, 'login'])->name('login');
+
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // SIGNUP
@@ -23,8 +32,8 @@ Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth
 Route::post('/signup', [RegistrationController::class, 'handleSignup']);
 
 // EMAIL / OTP VERIFICATION
-Route::get('/verify-account', [OtpController::class, 'verifyAccount'])->name('auth.verify');
-Route::post('/verify-account', [OtpController::class, 'verifyAccount']);
+Route::get('/verify-account', [OtpController::class, 'showVerifyAccount'])->name('auth.verify');
+Route::post('/verifying-account', [OtpController::class, 'verifyAccount']);
 Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
 
 // FORGOT PASSWORD
@@ -48,24 +57,24 @@ Route::prefix('dashboard/admin')->group(function () {
 // ----------------------------
 // USER ROUTES
 // ----------------------------
-Route::middleware(['auth'])->group(function () {
-    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+Route::middleware(['auth:web'])->group(function () {
+    // Submit a review
+    Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
+        ->name('product.reviews.store');
+
+    // Load more reviews (or products)
+    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])
+        ->name('products.loadMore');
+
+    // Show single product
+    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])
+        ->name('products.show');
+
+    // User main page
+    Route::get('/user/{id}', [UserController::class, 'show'])
+        ->name('user.show');
 });
 
-// ----------------------------
-// DASHBOARD (ROLE-BASED PLACEHOLDER)
-// ----------------------------
-Route::get('/dashboard', function () {
-    if (auth()->user()->role === 'admin') {
-        return 'Welcome to Admin Dashboard';
-    } elseif (auth()->user()->role === 'buyer') {
-        return 'Welcome to Buyer Dashboard';
-    } elseif (auth()->user()->role === 'supplier') {
-        return 'Welcome to Supplier Dashboard';
-    } else {
-        return 'Authentication Error';
-    }
-})->middleware('auth');
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)
@@ -80,3 +89,20 @@ Route::get('/pending', function () {
 //     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
 //     return 'Uploaded to Google Drive!';
 // });
+
+Route::middleware(['auth'])->group(function () {
+    Route::prefix('company/profile')->name('company.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+});
+
+
+Route::get('Api/states/{country_id}', function ($country_id) {
+    return State::where('country_id', $country_id)->get(['id', 'name']);
+});
+
+Route::get('Api/cities/{state_id}', function ($state_id) {
+    return City::where('state_id', $state_id)->get(['id', 'name']);
+});

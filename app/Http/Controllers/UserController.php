@@ -22,7 +22,7 @@ class UserController extends Controller
         }
 
         $user = User::findOrFail($id);
-        $products = Products::all();
+        $products = Products::with('images')->get();
 
         if($user->role === 'supplier') {
             $products = Products::where('seller_id', $user->id)->get();

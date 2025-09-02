@@ -22,7 +22,7 @@ const phoneCorrect = document.querySelector("#phone-correct");
 const fullPhoneInput = document.querySelector("#full-phone");
 const phoneSpan = document.querySelector("#phoneCorrect");
 const phoneWrong = document.querySelector("#phoneWrong");
-let allowRedBorder = false; 
+let allowRedBorder = false;
 
 /* ROLE */
 const role = document.querySelector("#role");
@@ -121,7 +121,7 @@ if (phoneInput) {
             }
             return false;
         }
-        
+
     };
 
     phoneInput.addEventListener("input", validatePhone);
@@ -174,7 +174,7 @@ if(name){
             nameSpan.classList.add("flex");
             nameSpan.classList.remove("hidden");
             nameWrong.classList.add("hidden");
-            
+
         } else {
             name.style.borderColor = "#d1d5dc";
             nameSpan.classList.add("hidden");
@@ -204,12 +204,12 @@ if(email){
 if(companyname){
     companyname.addEventListener("input", () => {
         if (companyname.value.length >= 2) {
-            
+
             companyname.style.borderColor = "#05df72";
             companynameSpan.classList.add("flex");
             companynameSpan.classList.remove("hidden");
             companynameWrong.classList.add("hidden");
-            
+
         } else {
             companyname.style.borderColor = "#d1d5dc";
             companynameSpan.classList.add("hidden");
@@ -258,7 +258,7 @@ if(password && passwordSpan && passwordWrong){
             passwordSpan.classList.add("flex");
             passwordSpan.classList.remove("hidden");
             passwordWrong.classList.add("hidden");
-            
+
         } else {
             password.style.borderColor = "#d1d5dc";
             passwordSpan.classList.add("hidden");
@@ -283,3 +283,20 @@ if(passwordConfirm){
         }
     });
 }
+
+document.addEventListener("DOMContentLoaded", ()=>{
+    const industrySelect = document.getElementById("industry");
+    const otherWrapper = document.getElementById("otherIndustryWrapper");
+    const otherInput = document.getElementById('other_industry');
+
+       industrySelect.addEventListener('change', function() {
+        if (this.value === 'Other') {
+            otherWrapper.classList.remove('hidden');
+            otherInput.required = true; // make it required if visible
+        } else {
+            otherWrapper.classList.add('hidden');
+            otherInput.required = false;
+            otherInput.value = ''; // clear if user switches back
+        }
+    });
+});

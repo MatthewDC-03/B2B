@@ -39,6 +39,14 @@
     correctName="industryCorrect"
     wrongName="industryWrong"
 />
+
+    <div id="otherIndustryWrapper" class="mt-2 hidden">
+        <input type="text"
+               name="other_industry"
+               id="other_industry"
+               placeholder="Please specify your industry"
+               class="block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+    </div>
     </div>
 
     <x-input

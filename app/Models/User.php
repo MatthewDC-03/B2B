@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 
 class User extends Authenticatable
@@ -30,6 +31,12 @@ class User extends Authenticatable
         'role',
         'phone',
         'company_id',
+        'logo_path',
+        'country_id',
+        'state_id',
+        'city_id',
+        'street_address',
+        'postal_code'
     ];
 
     /**
@@ -63,4 +70,60 @@ class User extends Authenticatable
             }
         });
     }
+
+
+
+    public function primaryContact()
+    {
+        return $this->hasOne(Contacts::class, 'user_id')->where('type', 'primary');
+    }
+
+    public function secondaryContact()
+    {
+        return $this->hasOne(Contacts::class, 'user_id')->where('type', 'secondary');
+    }
+
+     public function contacts()
+    {
+        return $this->hasMany(Contacts::class, 'user_id');
+    }
+
+        public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class);
+    }
+
+    public function state(): BelongsTo
+    {
+        return $this->belongsTo(State::class);
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
+public function getFullAddressAttribute()
+{
+    $parts = [];
+
+    if ($this->street_address) {
+        $parts[] = $this->street_address;
+    }
+    if ($this->city) {
+        $parts[] = $this->city->name;
+    }
+    if ($this->state) {
+        $parts[] = $this->state->name;
+    }
+    if ($this->country) {
+        $parts[] = $this->country->name;
+    }
+    if ($this->postal_code) {
+        $parts[] = $this->postal_code;
+    }
+
+    return implode(', ', $parts);
+}
+
 }
