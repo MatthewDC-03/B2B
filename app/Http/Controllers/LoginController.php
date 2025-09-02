@@ -13,45 +13,70 @@ use App\Http\Controllers\OtpController as ControllersOtpController;
 class LoginController extends Controller
 {
     public function showLogin()
-    {
-        return view('auth.login');
+{
+    // If admin is logged in, redirect to admin dashboard
+    if (Auth::guard('admin')->check()) {
+        return redirect()->route('admin.page');
     }
 
-    public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
-        ]);
+    // If user is logged in, redirect to user dashboard
+    if (Auth::guard('web')->check()) {
+        $user = Auth::guard('web')->user();
+        return redirect()->route('user.show', $user->id);
+    }
 
-        $key = Str::lower($request->input('email')) . '|' . $request->ip();
+    // Prevent browser from caching the login page
+    return response()
+        ->view('auth.login')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        ->header('Pragma', 'no-cache')
+        ->header('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
 
-        if (RateLimiter::tooManyAttempts($key, 3)) {
-            $seconds = RateLimiter::availableIn($key);
-            return back()->withErrors(['email' => 'Too many login attempts.'])->with('retry_after', $seconds);
+}
+
+public function login(Request $request)
+{
+    $loginType = $request->input('login-type'); // "administrator" or "user"
+
+    $credentials = $request->validate([
+        'email' => 'required|email',
+        'password' => 'required|string',
+    ]);
+
+    $key = Str::lower($request->input('email')) . '|' . $request->ip();
+
+    if (RateLimiter::tooManyAttempts($key, 3)) {
+        $seconds = RateLimiter::availableIn($key);
+        return back()->withErrors(['email' => 'Too many login attempts.'])->with('retry_after', $seconds);
+    }
+
+    if ($loginType === 'administrator') {
+        if (!Auth::guard('admin')->attempt($credentials, $request->filled('remember'))) {
+            RateLimiter::hit($key, 60);
+            return back()->withErrors(['email' => 'Invalid email or password.']);
         }
-
+        $admin = Auth::guard('admin')->user();
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
+        return redirect()->route('admin.page');
+    } else {
         if (!Auth::attempt($credentials, $request->filled('remember'))) {
             RateLimiter::hit($key, 60);
             return back()->withErrors(['email' => 'Invalid email or password.']);
         }
-
         $user = Auth::user();
-
-        // Check activation
         if (!$user->is_activated) {
-            $remaining = 0; // you could calculate cooldown
+            $remaining = 0;
             OtpController::sendOtp($user);
             return back()->withErrors([
                 'emailNotActivated' => "Your account is not activated. Wait {$remaining} seconds or check your email."
             ]);
         }
-
         RateLimiter::clear($key);
         $request->session()->regenerate();
-
         return redirect()->route('user.show', $user->id);
     }
+}
 
     public function logout(Request $request)
     {

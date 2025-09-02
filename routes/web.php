@@ -15,7 +15,7 @@ use App\Http\Controllers\UserController;
 
 // LOGIN
 Route::get('/', [LoginController::class, 'showLogin'])->name('login');
-Route::post('/', [LoginController::class, 'login']);
+Route::post('/', [LoginController::class, 'login'])->name('login.attempt');
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // SIGNUP
