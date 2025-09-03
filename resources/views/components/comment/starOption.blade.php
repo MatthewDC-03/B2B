@@ -1,10 +1,10 @@
 @props(['numberOfStars' => 5, 'id'])
 
-<div>
-    <button type="button" data-id="{{ $id }}" class="w-fit rounded-full gap-2 cursor-pointer bg-gray-200 p-2 px-4 flex flex-row">
+<div >
+    <button type="button" data-id="{{ $id }}" class="w-fit rounded-full gap-2 cursor-pointer bg-gray-200 p-2 lpx-4 flex flex-row">
         @for($i = 1; $i <= $numberOfStars; $i++)
-        <span class="star-span pointer-events-none " data-index="{{ $i }}">
-            <svg width="20" height="20" viewBox="0 0 64 64" fill="#5B5B5B" xmlns="http://www.w3.org/2000/svg">
+        <span class="star-span pointer-events-none w-3 h-3 lg:w-5 lg:h-5" data-index="{{ $i }}">
+            <svg viewBox="0 0 64 64" fill="#5B5B5B" xmlns="http://www.w3.org/2000/svg">
                 <path d="M63.893,24.277c-0.238-0.711-0.854-1.229-1.595-1.343l-19.674-3.006L33.809,1.15
                          C33.479,0.448,32.773,0,31.998,0s-1.48,0.448-1.811,1.15l-8.815,18.778L1.698,22.935
                          c-0.741,0.113-1.356,0.632-1.595,1.343c-0.238,0.71-0.059,1.494,0.465,2.031
