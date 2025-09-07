@@ -30,9 +30,12 @@ class LoginController extends Controller
     }
 
     public function showLogin()
-    {
-        return view('auth.login');
+{
+    // If admin is logged in, redirect to admin dashboard
+    if (Auth::guard('admin')->check()) {
+        return redirect()->route('admin.page');
     }
+
 
     public function login(Request $request)
     {
@@ -63,7 +66,9 @@ class LoginController extends Controller
             ->with('retry_after', $response['retry_after'] ?? null)
             ->withInput();
     }
+
     }
+}
 
     public function logout(Request $request)
     {

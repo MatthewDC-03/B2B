@@ -21,8 +21,10 @@ use App\Models\State;
 use App\Models\City;
 
 // LOGIN
+
 Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
 Route::post('/', [LoginController::class, 'login'])->name('login');
+
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
 // SIGNUP
