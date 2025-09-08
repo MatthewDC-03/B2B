@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\OtpController as ControllersOtpController;
+use App\Models\logs;
 
 class LoginController extends Controller
 {
@@ -55,7 +56,10 @@ public function login(Request $request)
             RateLimiter::hit($key, 60);
             return back()->withErrors(['email' => 'Invalid email or password.']);
         }
-        $admin = Auth::guard('admin')->user();
+        logs::create([
+            'user_id' => null,
+            'action' => 'admin_login',
+        ]);
         RateLimiter::clear($key);
         $request->session()->regenerate();
         return redirect()->route('admin.page');
@@ -72,6 +76,10 @@ public function login(Request $request)
                 'emailNotActivated' => "Your account is not activated. Wait {$remaining} seconds or check your email."
             ]);
         }
+        logs::create([
+            'user_id' => $user->id,
+            'action' => 'user_login',
+        ]);
         RateLimiter::clear($key);
         $request->session()->regenerate();
         return redirect()->route('user.show', $user->id);
@@ -80,6 +88,22 @@ public function login(Request $request)
 
     public function logout(Request $request)
     {
+        // For user logout
+        if (Auth::guard('web')->check()) {
+            logs::create([
+                'user_id' => Auth::id(),
+                'action' => 'user_logout',
+            ]);
+        }
+
+        // For admin logout
+        if (Auth::guard('admin')->check()) {
+            logs::create([
+                'user_id' => null,
+                'action' => 'admin_logout',
+            ]);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

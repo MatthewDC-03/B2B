@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Hash;
+use App\Models\logs;
 
 
 class AdminController extends Controller
@@ -27,6 +28,12 @@ class AdminController extends Controller
         return view('dashboard.admin.userTable', compact('users'));
     }
 
+    
+    public function showLogs()
+    {
+    $logs = logs::with('user')->orderBy('created_at', 'desc')->paginate(50); // Adjust as needed
+    return view('dashboard.admin.logs', compact('logs'));
+    }
 
     private function generateCompanyId($role){
         do{
