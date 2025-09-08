@@ -35,6 +35,7 @@ class LoginController extends Controller
     if (Auth::guard('admin')->check()) {
         return redirect()->route('admin.page');
     }
+}
 
 
     public function login(Request $request)
@@ -68,14 +69,13 @@ class LoginController extends Controller
     }
 
     }
-}
-
+    
     public function logout(Request $request)
     {
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
+        
         return redirect('/');
     }
 }
