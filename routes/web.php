@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\test\seller\SupplierDashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
@@ -8,8 +9,12 @@ use Illuminate\Support\Facades\Auth;
 // use App\Http\Controllers\LoginController;
 // use App\Http\Controllers\OtpController;
 
-use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\Admin\AttributeController;
+use App\Http\Controllers\Admin\AttributeValueController;
+use App\Http\Controllers\Admin\CategoryController;
+
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
@@ -81,8 +86,6 @@ Route::get('/pending', function () {
     return view('auth.pending');
 });
 
-
-
 Route::middleware(['auth'])->group(function () {
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
@@ -91,8 +94,6 @@ Route::middleware(['auth'])->group(function () {
     });
 });
 
-
-
 Route::get('Api/states/{country_id}', function ($country_id) {
     return State::where('country_id', $country_id)->get(['id', 'name']);
 });
@@ -100,3 +101,25 @@ Route::get('Api/states/{country_id}', function ($country_id) {
 Route::get('Api/cities/{state_id}', function ($state_id) {
     return City::where('state_id', $state_id)->get(['id', 'name']);
 });
+
+
+Route::middleware(['auth:web'])->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('/products', App\Http\Controllers\test\seller\ProductController::class);
+    // Route::resource('/orders', OrderController::class);
+    // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+});
+#region Admin
+//NOTES: add auth or is_admin middleware for security
+Route::prefix('dashboard.admin')->name('dashboard.admin.')->group(function () {
+    //Categories
+    Route::resource('categories', CategoryController::class);
+    // Attributes
+    Route::resource('attributes', AttributeController::class);
+
+    // Attribute Values (nested under attribute)
+    Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+
+});
+#endregion

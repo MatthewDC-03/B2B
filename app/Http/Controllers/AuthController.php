@@ -175,8 +175,27 @@ public function login(Request $request) {
 #endregion
 
 #region Verify-Account
-    public function verifyAccount(){
+    public function showVerifyAccount(){
         return view('auth.email-verify');
+    }
+
+      public function verifyAccount(Request $request)
+    {
+        $tokenInput = $request->token;
+        $get_token = VerifyToken::where('token', $tokenInput)
+            ->where('expires_at', '>=', now())
+            ->first();
+
+        if ($get_token) {
+            $user = User::where('email', $get_token->email)->first();
+            $user->is_activated = 1;
+            $user->save();
+            $get_token->delete();
+            session()->forget('getEmail');
+            return redirect('/pending')->with('success', 'Account activated successfully!');
+        }
+
+        return redirect('/verify-account')->withErrors(['invalidOtp' => 'OTP invalid or expired.']);
     }
 
     public function useractivation(Request $request)

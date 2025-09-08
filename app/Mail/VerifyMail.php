@@ -20,9 +20,10 @@ class VerifyMail extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct($get_user_email, $validToken)
+    public function __construct($get_user_email, $get_user_name, $validToken)
     {
         $this->get_user_email = $get_user_email;
+        $this->get_user_name = $get_user_name;
         $this->validToken = $validToken;
     }
 

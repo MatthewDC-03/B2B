@@ -4,24 +4,31 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-
+use App\Models\Category;
 class Products extends Model
 {
     use HasFactory;
 
     protected $fillable = [
         'seller_id',
+        'sku',
         'name',
         'description',
         'price',
         'stock',
         'units_sold',
-        'average_rating', // now stored in the DB
+        'unit_of_measure',
+        'average_rating',
+        'category_id'
     ];
 
     /* -----------------------
      | Relationships
      ----------------------- */
+
+    public function category(){
+        return $this->belongsTo(Category::class, 'category_id');
+    }
 
     // Product belongs to a seller (User)
     public function seller()
@@ -29,6 +36,10 @@ class Products extends Model
         return $this->belongsTo(User::class, 'seller_id');
     }
 
+    public function prices()
+{
+    return $this->hasMany(ProductPrice::class, 'product_id');
+}
     // A product can have many images
     public function images()
     {
