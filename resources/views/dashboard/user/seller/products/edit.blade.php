@@ -46,8 +46,32 @@
             </select>
         </div>
 
-        {{-- Pricing tiers --}}
+
+
+        {{-- Pricing Type --}}
         <div class="mb-4">
+            <label class="block font-semibold">Pricing Type</label>
+            <select name="pricing_type" id="pricing-type" class="w-full border p-2 rounded">
+                <option value="base" {{ $product->pricing_type == 'base' ? 'selected' : '' }}>Base Pricing</option>
+                <option value="tiered" {{ $product->pricing_type == 'tiered' ? 'selected' : '' }}>Tiered Pricing</option>
+            </select>
+        </div>
+
+
+
+        {{-- Base Pricing --}}
+        <div id="base-pricing" class="mb-4" style="{{ $product->pricing_type == 'tiered' ? 'display:none;' : '' }}">
+            <label class="block font-semibold">Base Price</label>
+            <input type="number" step="0.01" name="price" class="w-full border p-2 rounded"
+                   value="{{ old('price', $product->price) }}">
+
+            <label class="block font-semibold mt-2">MOQ</label>
+            <input type="number" name="moq" class="w-full border p-2 rounded"
+                   value="{{ old('moq', $product->moq) }}">
+        </div>
+
+        {{-- Tiered Pricing --}}
+        <div id="tiered-pricing" class="mb-4" style="{{ $product->pricing_type == 'base' ? 'display:none;' : '' }}">
             <label class="block font-semibold">Pricing Tiers</label>
 
             <div id="price-tiers">
@@ -70,7 +94,19 @@
     </form>
 </div>
 
+
+
 <script>
+document.getElementById('pricing-type').addEventListener('change', function () {
+    if (this.value === 'base') {
+        document.getElementById('base-pricing').style.display = 'block';
+        document.getElementById('tiered-pricing').style.display = 'none';
+    } else {
+        document.getElementById('base-pricing').style.display = 'none';
+        document.getElementById('tiered-pricing').style.display = 'block';
+    }
+});
+
 document.getElementById('add-tier').addEventListener('click', function () {
     const container = document.getElementById('price-tiers');
     const index = container.children.length;

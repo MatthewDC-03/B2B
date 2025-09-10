@@ -127,9 +127,15 @@ Route::get('Api/cities/{state_id}', function ($state_id) {
 Route::middleware(['auth:web'])->prefix('seller')->name('seller.')->group(function () {
     Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
     Route::resource('/products', App\Http\Controllers\test\seller\ProductController::class);
+    Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
+    Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
+
+
     // Route::resource('/orders', OrderController::class);
     // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
 });
+
+
 #region Admin
 //NOTES: add auth or is_admin middleware for security
 Route::prefix('dashboard.admin')->name('dashboard.admin.')->group(function () {
@@ -143,4 +149,6 @@ Route::prefix('dashboard.admin')->name('dashboard.admin.')->group(function () {
 
 
 });
+
+
 #endregion
