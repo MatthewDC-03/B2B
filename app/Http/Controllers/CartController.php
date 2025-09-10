@@ -40,19 +40,24 @@ class CartController extends Controller
     }
 
     public function showCart($id)
-{
-    // Use the CartService to get the cart and its items
-    $cartData = $this->cartService->getCartWithItems($id);
+    {
+        // Use the CartService to get the cart and its items
+        $cartData = $this->cartService->getCartWithItems($id);
 
-    if (!$cartData) {
-        // If no cart exists, redirect back with an error message
-        return redirect()->back()->with('error', 'No cart found for this user.');
+        // If no cart exists, create an empty cart and items collection
+        $cart = $cartData['cart'] ?? null;
+        $items = $cartData['items'] ?? collect(); // Use an empty collection if no items exist
+
+        // Group items by seller_id
+        $groupedItems = $items->groupBy(function ($item) {
+            return $item->product->seller_id;
+        });
+
+        // Pass the cart and grouped items to the view
+        return view('dashboard.user.buyer.cart', [
+            'cart' => $cart,
+            'groupedItems' => $groupedItems,
+            'products' => $cartData['products']
+        ]);
     }
-
-    // Pass the cart and items to the view
-    return view('dashboard.user.buyer.cart', [
-        'cart' => $cartData['cart'],
-        'items' => $cartData['items'],
-    ]);
-}
 }

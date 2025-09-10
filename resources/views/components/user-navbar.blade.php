@@ -1,9 +1,9 @@
 
 
-<nav class=" fixed z-50 w-full bg-indigo-500">
+<nav class=" fixed z-50 h-fit w-full bg-indigo-500">
     <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4 px-2">
         {{-- LOGO --}}
-      <a href="#" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
+      <a href="{{ route('user.show', ['id' => auth()->id()]) }}" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
           <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
       </a>
         {{-- SEARCH INPUT --}}

@@ -1,0 +1,1 @@
+<h1 class="text-2xl text-[#1E1E1E] font-medium mb-4">{{$placeholder}}</h1>

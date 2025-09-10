@@ -3,9 +3,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     quantityContainers.forEach(container => {
         const quantityField = container.querySelector('.quantityField');
+        const quantitySpanForCart = document.querySelector('.quantitySpanForCart');
         const incrementBtn = container.querySelector('.incrementBtn');
         const decrementBtn = container.querySelector('.decrementBtn');
         const totalSpan = container.querySelector('.totalSpan');
+        const totalSpanForCart = container.querySelector('.totalSpanForCart');
         const productPrice = container.querySelector('.productPrice');
         const quantityHidden = document.querySelector('.quantityInput'); // Updated to match the class in cart.blade.php
 
@@ -20,7 +22,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const quantity = parseInt(quantityField.value) || 1;
             const price = parseFloat(productPrice?.value) || 0; // Optional chaining in case productPrice is null
             const total = quantity * price;
-            totalSpan.textContent = formatNumber(total);
+            if(totalSpan) {
+                totalSpan.textContent = formatNumber(total);
+            }
+            if(totalSpanForCart) {
+                quantitySpanForCart.textContent = quantity;
+                totalSpanForCart.textContent = total;
+            }
 
             if (quantityHidden) {
                 quantityHidden.value = quantity; // Update the hidden input value
