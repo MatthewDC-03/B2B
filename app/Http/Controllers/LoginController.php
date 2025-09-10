@@ -35,6 +35,9 @@ class LoginController extends Controller
     if (Auth::guard('admin')->check()) {
         return redirect()->route('admin.page');
     }
+    else{
+        return view('auth.login');
+    }
 }
 
 

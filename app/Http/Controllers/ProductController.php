@@ -14,6 +14,7 @@ class ProductController extends Controller
     $page = (int) $request->input('page', 1);
     $limit = $page * $perPage; // total reviews to fetch
     $products = Products::all();
+    $items = [];
 
     $product = Products::with(['images', 'reviews' => function($query) use ($limit) {
         $query->with('user')
@@ -24,7 +25,7 @@ class ProductController extends Controller
     $totalReviews = $product->reviews()->count();
 
     return view('dashboard.user.buyer.product', compact(
-        'product', 'page', 'perPage', 'totalReviews','products'
+        'product', 'page', 'perPage', 'totalReviews','products','items'
     ));
 }
 

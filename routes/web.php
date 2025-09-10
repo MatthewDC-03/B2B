@@ -16,6 +16,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Http\Request;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
@@ -26,6 +27,7 @@ Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
 Route::post('/', [LoginController::class, 'login'])->name('login');
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout');
 
 // SIGNUP
 Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
@@ -66,9 +68,15 @@ Route::middleware(['auth:web'])->group(function () {
     Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])
         ->name('products.loadMore');
 
+
+
     // Show single product
     Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])
         ->name('products.show');
+
+    Route::post('/user/{id}/products/{product_id}/cart', [CartController::class, 'store'])->name('carts.store');
+
+    Route::get('/user/{id}/cart', [CartController::class, 'showCart'])->name('cart.show');
 
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])

@@ -1,7 +1,13 @@
 @extends('layouts.main')
 <x-user-navbar :products="$products" />
 
-<div class="flex flex-col gap-2 p-2 h-fit w-full">
+@if (Cookie::get('success'))
+    <div id="toast" class="fixed top-26 z-50 right-5 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg opacity-100 transition-opacity duration-500">
+        {{ Cookie::get('success') }}
+    </div>
+@endif
+
+<div class="flex flex-col gap-2 p-2 h-fit w-full lg:h-full">
     {{-- IMAGE LAYOUT --}}
         <x-section.product-image
         :product="$product"

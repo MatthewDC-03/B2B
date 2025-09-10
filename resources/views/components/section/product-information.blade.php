@@ -2,7 +2,7 @@
 
 <section
     class="relative w-full lg:w-8/12 bg-white rounded-none lg:rounded-md h-fit lg:h-full flex flex-col items-start justify-between lg:pb-0">
-    <div class="p-4 lg:p-4 h-full w-full flex flex-col items-start justify-start gap-10">
+    <div class="p-4 lg:p-4 h-full w-full flex lg:h-full flex-col items-start justify-start gap-10">
         <div class="w-full h-fit flex items-center justify-between">
             {{-- REVIEWS --}}
             <x-reviews.average-review :average_rating="$average_rating" />
@@ -14,10 +14,10 @@
 
     </div>
     {{-- QUANTITY --}}
-    <div class="w-fit h-fit hidden lg:inline-block">
+    <form class="w-fit h-fit hidden lg:inline-block">
 
         <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base" />
-    </div>
+    </form>
     {{-- ACTIONS --}}
 
 
@@ -27,8 +27,16 @@
             before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] before:w-[1rem]
         ">
         <div class="flex items-center gap-2">
-            <x-buttons.cart action="#" method="POST" mobileText="Cart" desktopText="Add to Cart" fontSize="text-lg"
-                height="h-full" width="lg:w-20 xl:w-40" />
+            <x-buttons.cart 
+    :product="$product" 
+    action="{{ route('carts.store', ['id' => auth()->id(), 'product_id' => $product->id]) }}" 
+    method="POST" 
+    mobileText="Cart" 
+    desktopText="Add to Cart" 
+    fontSize="text-lg"
+    height="h-full " width="lg:w-20 xl:w-40 add-to-cart-form"
+/>
+
             <x-buttons.buy action="#" method="POST" mobileText="Buy" desktopText="Buy now" fontSize="text-lg"
                 height="h-full" width="lg:w-20 xl:w-34" />
         </div>

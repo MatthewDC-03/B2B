@@ -46,6 +46,10 @@ class Products extends Model
     {
         return $this->hasMany(ProductReview::class,'product_id');
     }
+    public function cartItems()
+    {
+        return $this->hasMany(CartItem::class, 'product_id');
+    }
 
     /* -----------------------
      | Accessors

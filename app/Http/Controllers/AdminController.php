@@ -80,4 +80,18 @@ public function disapproveUser($id)
 
     return back()->with('success', 'User disapproved successfully.');
 }
+public function logout(Request $request)
+    {
+        // Log out the user
+        Auth::logout();
+
+        // Invalidate the session
+        $request->session()->invalidate();
+
+        // Regenerate the CSRF token
+        $request->session()->regenerateToken();
+
+        // Redirect to the login page
+        return redirect('/')->with('success', 'You have been logged out successfully.');
+    }
 }
