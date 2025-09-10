@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Hash;
+use App\Models\logs;
 
 
 class AdminController extends Controller
@@ -40,6 +41,13 @@ class AdminController extends Controller
 #endregion
 
 #region Admin-Login
+
+  public function showLogs()
+    {
+    $logs = logs::with('user')->orderBy('created_at', 'desc')->paginate(50); // Adjust as needed
+    return view('dashboard.admin.logs', compact('logs'));
+    }
+
 public function login(Request $request)
 {
     $request->validate([
@@ -47,6 +55,7 @@ public function login(Request $request)
         'password' => 'required',
         'login-type' => 'required|in:administrator'  // Changed from 'role' to 'login-type'
     ]);
+
 
     if (Auth::guard('admin')->attempt([
         'email' => $request->email,
@@ -108,5 +117,20 @@ public function disapproveUser($id)
 
     return back()->with('success', 'User disapproved successfully.');
 }
-#endregion
+
+public function logout(Request $request)
+    {
+        // Log out the user
+        Auth::logout();
+
+        // Invalidate the session
+        $request->session()->invalidate();
+
+        // Regenerate the CSRF token
+        $request->session()->regenerateToken();
+
+        // Redirect to the login page
+        return redirect('/')->with('success', 'You have been logged out successfully.');
+    }
+    #endregion
 }

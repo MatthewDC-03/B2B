@@ -79,6 +79,13 @@
         </form>
 
               <script>
+                
+            window.addEventListener('pageshow', function(event) {
+            if (event.persisted) {
+                 window.location.reload();
+                }
+            });
+
             document.addEventListener('DOMContentLoaded', function() {
                 const roleSelect = document.getElementById('login-type');
                 const userIDField = document.getElementById('userIDField');

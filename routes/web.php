@@ -23,6 +23,8 @@ use App\Http\Controllers\CompanyProfileController;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\CartController;
+use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
 
@@ -34,9 +36,12 @@ Route::post('/login-attempt', function(Request $request) {
         return app(AuthController::class)->login($request);
     }
 })->name('login.attempt');
-Route::get('/', [AuthController::class, 'showLogin'])->name('auth.login');
-Route::post('/', [AuthController::class, 'login'])->name('login');
-Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
+Route::post('/', [LoginController::class, 'login'])->name('login');
+
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout');
 
 // SIGNUP
 Route::get('/signup', [AuthController::class, 'showSignup'])->name('auth.signupform');
@@ -58,7 +63,7 @@ Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']
 // ----------------------------
 Route::prefix('dashboard/admin')->group(function () {
     Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
-
+    Route::get('/logs', [AdminController::class, 'showLogs'])->name('admin.logs');
     // Approve / Disapprove routes
     Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
     Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
@@ -69,15 +74,29 @@ Route::prefix('dashboard/admin')->group(function () {
 // USER ROUTES
 // ----------------------------
 Route::middleware(['auth:web'])->group(function () {
-    // Load more first (more specific)
-    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])->name('products.loadMore');
+    // Submit a review
+    Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
+        ->name('product.reviews.store');
 
-    // Product show route after
-    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])->name('products.show');
+    // Load more reviews (or products)
+    Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])
+        ->name('products.loadMore');
+
+
+
+    // Show single product
+    Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])
+        ->name('products.show');
+
+    Route::post('/user/{id}/products/{product_id}/cart', [CartController::class, 'store'])->name('carts.store');
+
+    Route::get('/user/{id}/cart', [CartController::class, 'showCart'])->name('cart.show');
 
     // User main page
-    Route::get('/user/{id}', [UserController::class, 'show'])->name('user.show');
+    Route::get('/user/{id}', [UserController::class, 'show'])
+        ->name('user.show');
 });
+
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)
@@ -93,6 +112,7 @@ Route::middleware(['auth'])->group(function () {
         Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
     });
 });
+
 
 Route::get('Api/states/{country_id}', function ($country_id) {
     return State::where('country_id', $country_id)->get(['id', 'name']);

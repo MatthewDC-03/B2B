@@ -12,65 +12,90 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OtpController as ControllersOtpController;
 use App\Http\Requests\AdminLoginRequest;
 use App\Http\Requests\UserLoginRequest;
+use App\Models\logs;
 use App\Services\AdminAuthService;
 use App\Services\UserAuthService;
 
-// class LoginController extends Controller
-// {
+class LoginController extends Controller
+{
 
-//      // Protected properties for services
-//      protected AdminAuthService $adminAuthService;
-//      protected UserAuthService $userAuthService;
+     // Protected properties for services
+     protected AdminAuthService $adminAuthService;
+     protected UserAuthService $userAuthService;
 
-//      // Inject services via constructor
-//     public function __construct(AdminAuthService $adminAuthService, UserAuthService $userAuthService)
-//     {
-//         $this->adminAuthService = $adminAuthService;
-//         $this->userAuthService = $userAuthService;
-//     }
+     // Inject services via constructor
+    public function __construct(AdminAuthService $adminAuthService, UserAuthService $userAuthService)
+    {
+        $this->adminAuthService = $adminAuthService;
+        $this->userAuthService = $userAuthService;
+    }
 
-//     public function showLogin()
-//     {
-//         return view('auth.login');
-//     }
+    public function showLogin()
+{
+    // If admin is logged in, redirect to admin dashboard
+    if (Auth::guard('admin')->check()) {
+        return redirect()->route('admin.page');
+    }
+    else{
+        return view('auth.login');
+    }
+}
 
-//     public function login(Request $request)
-//     {
 
-//         $request->validate([
-//             'login-type' => 'required|in:administrator,user',
-//         ]);
+    public function login(Request $request)
+    {
 
-//         $loginType = $request->input('login-type');
+        $request->validate([
+            'login-type' => 'required|in:administrator,user',
+        ]);
 
-//         if ($loginType === 'administrator') {
-//             // Admin login via service
-//             $validated = app(AdminLoginRequest::class)->validated();
-//             $response = $this->adminAuthService->login($validated);
-//         } else {
-//             // User login via service
-//             $validated = app(UserLoginRequest::class)->validated();
-//             $response = $this->userAuthService->login($validated);
-//         }
+        $loginType = $request->input('login-type');
 
-//         // Handle response
-//     if ($response['success']) {
-//         return redirect($response['redirect']);
-//     } else {
-//         // Keep errors visible to frontend
-//         return back()
-//             ->withErrors($response['errors'])
-//             ->with('retry_after', $response['retry_after'] ?? null)
-//             ->withInput();
-//     }
-//     }
+        if ($loginType === 'administrator') {
+            // Admin login via service
+            $validated = app(AdminLoginRequest::class)->validated();
+            $response = $this->adminAuthService->login($validated);
+        } else {
+            // User login via service
+            $validated = app(UserLoginRequest::class)->validated();
+            $response = $this->userAuthService->login($validated);
+        }
 
-//     public function logout(Request $request)
-//     {
-//         Auth::logout();
-//         $request->session()->invalidate();
-//         $request->session()->regenerateToken();
+        // Handle response
+    if ($response['success']) {
+        return redirect($response['redirect']);
+    } else {
+        // Keep errors visible to frontend
+        return back()
+            ->withErrors($response['errors'])
+            ->with('retry_after', $response['retry_after'] ?? null)
+            ->withInput();
+    }
 
-//         return redirect('/');
-//     }
-// }
+    }
+
+    public function logout(Request $request)
+    {
+        // For user logout
+        if (Auth::guard('web')->check()) {
+            logs::create([
+                'user_id' => Auth::id(),
+                'action' => 'user_logout',
+            ]);
+        }
+
+        // For admin logout
+        if (Auth::guard('admin')->check()) {
+            logs::create([
+                'user_id' => null,
+                'action' => 'admin_logout',
+            ]);
+        }
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/');
+    }
+}

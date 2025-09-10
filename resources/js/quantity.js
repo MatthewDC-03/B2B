@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const decrementBtn = container.querySelector('.decrementBtn');
         const totalSpan = container.querySelector('.totalSpan');
         const productPrice = container.querySelector('.productPrice');
+        const quantityHidden = document.querySelector('.quantityInput'); // Updated to match the class in cart.blade.php
 
         function formatNumber(num) {
             if (num >= 1000) {
@@ -14,12 +15,18 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return num.toFixed(2); // keep 2 decimals for numbers below 1000
         }
-        
+
         function updateTotal() {
             const quantity = parseInt(quantityField.value) || 1;
-            const price = parseFloat(productPrice.value) || 0;
+            const price = parseFloat(productPrice?.value) || 0; // Optional chaining in case productPrice is null
             const total = quantity * price;
             totalSpan.textContent = formatNumber(total);
+
+            if (quantityHidden) {
+                quantityHidden.value = quantity; // Update the hidden input value
+            }
+
+            console.log(`Quantity: ${quantity}, Price: ${price}, Total: ${total}`);
         }
 
         incrementBtn.addEventListener('click', () => {

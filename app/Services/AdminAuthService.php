@@ -4,6 +4,9 @@ namespace App\Services;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Models\logs;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 
 class AdminAuthService
 {
@@ -15,6 +18,7 @@ class AdminAuthService
      */
     public function login(array $data): array
     {
+        $key = Str::lower($data['email']) . '|' . request()->ip();
 
         $credentials = [
             'email' => $data['email'],
@@ -24,7 +28,12 @@ class AdminAuthService
          // Attempt login
          if (Auth::guard('admin')->attempt($credentials)) {
             // Regenerate session for security
-            session()->regenerate();
+            logs::create([
+                'user_id' => null,
+                'action' => 'admin_login',
+            ]);
+            RateLimiter::clear($key);
+            request()->session()->regenerate();
 
             return [
                 'success' => true,
