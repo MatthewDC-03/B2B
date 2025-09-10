@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use App\Http\Controllers\OtpController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OtpController as ControllersOtpController;
+use App\Models\logs;
 use App\Http\Requests\AdminLoginRequest;
 use App\Http\Requests\UserLoginRequest;
 use App\Services\AdminAuthService;
@@ -56,6 +57,17 @@ class LoginController extends Controller
             $validated = app(UserLoginRequest::class)->validated();
             $response = $this->userAuthService->login($validated);
         }
+        logs::create([
+            'user_id' => null,
+            'action' => 'admin_login',
+        ]);
+        RateLimiter::clear($key);
+        logs::create([
+            'user_id' => $user->id,
+            'action' => 'user_login',
+        ]);
+        RateLimiter::clear($key);
+        $request->session()->regenerate();
         
         // Handle response
     if ($response['success']) {
@@ -72,6 +84,22 @@ class LoginController extends Controller
     
     public function logout(Request $request)
     {
+        // For user logout
+        if (Auth::guard('web')->check()) {
+            logs::create([
+                'user_id' => Auth::id(),
+                'action' => 'user_logout',
+            ]);
+        }
+
+        // For admin logout
+        if (Auth::guard('admin')->check()) {
+            logs::create([
+                'user_id' => null,
+                'action' => 'admin_logout',
+            ]);
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
