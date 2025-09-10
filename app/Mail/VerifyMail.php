@@ -14,16 +14,14 @@ class VerifyMail extends Mailable
     use Queueable, SerializesModels;
 
     public $get_user_email;
-    public $get_user_name;
     public $validToken;
 
     /**
      * Create a new message instance.
      */
-    public function __construct($get_user_email, $get_user_name, $validToken)
+    public function __construct($get_user_email, $validToken)
     {
         $this->get_user_email = $get_user_email;
-        $this->get_user_name = $get_user_name;
         $this->validToken = $validToken;
     }
 
