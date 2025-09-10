@@ -10,10 +10,9 @@ class Attribute extends Model
     use HasFactory;
 
     protected $fillable = ['name'];
-
-    public function values()
+     public function values()
     {
-        return $this->hasMany(AttributeValue::class);
+        return $this->hasMany(AttributeValue::class, 'attribute_id');
     }
 
     public function productVariants()

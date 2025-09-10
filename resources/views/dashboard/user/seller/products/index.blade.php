@@ -30,20 +30,23 @@
                 <td class="p-3 border">{{ $product->sku }}</td>
                 <td class="p-3 border">{{ $product->name }}</td>
                <td class="p-3 border">
-@if($product->prices && $product->prices->count() > 0)
-    <ul>
-        @foreach($product->prices as $price)
-            <li>{{ $price->min_qty }} - {{ $price->max_qty ?? '∞' }} : ${{ $price->price }}</li>
-        @endforeach
-    </ul>
-@else
-    <p class="text-gray-500">No tiered pricing set</p>
-@endif
+                    @if($product->prices && $product->prices->count() > 0)
+                        <ul class="list-disc pl-5">
+                            @foreach($product->prices as $price)
+                                <li>
+                                    {{ $price->min_qty }} - {{ $price->max_qty ?? '∞' }}
+                                    : ${{ number_format($price->price, 2) }}
+                                </li>
+                            @endforeach
+                        </ul>
+                    @else
+                        <p>${{ number_format($product->price, 2) }} <span class="text-gray-500">(Base Price)</span></p>
+                    @endif
                 </td>
                 <td class="p-3 border">{{ $product->stock }}</td>
                 <td class="p-3 border">{{ $product->units_sold }}</td>
                 <td class="p-3 border">
-                    <a href="{{ route('seller.products.edit', $product) }}" class="text-blue-500">Edit</a> |
+                    <a href="{{ route('seller.products.edit', $product) }}" class="text-blue-500">Edit</a>
                     <form action="{{ route('seller.products.destroy', $product) }}" method="POST" class="inline">
                         @csrf
                         @method('DELETE')

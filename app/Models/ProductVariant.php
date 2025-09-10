@@ -11,6 +11,7 @@ class ProductVariant extends Model
 
     protected $fillable = [
         'product_id',
+        'sku',
         'attribute_id',
         'attribute_value_id',
         'price_adjustment',
@@ -30,5 +31,9 @@ class ProductVariant extends Model
     public function value()
     {
         return $this->belongsTo(AttributeValue::class, 'attribute_value_id');
+    }
+    public function attributes()
+    {
+        return $this->hasMany(ProductVariantAttribute::class, 'product_variant_id');
     }
 }
