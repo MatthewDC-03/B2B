@@ -132,5 +132,5 @@ public function logout(Request $request)
         // Redirect to the login page
         return redirect('/')->with('success', 'You have been logged out successfully.');
     }
-    #endregion
+ #endregion
 }

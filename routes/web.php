@@ -44,13 +44,14 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout');
 
 // SIGNUP
-Route::get('/signup', [AuthController::class, 'showSignup'])->name('auth.signupform');
-Route::post('/signup', [AuthController::class, 'handleSignup']);
+Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
+Route::post('/signup', [RegistrationController::class, 'handleSignup']);
 
 // EMAIL / OTP VERIFICATION
-Route::get('/verify-account', [AuthController::class, 'showVerifyAccount'])->name('auth.verify');
-Route::post('/verifying-account', [AuthController::class, 'verifyAccount']);
-Route::post('/resend-otp', [AuthController::class, 'resendOtp'])->name('resend.otp');
+Route::get('/verify-account', [OtpController::class, 'showVerifyAccount'])->name('auth.verify');
+Route::post('/verifying-account', [OtpController::class, 'verifyAccount']);
+Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
+
 
 // FORGOT PASSWORD
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
