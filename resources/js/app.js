@@ -284,19 +284,42 @@ if(passwordConfirm){
     });
 }
 
-document.addEventListener("DOMContentLoaded", ()=>{
+// document.addEventListener("DOMContentLoaded", ()=>{
+//     const industrySelect = document.getElementById("industry");
+//     const otherWrapper = document.getElementById("otherIndustryWrapper");
+//     const otherInput = document.getElementById('other_industry');
+
+//        industrySelect.addEventListener('change', function() {
+//         if (this.value === 'Other') {
+//             otherWrapper.classList.remove('hidden');
+//             otherInput.required = true; // make it required if visible
+//         } else {
+//             otherWrapper.classList.add('hidden');
+//             otherInput.required = false;
+//             otherInput.value = ''; // clear if user switches back
+//         }
+//     });
+// });
+
+document.addEventListener("DOMContentLoaded", () => {
     const industrySelect = document.getElementById("industry");
     const otherWrapper = document.getElementById("otherIndustryWrapper");
-    const otherInput = document.getElementById('other_industry');
+    const otherInput = document.getElementById("other_industry");
 
-       industrySelect.addEventListener('change', function() {
-        if (this.value === 'Other') {
-            otherWrapper.classList.remove('hidden');
-            otherInput.required = true; // make it required if visible
-        } else {
-            otherWrapper.classList.add('hidden');
-            otherInput.required = false;
-            otherInput.value = ''; // clear if user switches back
-        }
-    });
+    if (industrySelect) { // only run if the element exists
+        industrySelect.addEventListener("change", function () {
+            if (this.value === "Other") {
+                otherWrapper?.classList.remove("hidden");
+                if (otherInput) {
+                    otherInput.required = true;
+                }
+            } else {
+                otherWrapper?.classList.add("hidden");
+                if (otherInput) {
+                    otherInput.required = false;
+                    otherInput.value = "";
+                }
+            }
+        });
+    }
 });

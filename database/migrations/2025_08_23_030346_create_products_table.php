@@ -32,7 +32,8 @@ return new class extends Migration
             $table->string('name');
             $table->text('description')->nullable();
 
-            $table->decimal('price', 10, 2);
+            $table->enum('pricing_type', ['base', 'tiered'])->default('base'); // NEW
+            $table->decimal('price', 10, 2)->nullable();
             $table->integer('stock')->default(0);
             $table->unsignedInteger('units_sold')->default(0); // track sales
             $table->decimal('average_rating', 3, 2)->default(0); // e.g. 4.25 stars
@@ -45,6 +46,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
+
         Schema::create('product_prices', function(Blueprint $table){
             $table->id();
             $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
@@ -54,13 +56,20 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('product_variants', function (Blueprint $table){
+        Schema::create('product_variants', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
-            $table->foreignId('attribute_id')->constrained()->onDelete('cascade');
-            $table->foreignId('attribute_value_id')->constrained()->onDelete('cascade');
+            $table->string('sku')->unique();
             $table->unsignedInteger('stock')->default(0);
             $table->decimal('price_adjustment', 10, 2)->default(0);
+            $table->timestamps();
+        });
+
+      Schema::create('product_variant_attributes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('product_variant_id')->constrained()->onDelete('cascade');
+            $table->foreignId('attribute_id')->constrained()->onDelete('cascade');
+            $table->foreignId('attribute_value_id')->constrained()->onDelete('cascade');
             $table->timestamps();
         });
     }
