@@ -1,4 +1,37 @@
 @extends('layouts.main')
-<x-user-navbar :products="$products"/>
+<x-user-navbar :products="$products" />
 
-<h1 class="p-96" >Name:{{$product->name}}, Price: {{$product->price}}</h1>
+<div class="flex flex-col gap-2 p-2 h-fit w-full">
+    {{-- IMAGE LAYOUT --}}
+        <x-section.product-image
+        :product="$product"
+        :average_rating="$product->average_rating"
+            :units_sold="$product->units_sold"
+            :name="$product->name"
+            :price="$product->price"
+            :stock="$product->stock"
+        />
+            {{-- PRODUCT DESCRIPTION --}}
+        <x-section.product-description
+        :description="$product->description"
+        />
+    {{-- REVIEWS AND COMMENTS --}}
+    <x-section.product-reviews-comments
+    :reviews="$product->reviews"
+    :id="$product->id"
+    :page="$page"
+    :perPage="$perPage"
+    :totalReviews="$totalReviews"
+    />
+    {{-- MOBILE DEVICE --}}
+    <div
+        class=" lg:hidden fixed w-full h-20 gap-2 px-2 border-t-2 bottom-0 bg-white border-gray-500/50 z-50 flex flex-row justify-between items-center">
+        <x-buttons.quantity :product="$product" minusSize="12" plusSize="12" inputWidth="w-5" fontSize="text-base" />
+        <div class="flex w-full gap-2">
+            <x-buttons.cart action="#" method="POST" mobileText="Cart" desktopText="Add to Cart"
+                fontSize="text-sm" height="h-12" width="w-full" />
+            <x-buttons.buy action="#" method="POST" mobileText="Buy" desktopText="Buy now" fontSize="text-sm"
+                height="h-12" width="w-full" />
+        </div>
+    </div>
+</div>

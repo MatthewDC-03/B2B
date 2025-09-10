@@ -14,13 +14,15 @@ class ApprovedMail extends Mailable
     use Queueable, SerializesModels;
 
     public $get_user_email;
+    public $get_company_id;
 
     /**
      * Create a new message instance.
      */
-    public function __construct($get_user_email)
+    public function __construct($get_user_email,$get_company_id)
     {
         $this->get_user_email = $get_user_email;
+        $this->get_company_id = $get_company_id;
     }
 
     /**

@@ -38,17 +38,23 @@ public function handleSignup(Request $request)
     ],
         'companyname' => 'required|string|max:255|min:2',
         'role' => 'required|in:buyer,supplier,both',
-        'industry' => 'required|in:Manufacturing,Technology,Retail,Wholesale,Construction,Healthcare,Agriculture,Food and Beverage,Energy,Other',
-        'phone' => 'required|string|min:10|max:20',
+        'industry' => 'required|string',
+        'other_industry'=> 'nullable|string|max:255',
+        'phone' => 'required|string|min:10|max:20|unique:users,phone',
 
     ]);
+
+    $industry = $request->industry === 'Other'
+        ? $request->other_industry
+        : $request->industry;
+
     Log::info('Industry selected', ['industry' => $request->industry]);
     User::create([
         'email' => $request->email,
         'password' => Hash::make($request->password),
         'companyname' => $request->companyname,
         'role' => $request->role,
-        'industry' => $request->industry,
+        'industry' => $industry,
         'phone' => $request->phone,
     ]);
 
@@ -80,10 +86,7 @@ public function handleSignup(Request $request)
 
         public function login(Request $request) {
     // Validate input
-                  \Log::info('Login attempt:', [
-            'email' => $request->email,
-            'company_id' => $request->company_id
-        ]);
+      
 
 
     if($request->input('login-type') === 'user'){

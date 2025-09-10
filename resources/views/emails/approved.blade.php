@@ -84,10 +84,10 @@
                                     </tr>
                                     <tr>
                                         <td style="padding: 8px 0; width: 30%; vertical-align: top;">
-                                            <strong style="color: #6b7280; font-size: 14px;">Company:</strong>
+                                            <strong style="color: #6b7280; font-size: 14px;">Company ID:</strong>
                                         </td>
                                         <td style="padding: 8px 0; vertical-align: top;">
-                                            <span style="color: #1f2937; font-size: 14px;">[COMPANY_NAME]</span>
+                                            <span style="color: #1f2937; font-size: 14px;">{{$get_company_id}}</span>
                                         </td>
                                     </tr>
                                     <tr>

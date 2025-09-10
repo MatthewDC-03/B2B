@@ -17,23 +17,7 @@ return new class extends Migration
         Schema::create('users', callback: function (Blueprint $table) {
             $table->id();
             $table->uuid('uuid')->default(DB::raw('uuid_generate_v4()'));
-            $table->enum('industry', [
-                'Manufacturing',
-                'Technology',
-                'Retail',
-                'Wholesale',
-                'Construction',
-                'Healthcare',
-                'Agriculture',
-                'Transportation',
-                'Food and Beverage',
-                'Energy',
-                'Financial Services',
-                'Consulting',
-                'Real Estate',
-                'Telecommunications',
-                'Other'
-            ]);
+            $table->string('industry');
             $table->string('role')->default('buyer');
             $table->string('companyname');
             $table->string('phone')->unique();
@@ -43,12 +27,22 @@ return new class extends Migration
             $table->timestamp('email_verified_at')->nullable();
             $table->boolean('is_approved')->default(false);
             //for Company Profile
-            //
 
-            $table->string('address')->nullable();
+            // $table->string('address')->nullable();
+            $table->foreignId('country_id')->nullable()->constrained()->onDelete('set null');
+            $table->foreignId('state_id')->nullable()->constrained()->onDelete('set null');
+            $table->foreignId('city_id')->nullable()->constrained()->onDelete('set null');
+            $table->string('street_address')->nullable(); // e.g. "123 Main St, Suite 200"
+            $table->string('postal_code')->nullable();
             $table->integer('company_id')->unique()->nullable();
             // $table->rememberToken();
             $table->timestamps();
+        });
+
+        Schema::table('users', function(Blueprint $table){
+              if (!Schema::hasColumn('users', 'logo_path')) {
+                $table->string('logo_path')->nullable();
+            }
         });
 
     }
@@ -57,9 +51,21 @@ return new class extends Migration
      * Reverse the migrations.
      */
     public function down(): void
-    {
-        Schema::dropIfExists('users');
-        DB::statement('DROP EXTENSION IF EXISTS citext');
-
+{
+    // First, drop column if it exists
+    if (Schema::hasTable('users')) {
+        Schema::table('users', function (Blueprint $table) {
+            if (Schema::hasColumn('users', 'logo_path')) {
+                $table->dropColumn('logo_path');
+            }
+        });
     }
+
+    // Then drop the table
+    Schema::dropIfExists('users');
+
+    // Drop extension
+    DB::statement('DROP EXTENSION IF EXISTS citext');
+}
+
 };

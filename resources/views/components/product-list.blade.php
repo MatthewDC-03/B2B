@@ -1,11 +1,11 @@
 <div class="w-full" >
-    <ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
+    <ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
         @foreach($products->take(4) as $product)
         <x-product-card :product="$product" :userId="$user->id" />
         @endforeach
     </ul>
     <div>
-        
+        @if($products->count() > 4)
         <div class="flex justify-center my-6">
             <button id="load-more" 
                     data-page="2" 
@@ -13,6 +13,12 @@
                 Load More
             </button>
         </div>
+        @endif
+        @if($products->isEmpty())
+        <div class="flex justify-center my-6">
+            <h1 class="text-md lg:text-xl text-gray-400/70" >No items available at the moment.</h1>
+        </div>
+        @endif
     </div>
 </div>
 

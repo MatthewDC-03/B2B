@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ApprovedMail;
 use App\Models\User;
 use App\Models\Admin;
+use App\Services\AdminAuthService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -14,6 +15,14 @@ use App\Models\logs;
 
 class AdminController extends Controller
 {
+
+    protected $adminAuthService;
+
+    public function __construct(AdminAuthService $adminAuthService)
+    {
+        $this->adminAuthService = $adminAuthService;
+    }
+
     public function adminpage()
     {
         $users = User::where('is_activated', true)->get();
@@ -60,7 +69,7 @@ class AdminController extends Controller
     $user->company_id = $companyId;
     $user->save();
 
-    Mail::to($user->email)->send(new ApprovedMail($user->email));
+    Mail::to($user->email)->send(new ApprovedMail($user->email,$companyId));
     $user->save();
 
     return response()->json([
@@ -77,26 +86,5 @@ public function disapproveUser($id)
     $user->save();
 
     return back()->with('success', 'User disapproved successfully.');
-}
-
-public function login(Request $request)
-{
-    $request->validate([
-        'email' => 'required|email',
-        'password' => 'required',
-        'login-type' => 'required|in:administrator'
-    ]);
-
-    if (Auth::guard('admin')->attempt([
-        'email' => $request->email,
-        'password' => $request->password
-    ])) {
-        $request->session()->regenerate();
-        return redirect()->route('admin.page');
-    }
-
-    return back()->withErrors([
-        'email' => 'The provided credentials do not match our records.',
-    ])->withInput($request->except('password'));
 }
 }

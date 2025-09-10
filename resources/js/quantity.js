@@ -1,0 +1,46 @@
+document.addEventListener('DOMContentLoaded', () => {
+    const quantityContainers = document.querySelectorAll('.quantity-container');
+
+    quantityContainers.forEach(container => {
+        const quantityField = container.querySelector('.quantityField');
+        const incrementBtn = container.querySelector('.incrementBtn');
+        const decrementBtn = container.querySelector('.decrementBtn');
+        const totalSpan = container.querySelector('.totalSpan');
+        const productPrice = container.querySelector('.productPrice');
+
+        function formatNumber(num) {
+            if (num >= 1000) {
+                return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+            }
+            return num.toFixed(2); // keep 2 decimals for numbers below 1000
+        }
+        
+        function updateTotal() {
+            const quantity = parseInt(quantityField.value) || 1;
+            const price = parseFloat(productPrice.value) || 0;
+            const total = quantity * price;
+            totalSpan.textContent = formatNumber(total);
+        }
+
+        incrementBtn.addEventListener('click', () => {
+            let value = parseInt(quantityField.value);
+            if (isNaN(value) || value < 0) value = 0;
+            value++;
+            quantityField.value = value;
+            updateTotal();
+        });
+
+        decrementBtn.addEventListener('click', () => {
+            let value = parseInt(quantityField.value);
+            if (isNaN(value) || value <= 1) value = 1;
+            else value--;
+            quantityField.value = value;
+            updateTotal();
+        });
+
+        quantityField.addEventListener('input', updateTotal);
+
+        // Initialize total
+        updateTotal();
+    });
+});

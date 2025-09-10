@@ -32,14 +32,7 @@ class Products extends Model
     // A product can have many images
     public function images()
     {
-        return $this->hasMany(ProductImage::class)
-            ->orderByDesc('is_primary');
-    }
-
-    // Only the primary image
-    public function primaryImage()
-    {
-        return $this->hasOne(ProductImage::class)->where('is_primary', true);
+        return $this->hasMany(ProductImage::class, 'product_id');
     }
 
     // Variations (colors, sizes, etc.)
@@ -51,7 +44,7 @@ class Products extends Model
     // Product reviews
     public function reviews()
     {
-        return $this->hasMany(ProductReview::class);
+        return $this->hasMany(ProductReview::class,'product_id');
     }
 
     /* -----------------------
