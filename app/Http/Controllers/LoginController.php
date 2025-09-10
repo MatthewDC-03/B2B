@@ -60,7 +60,7 @@ class LoginController extends Controller
             $validated = app(UserLoginRequest::class)->validated();
             $response = $this->userAuthService->login($validated);
         }
-        
+
         // Handle response
     if ($response['success']) {
         return redirect($response['redirect']);
@@ -73,7 +73,7 @@ class LoginController extends Controller
     }
 
     }
-    
+
     public function logout(Request $request)
     {
         // For user logout
@@ -95,7 +95,7 @@ class LoginController extends Controller
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-        
+
         return redirect('/');
     }
 }

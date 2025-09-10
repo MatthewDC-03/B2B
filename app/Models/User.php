@@ -71,7 +71,10 @@ class User extends Authenticatable
         });
     }
 
-
+    public function products()
+    {
+        return $this->hasMany(Products::class, 'seller_id');
+    }
 
     public function primaryContact()
     {

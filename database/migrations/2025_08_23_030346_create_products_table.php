@@ -11,17 +11,56 @@ return new class extends Migration
      */
     public function up(): void
     {
+        Schema::create('categories', function (Blueprint $table){
+            $table->id();
+            $table->string('name');
+            $table->foreignId('parent_id')->nullable()->constrained('categories')->onDelete('cascade');
+            $table->timestamps();
+        });
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->foreignId('seller_id')
                   ->constrained('users')
                   ->onDelete('cascade');
+
+            $table->foreignId('category_id')
+                ->nullable()
+                ->constrained('categories')
+                ->onDelete('set null');
+
+            $table->string('sku')->unique();
             $table->string('name');
             $table->text('description')->nullable();
+
             $table->decimal('price', 10, 2);
             $table->integer('stock')->default(0);
             $table->unsignedInteger('units_sold')->default(0); // track sales
             $table->decimal('average_rating', 3, 2)->default(0); // e.g. 4.25 stars
+
+            $table->string('unit_of_measure')->default('pcs');
+            $table->unsignedInteger('moq')->default(1);
+
+             // $table->unsignedInteger('lead_time_days')->nullable();
+
+            $table->timestamps();
+        });
+
+        Schema::create('product_prices', function(Blueprint $table){
+            $table->id();
+            $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
+            $table->unsignedInteger('min_qty');
+            $table->unsignedInteger('max_qty')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->timestamps();
+        });
+
+        Schema::create('product_variants', function (Blueprint $table){
+            $table->id();
+            $table->foreignId('product_id')->constrained('products')->onDelete('cascade');
+            $table->foreignId('attribute_id')->constrained()->onDelete('cascade');
+            $table->foreignId('attribute_value_id')->constrained()->onDelete('cascade');
+            $table->unsignedInteger('stock')->default(0);
+            $table->decimal('price_adjustment', 10, 2)->default(0);
             $table->timestamps();
         });
     }

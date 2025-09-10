@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\test\seller\SupplierDashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
@@ -8,13 +9,19 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OtpController;
 
-use App\Http\Controllers\PageController;
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\Admin\AttributeController;
+use App\Http\Controllers\Admin\AttributeValueController;
+use App\Http\Controllers\Admin\CategoryController;
+
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
+
+use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\ProductReviewController;
@@ -22,6 +29,13 @@ use App\Models\State;
 use App\Models\City;
 
 // LOGIN
+Route::post('/login-attempt', function(Request $request) {
+    if ($request->input('login-type') === 'administrator') {
+        return app(AdminController::class)->login($request);
+    } else {
+        return app(AuthController::class)->login($request);
+    }
+})->name('login.attempt');
 
 Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
 Route::post('/', [LoginController::class, 'login'])->name('login');
@@ -37,6 +51,7 @@ Route::post('/signup', [RegistrationController::class, 'handleSignup']);
 Route::get('/verify-account', [OtpController::class, 'showVerifyAccount'])->name('auth.verify');
 Route::post('/verifying-account', [OtpController::class, 'verifyAccount']);
 Route::post('/resend-otp', [OtpController::class, 'resendOtp'])->name('resend.otp');
+
 
 // FORGOT PASSWORD
 Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->name('forgot-password.form');
@@ -91,13 +106,6 @@ Route::get('/pending', function () {
     return view('auth.pending');
 });
 
-// ----------------------------
-// ----------------------------
-// Route::get('/test-drive', function () {
-//     Storage::disk('google')->put('hello.txt', 'Hi Google Drive!');
-//     return 'Uploaded to Google Drive!';
-// });
-
 Route::middleware(['auth'])->group(function () {
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
@@ -114,3 +122,25 @@ Route::get('Api/states/{country_id}', function ($country_id) {
 Route::get('Api/cities/{state_id}', function ($state_id) {
     return City::where('state_id', $state_id)->get(['id', 'name']);
 });
+
+
+Route::middleware(['auth:web'])->prefix('seller')->name('seller.')->group(function () {
+    Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
+    Route::resource('/products', App\Http\Controllers\test\seller\ProductController::class);
+    // Route::resource('/orders', OrderController::class);
+    // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+});
+#region Admin
+//NOTES: add auth or is_admin middleware for security
+Route::prefix('dashboard.admin')->name('dashboard.admin.')->group(function () {
+    //Categories
+    Route::resource('categories', CategoryController::class);
+    // Attributes
+    Route::resource('attributes', AttributeController::class);
+
+    // Attribute Values (nested under attribute)
+    Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+
+});
+#endregion

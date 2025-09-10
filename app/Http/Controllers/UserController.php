@@ -26,7 +26,9 @@ class UserController extends Controller
 
         if($user->role === 'supplier') {
             $products = Products::where('seller_id', $user->id)->get();
-            return view('dashboard.user.seller.main', compact('user', 'products'));
+            // return view('dashboard.user.seller.main', compact('user', 'products'));
+            return view('dashboard.user.seller.test', compact('user', 'products'));
+
         }
             return view('dashboard.user.buyer.main', compact('user', 'products'));
 

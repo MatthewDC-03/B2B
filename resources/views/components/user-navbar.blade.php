@@ -7,7 +7,7 @@
           <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
       </a>
         {{-- SEARCH INPUT --}}
-<form class="w-3/4 lg:w-2/4">   
+<form class="w-3/4 lg:w-2/4">
     <label for="default-search" class="mb-2 text-sm font-medium text-gray-900 sr-only">Search</label>
     <div class="relative">
         <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">
@@ -21,7 +21,7 @@
 
 
       <!-- Results Container -->
-      <div id="search-results" 
+      <div id="search-results"
       class="absolute top-full h-60 overflow-y-scroll overflow-x-hidden left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
   </div>
 
@@ -45,8 +45,8 @@
 
    <div class="relative inline-block" >
      {{-- PROFILE ICON --}}
-     <button type="button" 
-     
+     <button type="button"
+
      class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
         <span class="sr-only">Open user menu</span>
         <img class="w-10 h-10 rounded-full object-cover object-center" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="user photo">
@@ -54,7 +54,7 @@
 
       {{-- DROPDOWN MENU --}}
       <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg overflow-hidden hidden">
-        <a href="/profile" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
+        <a href="{{route ('company.profile.show')}}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
         <a href="/settings" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Settings</a>
         <form method="POST" action="{{route('logout')}}">
           @csrf
@@ -105,7 +105,7 @@
         } else {
             matches.forEach(product => {
                 resultsBox.innerHTML += `
-                    <a href="${routeTemplate}${product.id}" 
+                    <a href="${routeTemplate}${product.id}"
                class="block p-2 hover:bg-gray-100">
                ${product.name} - ₱${product.price}
                 </a>
