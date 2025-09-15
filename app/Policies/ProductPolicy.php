@@ -38,7 +38,7 @@ class ProductPolicy
     public function update(User $user, Products $products): bool
     {
 
-        return $user->id === $products->seller_id;
+        return $user->id === $products->seller_id ||  $user->role === 'super_admin';
     }
 
     /**
@@ -46,7 +46,7 @@ class ProductPolicy
      */
     public function delete(User $user, Products $products): bool
     {
-         return $user->id === $products->seller_id;
+         return $user->id === $products->seller_id || $user->role === 'super_admin';
     }
 
     /**
@@ -62,6 +62,6 @@ class ProductPolicy
      */
     public function forceDelete(User $user, Products $products): bool
     {
-        return false;
+        return $user->role === 'super_admin';
     }
 }

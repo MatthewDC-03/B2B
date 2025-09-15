@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use App\Http\Controllers\OtpController;
-use App\Models\logs;
+use App\Models\Log;
 
 class UserAuthService
 {
@@ -59,10 +59,7 @@ class UserAuthService
     }
 
         // Clear rate limiter and regenerate session
-        logs::create([
-            'user_id' => $user->id,
-            'action' => 'user_login',
-        ]);
+
         RateLimiter::clear($key);
         request()->session()->regenerate();
 

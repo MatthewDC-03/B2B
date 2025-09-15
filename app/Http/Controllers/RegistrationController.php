@@ -31,7 +31,7 @@ class RegistrationController extends Controller
             ],
             'industry' => 'required|in:Manufacturing,Technology,Retail,Wholesale,Construction,Healthcare,Agriculture,Food and Beverage,Energy,Other',
             'companyname' => 'required|string|max:255|min:2',
-            'role' => 'required|in:buyer,supplier,both',
+            'role' => 'required|in:buyer,supplier',
             'phone' => 'required|string|min:10|max:20',
 
         ]);

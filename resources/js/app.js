@@ -302,6 +302,8 @@ if(passwordConfirm){
 // });
 
 document.addEventListener("DOMContentLoaded", () => {
+
+
     const industrySelect = document.getElementById("industry");
     const otherWrapper = document.getElementById("otherIndustryWrapper");
     const otherInput = document.getElementById("other_industry");
@@ -323,3 +325,6 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 });
+
+
+

@@ -41,7 +41,7 @@ Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
 Route::post('/', [LoginController::class, 'login'])->name('login');
 
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout');
+Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout.admin');
 
 // SIGNUP
 Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
@@ -62,19 +62,20 @@ Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']
 // ----------------------------
 // ADMIN ROUTES
 // ----------------------------
-Route::prefix('dashboard/admin')->group(function () {
-    Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
-    Route::get('/logs', [AdminController::class, 'showLogs'])->name('admin.logs');
-    // Approve / Disapprove routes
-    Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
-    Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
-    Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
-});
+Route::prefix('dashboard/admin')
+    ->middleware('is.admin')
+    ->group(function () {
+        Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
+        Route::get('/logs', [AdminController::class, 'showLogs'])->name('admin.logs');
+        Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
+        Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
+        Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
+    });
 
 // ----------------------------
 // USER ROUTES
 // ----------------------------
-Route::middleware(['auth:web'])->group(function () {
+Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     // Submit a review
     Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
         ->name('product.reviews.store');
@@ -96,6 +97,25 @@ Route::middleware(['auth:web'])->group(function () {
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])
         ->name('user.show');
+
+          // Company Profile
+    Route::prefix('company/profile')->name('company.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+
+     // Seller Dashboard
+    Route::prefix('seller')->name('seller.')->group(function () {
+        Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
+        Route::resource('/products', controller: App\Http\Controllers\test\seller\ProductController::class);
+        Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
+        Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
+
+
+    // Route::resource('/orders', OrderController::class);
+    // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+    });
 });
 
 
@@ -106,13 +126,6 @@ Route::get('/pending', function () {
     return view('auth.pending');
 });
 
-Route::middleware(['auth'])->group(function () {
-    Route::prefix('company/profile')->name('company.profile.')->group(function () {
-        Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
-        Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
-        Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
-    });
-});
 
 
 Route::get('Api/states/{country_id}', function ($country_id) {
@@ -124,31 +137,32 @@ Route::get('Api/cities/{state_id}', function ($state_id) {
 });
 
 
-Route::middleware(['auth:web'])->prefix('seller')->name('seller.')->group(function () {
-    Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
-    Route::resource('/products', App\Http\Controllers\test\seller\ProductController::class);
-    Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
-    Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
-
-
-    // Route::resource('/orders', OrderController::class);
-    // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
-});
-
-
 #region Admin
 //NOTES: add auth or is_admin middleware for security
-Route::prefix('dashboard.admin')->name('dashboard.admin.')->group(function () {
-    //Categories
-    Route::resource('categories', CategoryController::class);
-    // Attributes
-    Route::resource('attributes', AttributeController::class);
-
-    // Attribute Values (nested under attribute)
-    Route::resource('attributes.values', AttributeValueController::class)->shallow();
-
-
-});
+Route::prefix('dashboard.admin')
+    ->middleware(['is.admin', 'prevent-back-history'])
+    ->name('dashboard.admin.')
+    ->group(function () {
+        Route::resource('categories', CategoryController::class);
+        Route::resource('attributes', AttributeController::class);
+        Route::resource('attributes.values', AttributeValueController::class)->shallow();
+    });
 
 
 #endregion
+
+Route::get('/force-logout', function (Request $request) {
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')
+        ->withErrors(['sessiontimeoutinactivity' => 'You have been logged out due to inactivity.']);
+})->name('force.logout');
+
+
+Route::get('/session-check', function () {
+    return response()->json([
+        'authenticated' => auth()->check()
+    ]);
+});
