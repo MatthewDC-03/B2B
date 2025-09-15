@@ -16,6 +16,8 @@
             :name="$product->name"
             :price="$product->price"
             :stock="$product->stock"
+            :variantAttributes="$variantAttributes"
+            :variantCombinations="$variantCombinations"
         />
             {{-- PRODUCT DESCRIPTION --}}
         <x-section.product-description
@@ -32,9 +34,10 @@
     {{-- MOBILE DEVICE --}}
     <div
         class=" lg:hidden fixed w-full h-20 gap-2 px-2 border-t-2 bottom-0 bg-white border-gray-500/50 z-50 flex flex-row justify-between items-center">
-        <x-buttons.quantity :product="$product" minusSize="12" plusSize="12" inputWidth="w-5" fontSize="text-base" />
+        <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base"
+            :quantity="1" isCart={{ false }} />
         <div class="flex w-full gap-2">
-            <x-buttons.cart action="#" method="POST" mobileText="Cart" desktopText="Add to Cart"
+            <x-buttons.cart action="{{ route('carts.store', ['id' => auth()->id(), 'product_id' => $product->id]) }}" method="POST" mobileText="Cart" desktopText="Add to Cart"
                 fontSize="text-sm" height="h-12" width="w-full" />
             <x-buttons.buy action="#" method="POST" mobileText="Buy" desktopText="Buy now" fontSize="text-sm"
                 height="h-12" width="w-full" />

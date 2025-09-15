@@ -14,7 +14,6 @@ class VerifyMail extends Mailable
     use Queueable, SerializesModels;
 
     public $get_user_email;
-    public $get_user_name;
     public $validToken;
 
     /**
@@ -23,7 +22,6 @@ class VerifyMail extends Mailable
     public function __construct($get_user_email, $validToken)
     {
         $this->get_user_email = $get_user_email;
-        // $this->get_user_name = $get_user_name; //Remove Comment if you need the name in the email and add $get_user_name to the constructor when calling
         $this->validToken = $validToken;
     }
 

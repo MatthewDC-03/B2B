@@ -1,9 +1,9 @@
 
 
-<nav class=" fixed z-50 w-full bg-indigo-500">
+<nav class=" fixed z-50 h-fit w-full bg-indigo-500">
     <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4 px-2">
         {{-- LOGO --}}
-      <a href="#" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
+      <a href="{{ route('user.show', ['id' => auth()->id()]) }}" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
           <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
       </a>
         {{-- SEARCH INPUT --}}
@@ -41,7 +41,17 @@
         <button class="hidden lg:inline-block p-2 bg-white/20 rounded-full cursor-pointer " >
             <span><svg width="30" height="30" fill="#FFFFFF" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="#FFFFFF"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><path d="M10,20h4a2,2,0,0,1-4,0Zm8-4V10a6,6,0,0,0-5-5.91V3a1,1,0,0,0-2,0V4.09A6,6,0,0,0,6,10v6L4,18H20Z"></path></g></svg></span>
         </button>
-    </form>
+        </form>
+
+        {{-- CART --}}
+        <a href="{{ route('cart.show', ['id' => auth()->id()]) }}" class="hidden lg:inline-block">
+          <div class="relative p-2 bg-white/20 rounded-full cursor-pointer">
+            <img width="30" height="30" src="{{ asset('svg/cart.svg') }}" alt="Cart">
+            @if(session('cart_badge', false))
+              <span class="absolute -top-1 -right-1 h-5 min-w-5 px-1 text-xs leading-5 text-white bg-red-600 rounded-full text-center">{{ session('cart_badge_count', 1) }}</span>
+            @endif
+          </div>
+        </a>
 
    <div class="relative inline-block" >
      {{-- PROFILE ICON --}}

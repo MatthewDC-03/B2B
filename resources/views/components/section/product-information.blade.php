@@ -1,4 +1,4 @@
-@props(['product','average_rating','units_sold','name','price', 'stock'])
+@props(['product','average_rating','units_sold','name','price', 'stock', 'variantAttributes' => [], 'variantCombinations' => []])
 
 <section
     class="relative w-full lg:w-8/12 bg-white rounded-none lg:rounded-md h-fit lg:h-full flex flex-col items-start justify-between lg:pb-0">
@@ -10,13 +10,14 @@
             <x-reviews.units-sold :units_sold="$units_sold" />
         </div>
         {{-- ITEM NAME, PRICE, STOCKS --}}
-            <x-reviews.product-info :name="$name" :price="$price" :stock="$stock" />
+            <x-reviews.product-info :name="$name" :price="$price" :stock="$stock" :variantAttributes="$variantAttributes" :variantCombinations="$variantCombinations" />
 
     </div>
     {{-- QUANTITY --}}
     <form class="w-fit h-fit hidden lg:inline-block">
 
-        <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base" />
+    <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base"
+    :quantity="1" />
     </form>
     {{-- ACTIONS --}}
 

@@ -93,6 +93,17 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::post('/user/{id}/products/{product_id}/cart', [CartController::class, 'store'])->name('carts.store');
 
     Route::get('/user/{id}/cart', [CartController::class, 'showCart'])->name('cart.show');
+    Route::get('/user/{id}/cart/badge', [CartController::class, 'badge'])->name('cart.badge');
+
+    // Delete a cart item
+    Route::post('/user/{id}/cart/items/{itemId}/delete', [CartController::class, 'destroy'])->name('cart.items.destroy');
+
+    // Update a cart item's quantity (AJAX)
+    Route::post('/user/{id}/cart/items/{itemId}/quantity', [CartController::class, 'updateQuantity'])->name('cart.items.quantity');
+
+    // Buyer Categories pages (handled by UserController)
+    Route::get('/user/{id}/categories', [UserController::class, 'categories'])->name('buyer.categories.index');
+    Route::get('/user/{id}/categories/{category}', [UserController::class, 'categoryProducts'])->name('buyer.categories.show');
 
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])

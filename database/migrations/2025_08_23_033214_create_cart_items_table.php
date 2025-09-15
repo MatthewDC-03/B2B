@@ -20,6 +20,10 @@ return new class extends Migration
             $table->foreignId('product_id')
                   ->constrained('products')
                   ->onDelete('cascade');
+            // Variant reference (nullable for products without variants)
+            $table->unsignedBigInteger('product_variant_id')->nullable()->after('product_id');
+            $table->foreign('product_variant_id')->references('id')->on('product_variants')->onDelete('cascade');
+            $table->index(['product_id', 'product_variant_id']);
             $table->integer('quantity');
             $table->timestamps();
         });
