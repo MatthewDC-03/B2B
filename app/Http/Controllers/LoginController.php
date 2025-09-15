@@ -12,7 +12,7 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\OtpController as ControllersOtpController;
 use App\Http\Requests\AdminLoginRequest;
 use App\Http\Requests\UserLoginRequest;
-use App\Models\logs;
+use App\Models\Log;
 use App\Services\AdminAuthService;
 use App\Services\UserAuthService;
 
@@ -77,25 +77,26 @@ class LoginController extends Controller
     public function logout(Request $request)
     {
         // For user logout
-        if (Auth::guard('web')->check()) {
-            logs::create([
-                'user_id' => Auth::id(),
-                'action' => 'user_logout',
-            ]);
-        }
+        // if (Auth::guard('web')->check()) {
+        //     logs::create([
+        //         'user_id' => Auth::id(),
+        //         'action' => 'user_logout',
+        //     ]);
+        // }
 
         // For admin logout
-        if (Auth::guard('admin')->check()) {
-            logs::create([
-                'user_id' => null,
-                'action' => 'admin_logout',
-            ]);
-        }
+        // if (Auth::guard('admin')->check()) {
+        //     logs::create([
+        //         'user_id' => null,
+        //         'action' => 'admin_logout',
+        //     ]);
+        // }
 
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+            return redirect()->route('login')->withErrors('sessiontimeoutinactivity', 'You have been logged out due to inactivity.');
+
     }
 }

@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Hash;
-use App\Models\logs;
+use App\Models\Log;
+use App\Services\LoggerService;
 
 
 class AdminController extends Controller
@@ -44,7 +45,7 @@ class AdminController extends Controller
 
   public function showLogs()
     {
-    $logs = logs::with('user')->orderBy('created_at', 'desc')->paginate(50); // Adjust as needed
+    $logs = Log::with('user')->orderBy('created_at', 'desc')->paginate(50); // Adjust as needed
     return view('dashboard.admin.logs', compact('logs'));
     }
 
@@ -95,6 +96,15 @@ public function login(Request $request)
 
     $user->is_approved  = true; // make sure your users table has 'approved' column
     $user->company_id = $companyId;
+
+     LoggerService::log(
+        'approve_user',
+        'Approved user ID '.$user->id,
+        Auth::id(),
+        'admin',
+        'web'
+    );
+
     $user->save();
 
     Mail::to($user->email)->send(new ApprovedMail($user->email,$companyId));
@@ -121,7 +131,7 @@ public function disapproveUser($id)
 public function logout(Request $request)
     {
         // Log out the user
-        Auth::logout();
+        Auth::guard('admin')->logout();
 
         // Invalidate the session
         $request->session()->invalidate();
@@ -130,7 +140,7 @@ public function logout(Request $request)
         $request->session()->regenerateToken();
 
         // Redirect to the login page
-        return redirect('/')->with('success', 'You have been logged out successfully.');
+    return redirect()->route('login')->with('success', 'You have been logged out successfully.');
     }
  #endregion
 }

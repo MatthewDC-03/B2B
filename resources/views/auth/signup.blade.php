@@ -70,7 +70,6 @@
     :options="[
         'buyer' => 'Buyer',
         'supplier' => 'Supplier',
-        'both' => 'Both'
     ]"
     wrongName="roleWrong"
     correctName="roleCorrect"

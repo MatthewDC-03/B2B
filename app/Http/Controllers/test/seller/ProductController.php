@@ -99,7 +99,10 @@ class ProductController extends Controller
     public function edit(Products $product)
     {
         $this->authorize('update', $product); // optional: use policy for security
-        return view('dashboard.user.seller.products.edit', compact('product'));
+        $categories = Category::all(); // Fetch all categories
+        $attributes = Attribute::with('values')->get(); // fetch attributes for variants
+        $product->load('prices', 'variants.attributes.attribute'); //
+        return view('dashboard.user.seller.products.edit', compact('product', 'categories', 'attributes'));
     }
 
     public function update(Request $request, Products $product)
