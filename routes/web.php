@@ -20,6 +20,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
+use App\Http\Controllers\BuyerOrderController;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
@@ -96,6 +97,12 @@ Route::middleware(['auth:web'])->group(function () {
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])
         ->name('user.show');
+});
+
+    // User order page
+    Route::middleware(['auth:web'])->prefix('user/{id}')->group(function () {
+    Route::get('/orders', [BuyerOrderController::class, 'index'])->name('buyer.orders.index');
+    Route::get('/orders/{id}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
 });
 
 
