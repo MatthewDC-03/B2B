@@ -92,6 +92,13 @@ Route::middleware(['auth:web'])->group(function () {
     Route::post('/user/{id}/products/{product_id}/cart', [CartController::class, 'store'])->name('carts.store');
 
     Route::get('/user/{id}/cart', [CartController::class, 'showCart'])->name('cart.show');
+    Route::get('/user/{id}/cart/badge', [CartController::class, 'badge'])->name('cart.badge');
+
+    // Delete a cart item
+    Route::post('/user/{id}/cart/items/{itemId}/delete', [CartController::class, 'destroy'])->name('cart.items.destroy');
+
+    // Update a cart item's quantity (AJAX)
+    Route::post('/user/{id}/cart/items/{itemId}/quantity', [CartController::class, 'updateQuantity'])->name('cart.items.quantity');
 
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])

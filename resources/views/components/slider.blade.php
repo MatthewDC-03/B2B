@@ -5,7 +5,7 @@
       {{-- SLIDER 1 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
@@ -24,13 +24,13 @@
           </form>
         </div>
 
-        </div>
+        </div> --}}
       </div>
 
       {{-- SLIDER 2 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-2.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
@@ -49,13 +49,13 @@
           </form>
         </div>
 
-        </div>
+        </div> --}}
       </div>
 
       {{-- SLIDER 3 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-3.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
@@ -74,7 +74,7 @@
           </form>
         </div>
 
-        </div>
+        </div> --}}
       </div>
     </div>
 

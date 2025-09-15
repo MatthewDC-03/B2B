@@ -78,4 +78,40 @@ class CartService
         ];
     }
     
+    /**
+     * Delete a specific cart item by its ID ensuring it belongs to the given user's cart.
+     */
+    public function deleteItemById(int $userId, int $cartItemId): bool
+    {
+        $cart = Carts::where('user_id', $userId)->first();
+        if (!$cart) {
+            return false;
+        }
+        $item = CartItem::where('id', $cartItemId)
+            ->where('cart_id', $cart->id)
+            ->first();
+        if (!$item) {
+            return false;
+        }
+        return (bool) $item->delete();
+    }
+
+    /**
+     * Delete a cart item by product id for the given user's cart.
+     */
+    public function deleteItemByProduct(int $userId, int $productId): bool
+    {
+        $cart = Carts::where('user_id', $userId)->first();
+        if (!$cart) {
+            return false;
+        }
+        $item = CartItem::where('cart_id', $cart->id)
+            ->where('product_id', $productId)
+            ->first();
+        if (!$item) {
+            return false;
+        }
+        return (bool) $item->delete();
+    }
+    
 }

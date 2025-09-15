@@ -29,11 +29,26 @@ class CartController extends Controller
         // Find or create the cart for the user
         $cart = Carts::firstOrCreate(['user_id' => $id]);
 
-        // Add the product to the cart
-        $cartItem = $cart->items()->create([
-            'product_id' => $product_id,
-            'quantity' => $validated['quantity'],
-        ]);
+        // If product already exists in cart, increment the quantity; otherwise create a new row
+        $existingItem = $cart->items()
+            ->where('product_id', $product_id)
+            ->first();
+
+        if ($existingItem) {
+            $existingItem->update([
+                'quantity' => $existingItem->quantity + $validated['quantity'],
+            ]);
+        } else {
+            $cart->items()->create([
+                'product_id' => $product_id,
+                'quantity'   => $validated['quantity'],
+            ]);
+        }
+
+        // Set a session flag to show a cart badge (indicates a new add-to-cart occurred)
+        session()->put('cart_badge', true);
+        $currentBadgeCount = (int) session('cart_badge_count', 0);
+        session()->put('cart_badge_count', $currentBadgeCount + 1); // increment per add-to-cart action
 
         // Flash success message and redirect back
         return redirect()->back()->withCookie(Cookie::make('success', 'Product added to cart successfully.', 1));
@@ -54,10 +69,86 @@ class CartController extends Controller
         });
 
         // Pass the cart and grouped items to the view
+        // Visiting the cart page clears the cart badge display until next add-to-cart
+        session()->forget(['cart_badge', 'cart_badge_count']);
+
         return view('dashboard.user.buyer.cart', [
             'cart' => $cart,
             'groupedItems' => $groupedItems,
             'products' => $cartData['products']
+        ]);
+    }
+
+    /**
+     * Delete a cart item by its ID ensuring it belongs to the current user.
+     */
+    public function destroy(Request $request, int $id, int $itemId)
+    {
+        // $id is the user id from the route; secure by enforcing it equals Auth user
+        if (!Auth::check() || Auth::id() !== $id) {
+            abort(403, 'Unauthorized');
+        }
+
+        $deleted = $this->cartService->deleteItemById($id, $itemId);
+
+        if ($deleted) {
+            return redirect()->back()->with('success', 'Item removed from cart.');
+        }
+
+        return redirect()->back()->with('error', 'Unable to remove item.');
+    }
+
+    /**
+     * Persist quantity changes for a cart item from the cart page (AJAX-safe).
+     */
+    public function updateQuantity(Request $request, int $id, int $itemId)
+    {
+        if (!Auth::check() || Auth::id() !== $id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $validated = $request->validate([
+            'quantity' => 'required|integer|min:1',
+        ]);
+
+        // Ensure the item belongs to the user's cart
+        $cart = Carts::where('user_id', $id)->first();
+        if (!$cart) {
+            return response()->json(['message' => 'Cart not found'], 404);
+        }
+
+        $item = $cart->items()->where('id', $itemId)->first();
+        if (!$item) {
+            return response()->json(['message' => 'Item not found'], 404);
+        }
+
+        $item->update(['quantity' => $validated['quantity']]);
+
+        return response()->json([
+            'message' => 'Quantity updated',
+            'itemId' => $itemId,
+            'quantity' => $validated['quantity'],
+        ]);
+    }
+
+    /**
+     * Return cart badge state and counts for the navbar.
+     */
+    public function badge(Request $request, int $id)
+    {
+        if (!Auth::check() || Auth::id() !== $id) {
+            return response()->json(['message' => 'Unauthorized'], 403);
+        }
+
+        $cart = Carts::where('user_id', $id)->with('items')->first();
+        $totalDistinct = $cart ? $cart->items->count() : 0;
+        $totalQuantity = $cart ? $cart->items->sum('quantity') : 0;
+
+        return response()->json([
+            'badge' => (bool) session('cart_badge', false),
+            'badge_count' => (int) session('cart_badge_count', 0),
+            'total_distinct' => $totalDistinct,
+            'total_quantity' => $totalQuantity,
         ]);
     }
 }

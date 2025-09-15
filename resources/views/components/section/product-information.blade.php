@@ -16,7 +16,8 @@
     {{-- QUANTITY --}}
     <form class="w-fit h-fit hidden lg:inline-block">
 
-        <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base" />
+    <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base"
+    :quantity="1" />
     </form>
     {{-- ACTIONS --}}
 

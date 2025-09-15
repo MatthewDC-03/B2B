@@ -3,35 +3,80 @@ document.addEventListener('DOMContentLoaded', () => {
 
     quantityContainers.forEach(container => {
         const quantityField = container.querySelector('.quantityField');
-        const quantitySpanForCart = document.querySelector('.quantitySpanForCart');
         const incrementBtn = container.querySelector('.incrementBtn');
         const decrementBtn = container.querySelector('.decrementBtn');
         const totalSpan = container.querySelector('.totalSpan');
         const totalSpanForCart = container.querySelector('.totalSpanForCart');
         const productPrice = container.querySelector('.productPrice');
-        const quantityHidden = document.querySelector('.quantityInput'); // Updated to match the class in cart.blade.php
+        const quantityHidden = document.querySelector('.quantityInput');
+        // These exist only in cart context; guard when used on product page
+        const row = container.closest('li');
+        const isCartContext = !!row;
+        const itemCheckboxes = row ? row.querySelector('.item-checkbox') : null;
+        const quantitySpanForCart = row ? row.querySelector('.quantitySpanForCart') : null;
 
         function formatNumber(num) {
-            if (num >= 1000) {
-                return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+            if(totalSpan){
+                if (num >= 1000) {
+                    return (num / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+                }
             }
-            return num.toFixed(2); // keep 2 decimals for numbers below 1000
+            return num.toFixed(2); 
         }
+
+        // Debounce helper so we don't spam the server on rapid clicks
+        function debounce(fn, delay = 400) {
+            let t;
+            return (...args) => {
+                clearTimeout(t);
+                t = setTimeout(() => fn.apply(null, args), delay);
+            };
+        }
+
+        const persistQuantity = debounce((qty) => {
+            if (!isCartContext) return;
+
+            const itemId = row?.dataset.itemId;
+            const userId = row?.dataset.userId;
+            if (!itemId || !userId) return;
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            fetch(`/user/${userId}/cart/items/${itemId}/quantity`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token || ''
+                },
+                body: JSON.stringify({ quantity: qty })
+            }).catch(() => {/* silent fail */});
+        }, 400);
 
         function updateTotal() {
             const quantity = parseInt(quantityField.value) || 1;
-            const price = parseFloat(productPrice?.value) || 0; // Optional chaining in case productPrice is null
+            const price = parseFloat(productPrice?.value) || 0; 
             const total = quantity * price;
-            if(totalSpan) {
+            if (totalSpan) {
                 totalSpan.textContent = formatNumber(total);
             }
-            if(totalSpanForCart) {
-                quantitySpanForCart.textContent = quantity;
-                totalSpanForCart.textContent = total;
+            if (isCartContext && totalSpanForCart) {
+                // Guard each element independently to avoid null errors outside cart context
+                if (quantitySpanForCart) {
+                    quantitySpanForCart.textContent = quantity;
+                }
+                totalSpanForCart.textContent = formatNumber(total);
             }
 
             if (quantityHidden) {
-                quantityHidden.value = quantity; // Update the hidden input value
+                quantityHidden.value = quantity; 
+            }
+
+            if (isCartContext && itemCheckboxes) {
+                itemCheckboxes.dataset.price = total.toFixed(2);
+                if (itemCheckboxes.checked) {
+                    itemCheckboxes.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+                // Persist to backend so cart remains consistent on refresh
+                persistQuantity(quantity);
             }
 
             console.log(`Quantity: ${quantity}, Price: ${price}, Total: ${total}`);
@@ -42,6 +87,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (isNaN(value) || value < 0) value = 0;
             value++;
             quantityField.value = value;
+            console.log(12)
             updateTotal();
         });
 
