@@ -1,3 +1,5 @@
+@props(['products', 'user', 'categoryId' => null])
+
 <div class="w-full" >
     <ul id="product-list" class=" w-full h-fit p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3" >
         @foreach($products->take(4) as $product)
@@ -9,11 +11,13 @@
         <div class="flex justify-center my-6">
             <button id="load-more" 
                     data-page="2" 
+                    @if($categoryId) data-category-id="{{ $categoryId }}" @endif
                     class="bg-indigo-500 text-white px-6 py-2 rounded-lg hover:bg-indigo-600 transition">
                 Load More
             </button>
         </div>
         @endif
+
         @if($products->isEmpty())
         <div class="flex justify-center my-6">
             <h1 class="text-md lg:text-xl text-gray-400/70" >No items available at the moment.</h1>
@@ -30,11 +34,16 @@
     loadMoreBtn.addEventListener('click', function () {
         const page = this.dataset.page;
         const userId = @json(auth()->id());
+        const categoryId = this.dataset.categoryId || '';
 
         loadMoreBtn.disabled = true; // Prevent double click
         loadMoreBtn.textContent = 'Loading...';
 
-        fetch(`/user/${userId}/products/load-more?page=${page}`)
+        const url = new URL(`/user/${userId}/products/load-more`, window.location.origin);
+        url.searchParams.set('page', page);
+        if (categoryId) url.searchParams.set('category_id', categoryId);
+
+        fetch(url.toString())
             .then(response => response.json())
             .then(data => {
                 if (data.html.trim()) {

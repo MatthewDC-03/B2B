@@ -32,14 +32,19 @@ class ProductController extends Controller
 
     public function loadMore(Request $request, $id)
 {
-    $page = $request->get('page', 1);
+    $page = (int) $request->get('page', 1);
     $perPage = 4;
+    $categoryId = $request->get('category_id');
 
-    // Ensure a consistent order to avoid duplicates
-    $products = Products::orderBy('id')   // or 'created_at'
-                        ->skip(($page - 1) * $perPage)
-                        ->take($perPage)
-                        ->get();
+    // Base query
+    $query = Products::orderBy('id'); // or 'created_at'
+    if (!empty($categoryId)) {
+        $query->where('category_id', $categoryId);
+    }
+
+    $products = $query->skip(($page - 1) * $perPage)
+                      ->take($perPage)
+                      ->get();
 
     // Fetch the user
     $user = User::findOrFail($id);

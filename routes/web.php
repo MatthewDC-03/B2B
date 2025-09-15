@@ -100,6 +100,10 @@ Route::middleware(['auth:web'])->group(function () {
     // Update a cart item's quantity (AJAX)
     Route::post('/user/{id}/cart/items/{itemId}/quantity', [CartController::class, 'updateQuantity'])->name('cart.items.quantity');
 
+    // Buyer Categories pages (handled by UserController)
+    Route::get('/user/{id}/categories', [UserController::class, 'categories'])->name('buyer.categories.index');
+    Route::get('/user/{id}/categories/{category}', [UserController::class, 'categoryProducts'])->name('buyer.categories.show');
+
     // User main page
     Route::get('/user/{id}', [UserController::class, 'show'])
         ->name('user.show');
