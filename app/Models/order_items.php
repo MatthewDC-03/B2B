@@ -12,4 +12,15 @@ class order_items extends Model
         'quantity',
         'price',
     ];
+
+    public function order()
+    {
+        return $this->belongsTo(orders::class);
+    }
+
+    public function product()
+    {
+        return $this->belongsTo(Products::class);
+    }
+
 }
