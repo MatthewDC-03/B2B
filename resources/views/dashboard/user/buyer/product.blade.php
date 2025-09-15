@@ -16,6 +16,8 @@
             :name="$product->name"
             :price="$product->price"
             :stock="$product->stock"
+            :variantAttributes="$variantAttributes"
+            :variantCombinations="$variantCombinations"
         />
             {{-- PRODUCT DESCRIPTION --}}
         <x-section.product-description

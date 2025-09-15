@@ -9,6 +9,7 @@ class CartItem extends Model
     protected $fillable = [
         'cart_id',
         'product_id',
+        'product_variant_id',
         'quantity',
 
     ];
@@ -17,5 +18,8 @@ class CartItem extends Model
     }
     public function product(){
         return $this->belongsTo(Products::class, 'product_id');
+    }
+    public function productVariant(){
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 }

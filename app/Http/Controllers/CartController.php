@@ -24,15 +24,31 @@ class CartController extends Controller
         // Validate the request
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
+            'product_variant_id' => 'nullable|integer|exists:product_variants,id',
         ]);
 
         // Find or create the cart for the user
         $cart = Carts::firstOrCreate(['user_id' => $id]);
 
-        // If product already exists in cart, increment the quantity; otherwise create a new row
-        $existingItem = $cart->items()
-            ->where('product_id', $product_id)
-            ->first();
+        // If a variant id is provided, ensure it belongs to this product
+        $variantId = $validated['product_variant_id'] ?? null;
+        if ($variantId) {
+            $belongs = \App\Models\ProductVariant::where('id', $variantId)
+                ->where('product_id', $product_id)
+                ->exists();
+            if (!$belongs) {
+                return redirect()->back()->with('error', 'Selected variant does not belong to this product.');
+            }
+        }
+
+        // Merge logic: same product and same variant (nullable) should merge; different variants should not
+        $existingItemQuery = $cart->items()->where('product_id', $product_id);
+        if ($variantId) {
+            $existingItemQuery->where('product_variant_id', $variantId);
+        } else {
+            $existingItemQuery->whereNull('product_variant_id');
+        }
+        $existingItem = $existingItemQuery->first();
 
         if ($existingItem) {
             $existingItem->update([
@@ -41,6 +57,7 @@ class CartController extends Controller
         } else {
             $cart->items()->create([
                 'product_id' => $product_id,
+                'product_variant_id' => $variantId,
                 'quantity'   => $validated['quantity'],
             ]);
         }

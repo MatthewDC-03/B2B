@@ -20,14 +20,23 @@
                     {{-- Company Cart Card --}}
                     <x-card.company-cart-card :companyName="$companyName">
                         @foreach ($items as $item)
+                            @php
+                                $variant = $item->productVariant ?? null;
+                                $unitPrice = $variant && !is_null($variant->price_adjustment)
+                                    ? $variant->price_adjustment
+                                    : $item->product->price;
+                                $subTotal = $unitPrice * $item->quantity;
+                                $sku = $variant->sku ?? null;
+                            @endphp
                             <x-card.cart-card
                                 :productName="$item->product->name"
                                 :quantity="$item->quantity"
-                                :price="$item->product->price"
-                                :subTotalPrice="$item->quantity * $item->product->price"
+                                :price="$unitPrice"
+                                :subTotalPrice="$subTotal"
                                 :unitOfMeasure="$item->product->unit_of_measure"
                                 :product="$item->product"
                                 :cartItemId="$item->id"
+                                :sku="$sku"
                             />
                         @endforeach
                     </x-card.company-cart-card>

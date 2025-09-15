@@ -1,4 +1,4 @@
-@props(['product','average_rating','units_sold','name','price', 'stock'])
+@props(['product','average_rating','units_sold','name','price', 'stock', 'variantAttributes' => [], 'variantCombinations' => []])
 
 <section
     class="relative w-full lg:w-8/12 bg-white rounded-none lg:rounded-md h-fit lg:h-full flex flex-col items-start justify-between lg:pb-0">
@@ -10,7 +10,7 @@
             <x-reviews.units-sold :units_sold="$units_sold" />
         </div>
         {{-- ITEM NAME, PRICE, STOCKS --}}
-            <x-reviews.product-info :name="$name" :price="$price" :stock="$stock" />
+            <x-reviews.product-info :name="$name" :price="$price" :stock="$stock" :variantAttributes="$variantAttributes" :variantCombinations="$variantCombinations" />
 
     </div>
     {{-- QUANTITY --}}

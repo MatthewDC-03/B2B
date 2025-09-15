@@ -66,9 +66,12 @@ class CartService
 
         // Get the cart items and load product and seller details
         $cartItems = CartItem::where('cart_id', $cart->id)
-            ->with(['product.seller' => function ($query) {
-                $query->select('id', 'companyname'); // Fetch only the seller's company name
-            }])
+            ->with([
+                'product.seller' => function ($query) {
+                    $query->select('id', 'companyname'); // Fetch only the seller's company name
+                },
+                'productVariant',
+            ])
             ->get();
 
         return [

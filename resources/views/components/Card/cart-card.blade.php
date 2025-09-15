@@ -6,6 +6,7 @@
     'unitOfMeasure' => 'Piece',
     'product' => null,
     'cartItemId' => null,
+    'sku' => null,
 ])
 
 <li class="relative p-4 flex items-center justify-between bg-[#F1F5F9] rounded-md pr-12" @if($cartItemId) data-item-id="{{ $cartItemId }}" data-user-id="{{ auth()->id() }}" @endif>
@@ -27,7 +28,10 @@
         <div class="w-fit h-26 flex gap-4">
             <img class="rounded-md " src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="">
             <div class="flex flex-col justify-between h-full">
-                <h1 class="text-xl font-base text-[#1E1E1E]">Product Name: {{ $productName }}</h1>
+                <h1 class="text-xl font-base text-[#1E1E1E]">{{ $productName }}</h1>
+                @if(!empty($sku))
+                    <div class="text-sm text-gray-600">{{ $sku }}</div>
+                @endif
                 <h1 class=" text-lg font-semibold text-[#1E1E1E]">{{ $price }}<span
                         class=" font-normal text-base"> /{{ $unitOfMeasure }}</span></h1>
 
@@ -37,7 +41,7 @@
     </div>
     <div class="flex items-center gap-3">
         <x-buttons.quantity :product="$product" minusSize="13" plusSize="13" inputWidth="w-8" fontSize="text-base"
-            :quantity="$quantity" isCart={{ true }} />
+            :quantity="$quantity" :unitPrice="$price" isCart={{ true }} />
     </div>
     <form method="POST" action="{{ route('cart.items.destroy', ['id' => auth()->id(), 'itemId' => $cartItemId]) }}" class="absolute top-1/2 -right-3 transform -translate-y-1/2">
             @csrf

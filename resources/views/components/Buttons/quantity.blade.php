@@ -1,4 +1,4 @@
-@props(['product','minusSize','plusSize','inputWidth','fontSize','quantity' => 1,'isCart' => false])
+@props(['product','minusSize','plusSize','inputWidth','fontSize','quantity' => 1,'isCart' => false, 'unitPrice' => null])
 <div class="quantity-container w-fit {{ $isCart ? 'flex-col' : 'flex-row' }} h-fit gap-2 p-0 lg:p-2 flex items-center justify-center" >
     <div class="rounded-lg bg-white flex gap-2 flex-row items-start justify-center py-2 lg:py-3 shadow-[0px_0px_5px_0.2px] shadow-black/50 " >
         <div class="px-2 lg:px-3 py-1 border-r-2 border-[#1E1E1E]" >
@@ -15,7 +15,7 @@
             </button>
         </div>
     </div>
-    <input type="hidden" class="productPrice" value="{{ $product->price }}">
+    <input type="hidden" class="productPrice" value="{{ isset($unitPrice) && $unitPrice !== null ? $unitPrice : $product->price }}">
     @if($isCart)
     <span class="totalSpanForCart text-2xl font-semibold text-indigo-500"></span>
     @else

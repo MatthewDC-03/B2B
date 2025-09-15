@@ -5,4 +5,5 @@
        <span class="max-sm:inline-block md:hidden lg:inline-block xl:hidden" > {{$mobileText}}</span>
     </button>
     <input type="hidden" name="quantity" class="quantityInput" value="1">
+    <input type="hidden" name="product_variant_id" class="hiddenVariantId" value="">
 </form>
