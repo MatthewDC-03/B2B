@@ -97,8 +97,6 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/products/load-more', [ProductController::class, 'loadMore'])
         ->name('products.loadMore');
 
-
-
     // Show single product
     Route::get('/user/{id}/products/{product_id}', [ProductController::class, 'showProduct'])
         ->name('products.show');
@@ -122,6 +120,8 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::get('/user/{id}', [UserController::class, 'show'])
         ->name('user.show');
 
+
+
           // Company Profile
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
@@ -142,7 +142,7 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     });
 });
 
-    // User order page
+   // User order page
     Route::middleware(['auth:web'])->prefix('user/{id}')->group(function () {
     Route::get('/orders', [BuyerOrderController::class, 'index'])->name('buyer.orders.index');
     Route::get('/orders/{id}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
