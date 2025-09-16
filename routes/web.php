@@ -63,11 +63,11 @@ Route::post('/reset-password', [PasswordResetController::class, 'resetPassword']
 
 // NOTIFICATIONS
 Route::middleware(['auth'])->group(function () {
-    // Get all notifications for a specific user
-    Route::get('/user/{id}/notifications', [NotificationController::class, 'index'])
+    // Show notifications in a Blade view
+    Route::get('/user/{id}/notifications', [NotificationController::class, 'showAll'])
         ->name('notifications.index');
 
-    // Mark a specific notification as read for a user
+    // Mark a specific notification as read
     Route::patch('/user/{id}/notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])
         ->name('notifications.markAsRead');
 });
