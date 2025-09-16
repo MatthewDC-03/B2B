@@ -5,11 +5,15 @@
         @php
             $order = $sellers->first();
             $seller = $order?->seller;
+            $buyer = $order?->buyer;
         @endphp
         @if($order && $seller)
             <button type="button"
                     class="h-12 w-12 rounded-full overflow-hidden border border-gray-300 shadow chat-seller-btn"
                     data-seller-id="{{ $seller->id }}"
+                    data-seller-name="{{ $seller->companyname ?? $seller->name }}"
+                    data-buyer-id="{{ $buyer?->id }}"
+                    data-buyer-name="{{ $buyer?->companyname ?? $buyer?->name }}"
                     data-order-id="{{ $order->id }}"
                     data-companyname="{{ $seller->companyname }}"
                     title="{{ $seller->companyname }}">
@@ -75,8 +79,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const btn = document.querySelector(`.chat-seller-btn[data-seller-id="${sellerId}"]`);
         const orderId = btn?.getAttribute('data-order-id');
         const company = btn?.getAttribute('data-companyname') || 'Messages';
+        // Determine receiver based on who is logged in vs order parties
+        const buttonBuyerId = Number(btn?.getAttribute('data-buyer-id')) || null;
+        const buttonSellerId = Number(btn?.getAttribute('data-seller-id')) || null;
+        const sellerName = btn?.getAttribute('data-seller-name') || 'Seller';
+        const buyerName = btn?.getAttribute('data-buyer-name') || 'Buyer';
+        const receiverId = (buyerId === buttonBuyerId) ? buttonSellerId : buttonBuyerId;
+        const receiverName = (receiverId === buttonSellerId) ? sellerName : buyerName;
         if (!orderId) return;
-        chatTitle.textContent = company;
+        // Prefer receiverName for the title; fallback to existing company label
+        chatTitle.textContent = receiverName || company;
         panel.classList.remove('hidden');
         chatOrderId.value = orderId;
         currentSellerId = sellerId;
