@@ -7,8 +7,8 @@ use App\Models\UserNotification;
 
 class NotificationController extends Controller
 {
-    // Get all notifications for a given user
-    public function index(Request $request, $id)
+    // Show notifications in a Blade view
+    public function showAll(Request $request, $id)
     {
         // Ensure user can only access their own notifications
         if ($request->user()->id != $id && !$request->user()->is_admin) {
@@ -17,9 +17,9 @@ class NotificationController extends Controller
 
         $notifications = UserNotification::where('user_id', $id)
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->paginate(10); // ✅ paginated for better UX
 
-        return response()->json($notifications);
+        return view('notifications.index', compact('notifications'));
     }
 
     // Mark a notification as read for a given user
@@ -36,6 +36,6 @@ class NotificationController extends Controller
 
         $notification->update(['is_read' => true]);
 
-        return response()->json(['success' => true]);
+        return back()->with('success', 'Notification marked as read.');
     }
 }
