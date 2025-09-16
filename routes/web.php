@@ -70,6 +70,16 @@ Route::middleware(['auth'])->group(function () {
     // Mark a specific notification as read
     Route::patch('/user/{id}/notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])
         ->name('notifications.markAsRead');
+
+    // Delete a specific notification
+    Route::delete('/user/{id}/notifications/{notificationId}', [NotificationController::class, 'destroy'])
+    ->name('notifications.destroy');
+
+    // Delete multiple notifications (bulk delete)
+    Route::delete('/user/{id}/notifications/bulk-delete', [NotificationController::class, 'bulkDelete'])
+    ->name('notifications.bulkDelete');
+
+
 });
 
 // ----------------------------
