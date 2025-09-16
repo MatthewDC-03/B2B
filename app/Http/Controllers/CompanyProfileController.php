@@ -26,7 +26,8 @@ public function edit()
     $countries = Country::all();
     $states = $user->country ? $user->country->states : collect([]);
     $cities = $user->state ? $user->state->cities : collect([]);
-    return view('company.profile.edit', compact('user', 'countries', 'states', 'cities'));
+    $products = Products::all();
+    return view('company.profile.edit', compact('user', 'countries', 'states', 'cities', 'products'));
 }
 
 #endregion

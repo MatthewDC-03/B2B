@@ -47,12 +47,25 @@
 
     <!-- Profile -->
     <li>
-      <a href="{{ $userId ? route('user.show', ['id' => $userId]) : route('company.profile.show') }}" class="flex flex-col items-center justify-center text-gray-600 hover:text-indigo-600">
-        <!-- User icon (inline SVG) -->
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    @php($isProfile = request()->routeIs('user.show') || request()->routeIs('company.profile.*'))
+    @php(
+      $profileHref = request()->routeIs('company.profile.*')
+        ? route('company.profile.show')
+        : ($userId ? route('user.show', ['id' => $userId]) : route('company.profile.show'))
+    )
+      <a href="{{ $profileHref }}" class="relative flex flex-col items-center justify-center" @if($isProfile) aria-current="page" @endif>
+        @if($isProfile)
+        <!-- Active User icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-indigo-500" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+          <path d="M12 14.25c-3.727 0-6.75 3.023-6.75 6.75 0 .414.336.75.75.75h12a.75.75 0 0 0 .75-.75c0-3.727-3.023-6.75-6.75-6.75Zm0-1.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Z"/>
+        </svg>
+        @else
+        <!-- Inactive User icon -->
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="#4a5565" stroke-width="1.5">
           <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6.75a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 19.5a8.25 8.25 0 1 1 16.5 0v.75a.75.75 0 0 1-.75.75H5.25a.75.75 0 0 1-.75-.75v-.75Z" />
         </svg>
-        <span class="text-xs mt-1">Profile</span>
+        @endif
+        <span class="text-xs mt-1 {{ $isProfile ? 'font-semibold text-indigo-500' : 'text-gray-600' }}">Profile</span>
       </a>
     </li>
   </ul>

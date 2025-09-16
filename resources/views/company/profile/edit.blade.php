@@ -1,7 +1,8 @@
 @extends('layouts.main')
 
 @section('main-content')
-<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+<x-user-navbar :products="$products" />
+<div class="max-w-7xl mx-auto py-6 pt-24 sm:px-6 lg:px-8 max-lg:pb-24">
     <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
         <div class="p-6 bg-white border-b border-gray-200">
             <form action="{{ route('company.profile.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
@@ -291,5 +292,7 @@
     });
 </script>
 @endpush
+<!-- Mobile Bottom Navigation -->
+<x-mobile-bottom-nav :userId="auth()->id()" />
 @endsection
 

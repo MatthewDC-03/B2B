@@ -54,7 +54,7 @@
     <form method="POST" action="{{ route('cart.items.destroy', ['id' => auth()->id(), 'itemId' => $cartItemId]) }}" class="absolute top-1/2 -right-2 lg:-right-3 transform -translate-y-1/2">
             @csrf
             <button type="submit" class="h-8 w-8 lg:h-12 lg:w-12 flex justify-center items-center text-sm rounded-full bg-[#D9D9D9] cursor-pointer text-white">
-                <img class="w-4 h-4" src="{{ asset('svg/delete.svg') }}" alt="" srcset="">
+                <img class="w-4 h-4 lg:w-5 lg:h-5" src="{{ asset('svg/delete.svg') }}" alt="" srcset="">
             </button>
         </form>
 </li>

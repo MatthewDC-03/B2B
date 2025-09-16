@@ -5,7 +5,7 @@
 
 @section('main-content')
 <x-user-navbar :products="$products" />
-<div class="w-full py-6 sm:px-6 pt-24 lg:px-8">
+<div class="w-full py-6 sm:px-6 pt-24 p-4 lg:px-8 max-lg:pb-24">
     <h2 class="text-2xl text-[#1E1E1E] font-bold">Company Profile</h2>
     <div class="flex justify-between items-center my-3">
         <a href="{{ route('company.profile.edit') }}" class="text-gray-500 underline rounded">
@@ -16,8 +16,8 @@
     <div class=" overflow-hidden w-full sm:rounded-lg mt-3">
         <div class="border-b w-full border-gray-200 flex flex-row">
 
-            <div class="flex flex-row gap-2 w-full h-fit">
-                <div class="flex justify-center w-4/6 p-4 rounded-md shadow-sm bg-white">
+            <div class="flex flex-col lg:flex-row gap-2 w-full h-fit">
+                <div class="flex justify-center w-full  lg:w-4/6 p-4 rounded-md shadow-sm bg-white">
                     @if($user->logo_path)
                         <img src="{{ Storage::url($user->logo_path) }}" alt="Company Logo" class="w-full rounded-full">
                     @else
@@ -71,4 +71,6 @@
         </div>
     </div>
 </div>
+<!-- Mobile Bottom Navigation -->
+<x-mobile-bottom-nav :userId="auth()->id()" />
 @endsection
