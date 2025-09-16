@@ -17,7 +17,7 @@
     </div>
     <input type="hidden" class="productPrice" value="{{ isset($unitPrice) && $unitPrice !== null ? $unitPrice : $product->price }}">
     @if($isCart)
-    <span class="totalSpanForCart text-2xl font-semibold text-indigo-500"></span>
+    <span class="totalSpanForCart text-lg lg:text-2xl font-semibold text-indigo-500"></span>
     @else
     <h1 class="text-gray-600 text-sm lg:text-base whitespace-nowrap" >Total: <span class="totalSpan" >300</span></h1>
     @endif

@@ -4,47 +4,49 @@
 
 
 @section('main-content')
-<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-    <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-        <div class="p-6 bg-white border-b border-gray-200">
-            <div class="flex justify-between items-center mb-6">
-                <h2 class="text-2xl font-bold">Company Profile</h2>
-                <a href="{{ route('company.profile.edit') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">
-                    Edit Profile
-                </a>
-            </div>
+<x-user-navbar :products="$products" />
+<div class="w-full py-6 sm:px-6 pt-24 lg:px-8">
+    <h2 class="text-2xl text-[#1E1E1E] font-bold">Company Profile</h2>
+    <div class="flex justify-between items-center my-3">
+        <a href="{{ route('company.profile.edit') }}" class="text-gray-500 underline rounded">
+            Edit Profile
+        </a>
+    </div>
+    <hr class="text-gray-300" >
+    <div class=" overflow-hidden w-full sm:rounded-lg mt-3">
+        <div class="border-b w-full border-gray-200 flex flex-row">
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="flex justify-center md:justify-start">
-                     @if($user->logo_path)
-                        <img src="{{ Storage::url($user->logo_path) }}" alt="Company Logo" class="max-w-xs rounded-lg">
+            <div class="flex flex-row gap-2 w-full h-fit">
+                <div class="flex justify-center w-4/6 p-4 rounded-md shadow-sm bg-white">
+                    @if($user->logo_path)
+                        <img src="{{ Storage::url($user->logo_path) }}" alt="Company Logo" class="w-full rounded-full">
                     @else
-                        <div class="bg-gray-200 p-4 rounded-lg">No logo uploaded</div>
+                        <div class="bg-gray-200 h-full text-center flex justify-center items-center aspect-square rounded-full">No logo uploaded</div>
                     @endif
                 </div>
 
-                <div class="space-y-4">
-                    <div>
-                        <h3 class="text-lg font-semibold">Company Information</h3>
-                        <p><strong>Name:</strong> {{ $user->companyname }}</p>
-                        <p><strong>Industry:</strong> {{ $user->industry }}</p>
-                        <p><strong>Role:</strong> {{ $user->role }}</p>
-                        <p><strong>Company ID:</strong> {{ $user->company_id }}</p>
-                        <p><strong>Address:</strong> {{ $user->full_address ?? 'Not set' }}</p>
+                <div class="space-y-4 p-4 w-full h-fit shadow-sm bg-white">
+                    <div class="flex flex-col gap-2" >
+                        <h3 class="text-xl text-[#1E1E1E] font-semibold mb-5">Company Information</h3>
+                        <p class="flex text-lg flex-col border-b-2 border-gray-200" ><strong class=" font-medium text-gray-500" >Name</strong> {{ $user->companyname }}</p>
+                        <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Industry:</strong> {{ $user->industry }}</p>
+                        <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Role:</strong> {{ $user->role }}</p>
+                        <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Company ID:</strong> {{ $user->company_id }}</p>
+                        <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Address:</strong> {{ $user->full_address ?? 'Not set' }}</p>
                     </div>
 
                             <!-- Primary Contact -->
                     <div>
-                        <h3 class="text-lg font-semibold">Primary Contact</h3>
+                        <h3 class="text-lg font-semibold mb-2">Primary Contact</h3>
                         @if($user->primaryContact)
                             <div class="mt-2">
-                                <p><strong>Name:</strong> {{ $user->primaryContact->name }}</p>
-                                <p><strong>Job Title:</strong> {{ $user->primaryContact->jobtitle }}</p>
-                                <p><strong>Email:</strong> {{ $user->primaryContact->email }}</p>
-                                <p><strong>Phone:</strong> {{ $user->primaryContact->phone ?? 'Not provided' }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Name:</strong> {{ $user->primaryContact->name }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Job Title:</strong> {{ $user->primaryContact->jobtitle }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Email:</strong> {{ $user->primaryContact->email }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Phone:</strong> {{ $user->primaryContact->phone ?? 'Not provided' }}</p>
                             </div>
                         @else
-                            <p class="text-gray-500">No primary contact information available</p>
+                            <p class="text-gray-500 flex text-lg flex-col border-b-2 border-gray-200">No primary contact information available</p>
                         @endif
                     </div>
 
@@ -52,16 +54,16 @@
 
                     <!-- Secondary Contact -->
                     <div>
-                        <h3 class="text-lg font-semibold">Secondary Contact</h3>
+                        <h3 class="text-lg font-semibold mb-2">Secondary Contact</h3>
                         @if($user->secondaryContact)
                             <div class="mt-2">
-                                <p><strong>Name:</strong> {{ $user->secondaryContact->name }}</p>
-                                <p><strong>Job Title:</strong> {{ $user->secondaryContact->jobtitle }}</p>
-                                <p><strong>Email:</strong> {{ $user->secondaryContact->email }}</p>
-                                <p><strong>Phone:</strong> {{ $user->secondaryContact->phone ?? 'Not provided' }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Name:</strong> {{ $user->secondaryContact->name }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Job Title:</strong> {{ $user->secondaryContact->jobtitle }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Email:</strong> {{ $user->secondaryContact->email }}</p>
+                                <p class="flex text-lg flex-col border-b-2 border-gray-200"><strong class=" font-medium text-gray-500">Phone:</strong> {{ $user->secondaryContact->phone ?? 'Not provided' }}</p>
                             </div>
                         @else
-                            <p class="text-gray-500">No secondary contact information available</p>
+                            <p class="text-gray-500 flex text-lg flex-col border-b-2 border-gray-200">No secondary contact information available</p>
                         @endif
                     </div>
                 </div>

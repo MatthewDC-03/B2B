@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Storage;
 use App\Models\Country;
 use App\Models\State;
 use App\Models\City;
+use App\Models\Products;
 class CompanyProfileController extends Controller
 {
 
@@ -15,7 +16,8 @@ class CompanyProfileController extends Controller
 public function show()
 {
     $user = auth()->user()->load(['primaryContact', 'secondaryContact']);
-    return view('company.profile.show', compact('user'));
+    $products = Products::all();
+    return view('company.profile.show', compact('user','products'));
 }
 
 public function edit()

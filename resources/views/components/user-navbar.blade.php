@@ -1,7 +1,7 @@
 
 
 <nav class=" fixed z-50 h-fit w-full bg-indigo-500">
-    <div class="max-w-screen-xl flex flex-wrap items-center justify-between mx-auto p-4 px-2">
+    <div class="max-w-screen-xl flex lg:flex-wrap items-center justify-between mx-auto p-2 lg:p-4 lg:px-2 gap-2">
         {{-- LOGO --}}
       <a href="{{ route('user.show', ['id' => auth()->id()]) }}" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
           <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
@@ -25,9 +25,9 @@
       class="absolute top-full h-60 overflow-y-scroll overflow-x-hidden left-0 w-full bg-white shadow-lg rounded mt-1 hidden">
   </div>
 
-    <div class=" flex flex-row items-center justify-center gap-5" >
+    <div class=" flex flex-row items-center justify-center lg:gap-5" >
 
-        <form action="" class="hidden lg:inline-block">
+        <form action="" class="inline-block">
             <div class="flex flex-row bg-white/20 rounded-xl p-3 px-5 gap-3 items-center justify-center" >
                 <span class=" font-semibold text-white tracking-wider " >₱3999</span>
             <button class=" cursor-pointer" >
@@ -80,13 +80,6 @@
 
     </div>
 
-      {{-- HAMBURGER --}}
-      <button id="navbar-humburger-btn" data-collapse-toggle="navbar-hamburger" type="button" class="lg:hidden inline-flex items-center justify-center p-2 w-10 h-10 text-sm text-white rounded-lg hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200" aria-controls="navbar-hamburger" aria-expanded="false">
-        <span class="sr-only">Open main menu</span>
-        <svg class="w-10 h-10" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
-            <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15"/>
-        </svg>
-      </button>
     </div>
   </nav>
   <script>

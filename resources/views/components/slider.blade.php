@@ -5,76 +5,58 @@
       {{-- SLIDER 1 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="w-full h-full object-cover rounded-lg">
-        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
         <div class="flex items-center gap-5">
+          
           <form action="" method="POST">
-            <button type="submit" class="bg-white font-semibold text-xs px-3 py-2 md:text-base md:px-5 md:py-2 lg:text-lg lg:px-10 lg:py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >
-              <span class="max-[400px]:hidden inline-block" > Add to Cart</span>
-              <span class="hidden max-[400px]:inline-block" > Cart</span>
-            </button>
-          </form>
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-semibold text-xs px-3 py-2 lg:text-lg md:py-2 md:px-5 md:text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="max-[400px]:hidden inline-block" > Buy now</span>
-                <span class="hidden max-[400px]:inline-block" > Buy</span>
+            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
+              <span class="" > View Details</span>
             </button>
           </form>
         </div>
 
-        </div> --}}
+        </div>
       </div>
 
       {{-- SLIDER 2 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-2.svg" class="w-full h-full object-cover rounded-lg">
-        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
         <div class="flex items-center gap-5">
+          
           <form action="" method="POST">
-            <button type="submit" class="bg-white font-semibold text-xs px-3 py-2 md:text-base md:px-5 md:py-2 lg:text-lg lg:px-10 lg:py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >
-              <span class="max-[400px]:hidden inline-block" > Add to Cart</span>
-              <span class="hidden max-[400px]:inline-block" > Cart</span>
-            </button>
-          </form>
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-semibold text-xs px-3 py-2 lg:text-lg md:py-2 md:px-5 md:text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="max-[400px]:hidden inline-block" > Buy now</span>
-                <span class="hidden max-[400px]:inline-block" > Buy</span>
+            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
+              <span class="" > View Details</span>
             </button>
           </form>
         </div>
 
-        </div> --}}
+        </div>
       </div>
 
       {{-- SLIDER 3 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-3.svg" class="w-full h-full object-cover rounded-lg">
-        {{-- <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-10 md:h-16 md:px-3 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
+        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
                  after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
                 before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
           " >
         <div class="flex items-center gap-5">
+          
           <form action="" method="POST">
-            <button type="submit" class="bg-white font-semibold text-xs px-3 py-2 md:text-base md:px-5 md:py-2 lg:text-lg lg:px-10 lg:py-3 rounded-lg cursor-pointer text-[#1E1E1E]" >
-              <span class="max-[400px]:hidden inline-block" > Add to Cart</span>
-              <span class="hidden max-[400px]:inline-block" > Cart</span>
-            </button>
-          </form>
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-semibold text-xs px-3 py-2 lg:text-lg md:py-2 md:px-5 md:text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="max-[400px]:hidden inline-block" > Buy now</span>
-                <span class="hidden max-[400px]:inline-block" > Buy</span>
+            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
+              <span class="" > View Details</span>
             </button>
           </form>
         </div>
 
-        </div> --}}
+        </div>
       </div>
     </div>
 

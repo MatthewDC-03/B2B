@@ -2,7 +2,7 @@
 @extends('layouts.main')
 <x-user-navbar :products="$products" />
 
-<div class="container mx-auto pt-24">
+<div class="container pt-24 w-full">
     <x-text.header placeholder="Your Cart" />
 
     @if ($groupedItems->isEmpty())
@@ -10,7 +10,7 @@
     @else
         <div class="flex gap-4">
             {{-- YOUR CART --}}
-            <div class="w-4/6 h-fit">
+            <div class="w-full lg:w-4/6 h-fit max-lg:p-2">
                 @foreach ($groupedItems as $sellerId => $items)
                     {{-- Fetch the company name from the first item in the group --}}
                     @php

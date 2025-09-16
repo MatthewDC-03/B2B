@@ -9,18 +9,18 @@
                          alt="Item name">
                 </figure>
         
-                <section class=" h-44 p-3 justify-between flex flex-col">
+                <section class=" h-44 p-1 p-3 justify-between flex flex-col">
                     <div>
                         <header class="flex flex-col gap-2">
                             <div class="flex flex-row w-full justify-between" >
-                                <h3 class="text-lg font-normal text-[#1E1E1E] truncate">
+                                <h3 class="text-base md:text-lg font-normal text-[#1E1E1E] truncate">
                                     {{$product->name}}
                                 </h3>
                                 <p class="text-gray-500 text-xs text-end whitespace-nowrap ">
                                     Stocks: {{$product->stock}}
                                 </p>
                             </div>
-                            <p class="text-indigo-500 font-semibold tracking-wider text-2xl">
+                            <p class="text-indigo-500 font-semibold tracking-wider text-lg md:text-2xl">
                                 ₱{{ $product->price}}
                             </p>
                         </header>

@@ -1,4 +1,4 @@
-<section class="flex flex-col w-full h-fit p-5" >
+<section class="flex flex-col w-full h-fit p-1 md:p-5" >
     <h2 class="text-[#1E1E1E] font-semibold text-xl mb-5" >Products</h2>
 <form action="#" class="rounded-lg shadow-md bg-white p-3 px-2 lg:px-6 flex flex-row items-center gap-1 lg:gap-10 justify-start" >
     <h2 class="text-[#1E1E1E] font-semibold text-sm md:text-lg whitespace-nowrap " >Sort by</h2>
