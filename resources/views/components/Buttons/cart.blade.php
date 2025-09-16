@@ -6,4 +6,5 @@
     </button>
     <input type="hidden" name="quantity" class="quantityInput" value="1">
     <input type="hidden" name="product_variant_id" class="hiddenVariantId" value="">
+    <input type="hidden" name="selected_attributes" class="selectedAttributesJson" value="">
 </form>

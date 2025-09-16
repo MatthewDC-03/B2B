@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CartRequest;
 use App\Models\Carts;
+use App\Models\Products;
+use App\Models\ProductVariant;
+use App\Models\Attribute;
+use App\Models\AttributeValue;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +29,7 @@ class CartController extends Controller
         $validated = $request->validate([
             'quantity' => 'required|integer|min:1',
             'product_variant_id' => 'nullable|integer|exists:product_variants,id',
+            'selected_attributes' => 'nullable|string', // JSON encoded { label: value, ... }
         ]);
 
         // Find or create the cart for the user
@@ -32,8 +37,57 @@ class CartController extends Controller
 
         // If a variant id is provided, ensure it belongs to this product
         $variantId = $validated['product_variant_id'] ?? null;
+
+        // Fallback: derive variant from selected_attributes when variantId is missing
+        if (!$variantId && !empty($validated['selected_attributes'])) {
+            $attrsJson = $validated['selected_attributes'];
+            try {
+                $attrs = json_decode($attrsJson, true, 512, JSON_THROW_ON_ERROR);
+            } catch (\Throwable $e) {
+                $attrs = null;
+            }
+            if (is_array($attrs) && !empty($attrs)) {
+                // Normalize keys/values
+                $norm = fn($v) => strtolower(trim((string) $v));
+                $normalized = [];
+                foreach ($attrs as $label => $value) {
+                    $normalized[$norm($label)] = $norm($value);
+                }
+                // Map attribute names/values to IDs
+                $attrIds = Attribute::all()->keyBy(function($a){ return strtolower(trim($a->name)); });
+                $pairs = [];
+                foreach ($normalized as $label => $value) {
+                    /** @var Attribute|null $attr */
+                    $attr = $attrIds->get($label);
+                    if (!$attr) { continue; }
+                    $val = AttributeValue::where('attribute_id', $attr->id)
+                        ->whereRaw('LOWER(TRIM(value)) = ?', [$value])
+                        ->first();
+                    if ($val) {
+                        $pairs[$attr->id] = $val->id;
+                    }
+                }
+                if (!empty($pairs)) {
+                    $query = ProductVariant::where('product_id', $product_id);
+                    // Each attribute/value pair must exist on the variant
+                    foreach ($pairs as $attributeId => $valueId) {
+                        $query->whereHas('attributes', function($q) use ($attributeId, $valueId) {
+                            $q->where('attribute_id', $attributeId)
+                              ->where('attribute_value_id', $valueId);
+                        });
+                    }
+                    // Ensure the variant has at least as many attributes as provided
+                    $variant = $query->withCount('attributes')->get()->first(function($v) use ($pairs) {
+                        return $v->attributes_count >= count($pairs);
+                    });
+                    if ($variant) {
+                        $variantId = $variant->id;
+                    }
+                }
+            }
+        }
         if ($variantId) {
-            $belongs = \App\Models\ProductVariant::where('id', $variantId)
+            $belongs = ProductVariant::where('id', $variantId)
                 ->where('product_id', $product_id)
                 ->exists();
             if (!$belongs) {
@@ -73,6 +127,8 @@ class CartController extends Controller
 
     public function showCart($id)
     {
+        
+        $products = Products::all();
         // Use the CartService to get the cart and its items
         $cartData = $this->cartService->getCartWithItems($id);
 
@@ -92,7 +148,7 @@ class CartController extends Controller
         return view('dashboard.user.buyer.cart', [
             'cart' => $cart,
             'groupedItems' => $groupedItems,
-            'products' => $cartData['products']
+            'products' => $products
         ]);
     }
 

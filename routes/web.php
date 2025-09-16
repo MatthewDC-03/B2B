@@ -145,7 +145,7 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
    // User order page
     Route::middleware(['auth:web'])->prefix('user/{id}')->group(function () {
     Route::get('/orders', [BuyerOrderController::class, 'index'])->name('buyer.orders.index');
-    Route::get('/orders/{id}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
+    Route::get('/orders/{idOrder}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
 });
 
 

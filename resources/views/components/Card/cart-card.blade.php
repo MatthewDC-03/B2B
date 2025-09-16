@@ -16,7 +16,7 @@
             <input 
               type="checkbox" 
               class="peer hidden item-checkbox" 
-              data-price="{{ $subTotalPrice }}"
+              data-price="{{ $price }}"
             >
             <input type="hidden" id="hidden-sub-total">
           

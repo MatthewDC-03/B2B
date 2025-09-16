@@ -14,7 +14,7 @@
   
   <div>
   <div id="summary-content" class="hidden lg:block">
-    <div id="summary-groups" class="hidden lg:space-y-4">
+    <div id="summary-groups" class="block lg:space-y-4">
       <!-- Groups will be injected here by JS: each group shows company name and product thumbnails with qty badges -->
     </div>
     <hr>

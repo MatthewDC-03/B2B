@@ -61,7 +61,7 @@
 
         const formatCurrency = (value) => `₱${Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
-        // Build Order Summary: count, total, grouped thumbnails by company
+        // Build Order Summary: count, total, grouped thumbnails by company (checked items only)
         const rebuildSummary = () => {
             // Total price
             let total = 0;
@@ -70,16 +70,19 @@
             // Group structure: { [companyName]: [{ imgSrc, qty, name }] }
             const groups = {};
 
-            itemCheckboxes.forEach(checkbox => {
-                if (!checkbox.checked) return;
+            const toProcess = Array.from(itemCheckboxes).filter(cb => cb.checked);
+            toProcess.forEach(checkbox => {
                 const row = checkbox.closest('li');
                 if (!row) return;
-
-                const qty = parseInt(row.querySelector('.quantityField')?.value) || 1;
+                // Prefer the visible quantity input (there are separate mobile/desktop controls)
+                const qtyInput = Array.from(row.querySelectorAll('.quantityField')).find(el => el.offsetParent !== null) 
+                                   || row.querySelector('.quantityField');
+                const qty = parseInt(qtyInput?.value) || 1;
                 totalQty += qty;
 
-                const price = parseFloat(checkbox.dataset.price) || 0;
-                total += price;
+                // quantity.js maintains dataset.price as the ROW TOTAL (qty * unit price)
+                const rowTotal = parseFloat(checkbox.dataset.price) || 0;
+                total += rowTotal;
 
                 // Company name from nearest company card wrapper (attribute-based to avoid class typos)
                 const companyCard = row.closest('[data-company-name]');
@@ -165,7 +168,14 @@
             itemCheckbox.addEventListener('change', updateTotalPrice);
         });
 
-        // Initial render
+        // Update summary when quantities change (only impacts checked items due to rebuild logic)
+        const qtyInputs = document.querySelectorAll('.quantityField');
+        qtyInputs.forEach(input => {
+            input.addEventListener('input', updateTotalPrice);
+            input.addEventListener('change', updateTotalPrice);
+        });
+
+        // Initial render (no items checked -> 0 count, empty groups)
         rebuildSummary();
     });
 </script>

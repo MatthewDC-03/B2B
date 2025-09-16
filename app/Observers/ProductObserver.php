@@ -14,7 +14,7 @@ class ProductObserver
     public function created(Products $product): void
     {
            LoggerService::log(
-            'product_created',
+            'create',
             'Product '.$product->name.' (ID '.$product->id.') was created',
             Auth::id(),
             Auth::check() ? 'user' : 'system',
@@ -28,7 +28,7 @@ class ProductObserver
     public function updated(Products $product): void
     {
          LoggerService::log(
-            'product_updated',
+            'update',
             'Product '.$product->name.' (ID '.$product->id.') was updated',
             Auth::id(),
             Auth::check() ? 'user' : 'system',
@@ -42,7 +42,7 @@ class ProductObserver
     public function deleted(Products $product): void
     {
          LoggerService::log(
-            'product_deleted',
+            'delete',
             'Product '.$product->name.' (ID '.$product->id.') was deleted',
             Auth::id(),
             Auth::check() ? 'user' : 'system',

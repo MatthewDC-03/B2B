@@ -19,6 +19,6 @@
     @if($isCart)
     <span class="totalSpanForCart text-lg lg:text-2xl font-semibold text-indigo-500"></span>
     @else
-    <h1 class="text-gray-600 text-sm lg:text-base whitespace-nowrap" >Total: <span class="totalSpan" >300</span></h1>
+    <h1 class="text-gray-600 text-sm lg:text-base whitespace-nowrap hidden" >Total: <span class="totalSpan" >300</span></h1>
     @endif
 </div>

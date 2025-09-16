@@ -40,34 +40,65 @@
             catch(e){ return (Math.round(n * 100) / 100).toFixed(2); }
         }
 
+        // Normalize helper (case-insensitive, trimmed)
+        const norm = (v) => String(v ?? '').toLowerCase().trim();
+        function normalizeAttrs(obj){
+            const out = {};
+            Object.entries(obj || {}).forEach(([k, v]) => { out[norm(k)] = norm(v); });
+            return out;
+        }
+
+        // Helpers to safely read variant price/stock regardless of key naming
+        function getVariantPrice(v){
+            const p = v?.price_adjustment ?? v?.price ?? null;
+            const n = Number(p);
+            return Number.isFinite(n) ? n : basePrice;
+        }
+        function getVariantStock(v){
+            const s = v?.stock ?? v?.quantity ?? null;
+            const n = Number(s);
+            return Number.isFinite(n) ? n : baseStock;
+        }
+
         function updateUIForSelection(){
+            // Build normalized selected map
+            const selectedNorm = normalizeAttrs(selected);
             // Find variants matching all selected attribute value pairs
             const matches = combinations.filter(v => {
-                const attrs = v.attributes || {};
+                const attrsNorm = normalizeAttrs(v.attributes || {});
                 // All selected pairs must match
-                for (const [k, val] of Object.entries(selected)) {
-                    if (!attrs[k] || attrs[k] !== val) return false;
+                for (const [k, val] of Object.entries(selectedNorm)) {
+                    if (!attrsNorm[k] || attrsNorm[k] !== val) return false;
                 }
                 return true;
             });
 
             // Only consider it an exact selection when the user has selected all required attributes
-            const hasFullSelection = Object.keys(selected).length === requiredAttrCount && requiredAttrCount > 0;
-            if (matches.length === 1 && hasFullSelection) {
+            const selCount = Object.keys(selectedNorm).length;
+            const hasFullSelection = selCount === requiredAttrCount && requiredAttrCount > 0;
+            // Keep hidden JSON of current selection updated for backend fallback resolution
+            try {
+                const json = JSON.stringify(selected);
+                document.querySelectorAll('.selectedAttributesJson').forEach(input => { input.value = json; });
+            } catch(e) {}
+
+            if (matches.length >= 1 && selCount > 0) {
+                // Use the first matching variant even on partial selection (so price/stock react immediately)
                 const v = matches[0];
-                // Use the variant's price_adjustment as the actual price (no addition with base)
-                const newPrice = Number(v.price_adjustment ?? basePrice);
+                const newPrice = getVariantPrice(v);
                 priceEl.textContent = formatPrice(newPrice);
-                stockEl.textContent = `${Number(v.stock || 0)} left`;
-                // Set hidden variant id on all Add-to-Cart forms
-                document.querySelectorAll('.hiddenVariantId').forEach(input => { input.value = v.id; });
+                stockEl.textContent = `${getVariantStock(v)} left`;
+                // Set hidden variant only if full selection; otherwise clear it to avoid wrong merges
+                document.querySelectorAll('.hiddenVariantId').forEach(input => { input.value = hasFullSelection ? v.id : ''; });
             } else {
-                // Partial selection or no match: revert to base product price and stock
+                // No selection or no matches: revert to base product price and stock
                 priceEl.textContent = formatPrice(basePrice);
                 stockEl.textContent = `${baseStock} left`;
-                // Clear hidden variant id to avoid wrong merges
                 document.querySelectorAll('.hiddenVariantId').forEach(input => { input.value = ''; });
             }
+
+            // Disable or enable options based on current selection
+            updateOptionAvailability();
         }
 
         function clearActiveForAttribute(attr){
@@ -101,7 +132,46 @@
             updateUIForSelection();
         });
 
+        // Calculate and set enabled/disabled state for each option based on current selection
+        function updateOptionAvailability(){
+            const selectedNorm = normalizeAttrs(selected);
+            const buttons = container.querySelectorAll('.variant-option');
+            buttons.forEach(btn => {
+                const attr = btn.getAttribute('data-attr');
+                const val = btn.getAttribute('data-value');
+                if (!attr || !val) return;
+
+                // Build a trial selection including this option
+                const trial = { ...selectedNorm, [norm(attr)]: norm(val) };
+                const possible = combinations.some(v => {
+                    const attrsNorm = normalizeAttrs(v.attributes || {});
+                    for (const [k, vval] of Object.entries(trial)){
+                        if (!attrsNorm[k] || attrsNorm[k] !== vval) return false;
+                    }
+                    return true;
+                });
+
+                if (!possible) {
+                    btn.classList.add('opacity-50', 'pointer-events-none');
+                    btn.setAttribute('aria-disabled', 'true');
+                } else {
+                    btn.classList.remove('opacity-50', 'pointer-events-none');
+                    btn.removeAttribute('aria-disabled');
+                }
+            });
+        }
+
         // Initial state
         updateUIForSelection();
+        try {
+            const json = JSON.stringify(selected);
+            document.querySelectorAll('.selectedAttributesJson').forEach(input => { input.value = json; });
+        } catch(e) {}
+        updateOptionAvailability();
+
+        // Debug helpers (no-ops in production; safe logs)
+        try {
+            console.debug('[Variants] combos:', Array.isArray(combinations) ? combinations.length : 'n/a');
+        } catch(e) {}
     })();
 </script>
