@@ -1,1 +1,1 @@
-<button class="w-full bg-indigo-500 text-white text-sm lg:text-lg py-2 rounded-md cursor-pointer" type="{{$type}}">{{$placeholder}}</button>
+<button {{ $attributes->merge(['class' => 'w-full bg-indigo-500 text-white text-sm lg:text-lg py-2 rounded-md cursor-pointer']) }} type="{{$type}}">{{$placeholder}}</button>

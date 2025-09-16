@@ -9,7 +9,7 @@
     'sku' => null,
 ])
 
-<li class="relative h-fit p-2 lg:p-4 flex items-center justify-between bg-[#F1F5F9] rounded-md pr-9 lg:pr-12" @if($cartItemId) data-item-id="{{ $cartItemId }}" data-user-id="{{ auth()->id() }}" @endif>
+<li class="relative h-fit p-2 lg:p-4 flex items-center justify-between bg-[#F1F5F9] rounded-md pr-9 lg:pr-12" @if($cartItemId) data-item-id="{{ $cartItemId }}" data-user-id="{{ auth()->id() }}" data-product-id="{{ $product->id ?? '' }}" data-unit-price="{{ $price }}" @endif>
     <div class="flex justify-center items-center gap-1 lg:gap-4">
         {{-- Checkbox --}}
         <label class="relative inline-flex items-center cursor-pointer">

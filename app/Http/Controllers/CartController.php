@@ -145,10 +145,19 @@ class CartController extends Controller
         // Visiting the cart page clears the cart badge display until next add-to-cart
         session()->forget(['cart_badge', 'cart_badge_count']);
 
+        // Recent sellers the buyer has ordered from (for chat avatars)
+        $recentSellers = \App\Models\Order::with('seller:id,companyname')
+            ->where('buyer_id', $id)
+            ->latest('id')
+            ->get()
+            ->unique('seller_id')
+            ->take(8);
+
         return view('dashboard.user.buyer.cart', [
             'cart' => $cart,
             'groupedItems' => $groupedItems,
-            'products' => $products
+            'products' => $products,
+            'recentSellers' => $recentSellers,
         ]);
     }
 

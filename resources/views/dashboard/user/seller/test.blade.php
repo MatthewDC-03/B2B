@@ -29,7 +29,7 @@
             <p class="text-sm mt-2">Add, edit, or remove products in your catalog.</p>
         </a>
 
-        <a href="#" class="bg-green-500 hover:bg-green-600 text-white p-6 rounded-lg shadow text-center">
+        <a href="{{ route('seller.orders.index') }}" class="bg-green-500 hover:bg-green-600 text-white p-6 rounded-lg shadow text-center">
             <h2 class="text-xl font-semibold">🛒 Manage Orders</h2>
             <p class="text-sm mt-2">View and process buyer orders.</p>
         </a>
@@ -46,4 +46,11 @@
         Logout
     </button>
 </form>
+
+{{-- Seller-side chat component (uses order-based chat). --}}
+    <x-chat-sellers
+        :sellers="\App\Models\Order::with(['seller','buyer'])->where('seller_id', auth()->id())->latest()->get()"
+        :buyer-id="auth()->id()"
+    />
+
 @endsection

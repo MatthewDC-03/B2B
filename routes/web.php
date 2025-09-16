@@ -22,6 +22,9 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
 use App\Http\Controllers\BuyerOrderController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\Buyer\OrderController as BuyerOrderStoreController;
+use App\Http\Controllers\OrderMessageController;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
@@ -147,7 +150,8 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
         Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
 
 
-    // Route::resource('/orders', OrderController::class);
+    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
     });
 });
@@ -156,6 +160,11 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::middleware(['auth:web'])->prefix('user/{id}')->group(function () {
     Route::get('/orders', [BuyerOrderController::class, 'index'])->name('buyer.orders.index');
     Route::get('/orders/{idOrder}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
+    Route::post('/orders', [BuyerOrderStoreController::class, 'store'])->name('buyer.orders.store');
+    // Send a message by resolving order from buyer_id (route {id}) and seller_id (query/body)
+    Route::post('/orders/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.storeBySeller');
+    Route::get('/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
+    Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
 });
 
 

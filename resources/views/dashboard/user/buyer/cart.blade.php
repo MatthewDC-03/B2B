@@ -18,7 +18,7 @@
                     @endphp
 
                     {{-- Company Cart Card --}}
-                    <x-card.company-cart-card :companyName="$companyName">
+                    <x-card.company-cart-card :companyName="$companyName" :sellerId="$sellerId">
                         @foreach ($items as $item)
                             @php
                                 $variant = $item->productVariant ?? null;
@@ -46,6 +46,8 @@
             {{-- ORDER SUMMARY --}}
             <x-section.order-summary />
         </div>
+        {{-- Chat Sellers (recent) --}}
+        <x-chat-sellers :sellers="$recentSellers" :buyer-id="auth()->id()" />
     @endif
 </div>
 
@@ -61,8 +63,36 @@
 
         const formatCurrency = (value) => `₱${Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
+        // If redirected after order, decorate ordered items with status badges and lock them
+        try {
+            const ordered = @json(session('ordered_product_ids', []));
+            const orderStatus = @json(session('order_status'));
+            const orderNumber = @json(session('order_number'));
+            if (Array.isArray(ordered) && ordered.length) {
+                document.querySelectorAll('li[data-product-id]')
+                  .forEach(li => {
+                    const pid = Number(li.getAttribute('data-product-id'));
+                    if (ordered.includes(pid)) {
+                        const cb = li.querySelector('.item-checkbox');
+                        if (cb) { cb.checked = true; cb.disabled = true; }
+                        const qtyInput = li.querySelector('.quantityField');
+                        if (qtyInput) qtyInput.setAttribute('disabled', 'disabled');
+                        li.classList.add('opacity-60');
+                        let badge = li.querySelector('.order-status-badge');
+                        if (!badge) {
+                            badge = document.createElement('span');
+                            badge.className = 'order-status-badge absolute top-2 right-10 inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-yellow-100 text-yellow-800';
+                            li.appendChild(badge);
+                        }
+                        badge.textContent = `PO ${orderNumber || ''} - ${String(orderStatus || 'pending').toUpperCase()}`.trim();
+                    }
+                });
+            }
+        } catch (e) { console.debug('[Cart] decorate ordered items failed', e); }
+
         // Build Order Summary: count, total, grouped thumbnails by company (checked items only)
         const rebuildSummary = () => {
+            console.debug('[Cart] rebuildSummary: start');
             // Total price
             let total = 0;
             // Total quantity across checked items
@@ -71,9 +101,13 @@
             const groups = {};
 
             const toProcess = Array.from(itemCheckboxes).filter(cb => cb.checked);
+            console.debug('[Cart] checked items', toProcess.length);
             toProcess.forEach(checkbox => {
                 const row = checkbox.closest('li');
                 if (!row) return;
+                // Tag summary DOM with item metadata for order submission
+                row.setAttribute('data-product-id', row.getAttribute('data-product-id') || '');
+                row.setAttribute('data-unit-price', row.getAttribute('data-unit-price') || String(checkbox.dataset.price || 0));
                 // Prefer the visible quantity input (there are separate mobile/desktop controls)
                 const qtyInput = Array.from(row.querySelectorAll('.quantityField')).find(el => el.offsetParent !== null) 
                                    || row.querySelector('.quantityField');
@@ -87,6 +121,19 @@
                 // Company name from nearest company card wrapper (attribute-based to avoid class typos)
                 const companyCard = row.closest('[data-company-name]');
                 if (!companyCard) return; // cannot resolve company container, skip this item safely
+                // Ensure seller id bubbles to summary area
+                const sellerId = companyCard.getAttribute('data-seller-id');
+                if (sellerId) {
+                    // create a hidden marker once
+                    let marker = summaryGroupsEl.querySelector('[data-seller-id]');
+                    if (!marker) {
+                        const m = document.createElement('div');
+                        m.setAttribute('data-seller-id', sellerId);
+                        m.style.display = 'none';
+                        summaryGroupsEl.appendChild(m);
+                        console.debug('[Cart] set summary seller id', sellerId);
+                    }
+                }
                 const companyNameEl = companyCard.querySelector('#company-name');
                 const companyName = (companyNameEl?.textContent?.trim()) || companyCard.dataset.companyName || '';
 
@@ -104,6 +151,7 @@
             if (subtotalEl) subtotalEl.textContent = formatCurrency(total);
             // For now, grand total equals subtotal (adjust here to add shipping/tax/discounts later)
             if (grandTotalEl) grandTotalEl.textContent = formatCurrency(total);
+            console.debug('[Cart] totals', { totalQty, total });
 
             // Render groups
             if (!summaryGroupsEl) return;

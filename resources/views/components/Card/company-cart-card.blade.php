@@ -1,6 +1,6 @@
-@props(['companyName' => 'Unknown Seller', 'items' => []])
+@props(['companyName' => 'Unknown Seller', 'items' => [], 'sellerId' => null])
 
-<div class="rounded-lg h-fit flex flex-col gap-4 mb-8 bg-white p-2 lg:p-4" data-company-name="{{ $companyName }}">
+<div class="rounded-lg h-fit flex flex-col gap-4 mb-8 bg-white p-2 lg:p-4" data-company-name="{{ $companyName }}" @if($sellerId) data-seller-id="{{ $sellerId }}" @endif>
     {{-- Company Name --}}
     <div class="flex flex-row gap-2 justify-start items-center" >
         <label class="relative inline-flex items-center cursor-pointer">

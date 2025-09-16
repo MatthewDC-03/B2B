@@ -1,6 +1,5 @@
 @extends('layouts.main')
 
-<x-user-navbar/>
 <div class="h-full bg-[#F1F5F9] flex flex-col items-center justify-center" >
     <x-slider/>
 
