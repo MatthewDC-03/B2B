@@ -47,13 +47,8 @@
 
     <!-- Profile -->
     <li>
-    @php($isProfile = request()->routeIs('user.show') || request()->routeIs('company.profile.*'))
-    @php(
-      $profileHref = request()->routeIs('company.profile.*')
-        ? route('company.profile.show')
-        : ($userId ? route('user.show', ['id' => $userId]) : route('company.profile.show'))
-    )
-      <a href="{{ $profileHref }}" class="relative flex flex-col items-center justify-center" @if($isProfile) aria-current="page" @endif>
+    @php($isProfile = request()->routeIs('company.profile.*'))
+      <a href="{{ route('company.profile.show') }}" class="relative flex flex-col items-center justify-center" @if($isProfile) aria-current="page" @endif>
         @if($isProfile)
         <!-- Active User icon -->
         <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 text-indigo-500" viewBox="0 0 24 24" fill="currentColor" stroke="none">
