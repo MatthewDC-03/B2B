@@ -12,4 +12,19 @@ class orders extends Model
         'total_amount',
         'status',
     ];
+
+    public function buyer()
+    {
+        return $this->belongsTo(User::class, 'buyer_id');
+    }
+
+    public function seller()
+    {
+        return $this->belongsTo(User::class, 'seller_id');
+    }
+
+    public function items()
+    {
+        return $this->hasMany(order_items::class);
+    }
 }

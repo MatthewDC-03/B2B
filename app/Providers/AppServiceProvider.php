@@ -5,6 +5,10 @@ namespace App\Providers;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Gate;
 use App\Models\Admin;
+use App\Models\User;
+use App\Observers\UserObserver;
+use App\Models\Products;
+use App\Observers\ProductObserver;
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -20,7 +24,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+         User::observe(UserObserver::class);
+        Products::observe(ProductObserver::class);
 
     }
 

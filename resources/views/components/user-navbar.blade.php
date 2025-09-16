@@ -37,11 +37,66 @@
         </form>
 
         {{-- NOTIFICATIONS BELL --}}
-        <form action="">
-        <button class="hidden lg:inline-block p-2 bg-white/20 rounded-full cursor-pointer " >
-            <span><svg width="30" height="30" fill="#FFFFFF" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" stroke="#FFFFFF"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round"></g><g id="SVGRepo_iconCarrier"><path d="M10,20h4a2,2,0,0,1-4,0Zm8-4V10a6,6,0,0,0-5-5.91V3a1,1,0,0,0-2,0V4.09A6,6,0,0,0,6,10v6L4,18H20Z"></path></g></svg></span>
-        </button>
-        </form>
+        <div class="relative">
+    <!-- Bell Button -->
+    <button id="notificationDropdown"
+        class="hidden lg:inline-block p-2 bg-white/20 rounded-full cursor-pointer relative">
+
+        <!-- Bell Icon -->
+        <span>
+            <svg width="30" height="30" fill="#FFFFFF" viewBox="0 0 24 24"
+                 xmlns="http://www.w3.org/2000/svg" stroke="#FFFFFF">
+                <path d="M10,20h4a2,2,0,0,1-4,0Zm8-4V10a6,6,0,0,0-5-5.91V3a1,1,0,0,0-2,0V4.09A6,6,0,0,0,6,10v6L4,18H20Z"></path>
+            </svg>
+        </span>
+
+        <!-- Unread Count Badge -->
+        @php
+            $unreadCount = \App\Models\UserNotification::where('user_id', auth()->id())
+                ->where('is_read', false)
+                ->count();
+        @endphp
+
+        @if($unreadCount > 0)
+            <span class="absolute top-1 right-1 inline-flex items-center justify-center 
+                         px-2 py-1 text-xs font-bold leading-none text-white bg-red-600 rounded-full">
+                {{ $unreadCount }}
+            </span>
+        @endif
+    </button>
+
+    <!-- Dropdown Menu -->
+    <div id="notificationMenu"
+         class="hidden absolute right-0 mt-2 w-80 bg-white border rounded shadow-lg z-50">
+        <ul class="max-h-60 overflow-y-auto">
+            @php
+                $latestNotifications = \App\Models\UserNotification::where('user_id', auth()->id())
+                    ->latest()
+                    ->take(5)
+                    ->get();
+            @endphp
+
+            @forelse ($latestNotifications as $notification)
+                <li class="px-4 py-2 hover:bg-gray-100 {{ $notification->is_read ? '' : 'font-bold' }}">
+                    <a href="{{ url('/orders/' . ($notification->data['order_id'] ?? '')) }}"
+                       onclick="markAsRead({{ $notification->id }})">
+                        {{ $notification->message }}
+                        <small class="block text-gray-500">
+                            {{ $notification->created_at->diffForHumans() }}
+                        </small>
+                    </a>
+                </li>
+            @empty
+                <li class="px-4 py-2 text-gray-500">No notifications</li>
+            @endforelse
+        </ul>
+        <div class="text-center border-t p-2">
+            <a href="{{ route('notifications.index', ['id' => auth()->id()]) }}"
+               class="text-blue-500 hover:underline">View all</a>
+        </div>
+    </div>
+</div>
+
 
         {{-- CART --}}
         <a href="{{ route('cart.show', ['id' => auth()->id()]) }}" class="hidden lg:inline-block">
@@ -141,5 +196,28 @@ document.addEventListener('click', function (e) {
         userDropdown.classList.add('hidden');
     }
 });
+
+document.getElementById('notificationDropdown').addEventListener('click', function (e) {
+    e.preventDefault();
+    document.getElementById('notificationMenu').classList.toggle('hidden');
+});
+
+// Mark as read when a notification is clicked
+function markAsRead(notificationId) {
+    fetch(`/user/{{ auth()->id() }}/notifications/${notificationId}/read`, {
+        method: 'PATCH',
+        headers: {
+            'X-CSRF-TOKEN': '{{ csrf_token() }}',
+            'Accept': 'application/json',
+            'Content-Type': 'application/json'
+        }
+    }).then(res => res.json())
+      .then(data => {
+          if (data.success) {
+              // Refresh page to update badge count + styles
+              location.reload();
+          }
+      });
+}
 
 </script>

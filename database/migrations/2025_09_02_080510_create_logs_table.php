@@ -6,22 +6,35 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('logs', function (Blueprint $table) {
-    $table->id();
-    $table->unsignedBigInteger('user_id')->nullable(); // No foreignId, just unsignedBigInteger
-    $table->enum('action', ['user_login', 'user_logout', 'admin_login', 'admin_logout']);
-    $table->timestamp('created_at')->useCurrent();
-    });
+            $table->id();
+
+            $table->unsignedBigInteger('user_id')->nullable();  // Actor ID
+            $table->string('actor_type')->nullable();          // user, admin, api, etc.
+            $table->string('actor_name')->nullable();          // Optional human-readable name
+
+            $table->enum('action', [
+                'login',
+                'logout',
+                'failed_login',
+                'create',
+                'update',
+                'delete',
+                'approve_user',
+                'disapprove_user'
+            ]);
+
+            $table->text('description')->nullable();          // Extra info
+            $table->ipAddress('ip_address')->nullable();       // Client IP
+            $table->string('user_agent')->nullable();         // Browser/device
+            $table->string('source')->default('web');         // web, api, mobile
+
+            $table->timestamp('created_at')->useCurrent();
+        });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('logs');

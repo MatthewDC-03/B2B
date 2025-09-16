@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Listeners;
+
+
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Auth\Events\Failed;
+use App\Services\LoggerService;
+class LogFailedLogin
+{
+    /**
+     * Create the event listener.
+     */
+    public function __construct()
+    {
+        //
+    }
+
+    /**
+     * Handle the event.
+     */
+    public function handle(Failed $event)
+    {
+        LoggerService::log(
+            'failed_login',
+            'Failed login attempt for email: '.$event->credentials['email'],
+            null,
+            'user',
+            'web'
+        );
+    }
+}

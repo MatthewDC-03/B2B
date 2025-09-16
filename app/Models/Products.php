@@ -135,4 +135,9 @@ private function cartesianProduct(array $arrays): array
     }
     return $result;
 }
+
+public function orderItems()
+{
+    return $this->hasMany(OrderItem::class);
+}
 }

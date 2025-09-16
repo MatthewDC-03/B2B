@@ -16,6 +16,7 @@ return new class extends Migration
         Schema::create('admins', function (Blueprint $table) {
             $table->id();
             $table->string('user')->nullable();
+            $table->string('role');
             $table->string('email')->unique();
             $table->string('password');
             $table->timestamps();
@@ -24,6 +25,7 @@ return new class extends Migration
          DB::table('admins')->insert([
         'email' => 'admin@b2b.com',
         'password' => Hash::make('SuperSecurePassword'),
+        'role' => 'super_admin',
         'created_at' => now(),
         'updated_at' => now(),
     ]);
