@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\OtpController;
+use App\Http\Controllers\NotificationController;
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Admin\AttributeController;
@@ -59,6 +60,17 @@ Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('forgot-password.send');
 Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+
+// NOTIFICATIONS
+Route::middleware(['auth'])->group(function () {
+    // Get all notifications for a specific user
+    Route::get('/user/{id}/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+
+    // Mark a specific notification as read for a user
+    Route::patch('/user/{id}/notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])
+        ->name('notifications.markAsRead');
+});
 
 // ----------------------------
 // ADMIN ROUTES
