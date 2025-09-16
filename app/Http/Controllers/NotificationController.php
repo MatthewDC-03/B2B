@@ -38,4 +38,44 @@ class NotificationController extends Controller
 
         return back()->with('success', 'Notification marked as read.');
     }
+
+    public function destroy(Request $request, $id, $notificationId)
+{
+    // Ensure user can only delete their own notifications
+    if ($request->user()->id != $id && !$request->user()->is_admin) {
+        abort(403, 'Unauthorized');
+    }
+
+    $notification = UserNotification::where('user_id', $id)
+        ->where('id', $notificationId)
+        ->firstOrFail();
+
+    $notification->delete();
+
+    return redirect()->route('notifications.index', ['id' => $id])
+        ->with('success', 'Notification deleted successfully.');
+}
+
+    public function bulkDelete(Request $request, $id)
+{
+    // Ensure user can only delete their own notifications
+    if ($request->user()->id != $id && !$request->user()->is_admin) {
+        abort(403, 'Unauthorized');
+    }
+
+    $notificationIds = $request->input('notifications', []);
+
+    if (!empty($notificationIds)) {
+        UserNotification::where('user_id', $id)
+            ->whereIn('id', $notificationIds)
+            ->delete();
+
+        return redirect()->route('notifications.index', ['id' => $id])
+            ->with('success', 'Selected notifications deleted successfully.');
+    }
+
+    return redirect()->route('notifications.index', ['id' => $id])
+        ->with('success', 'No notifications selected.');
+}
+
 }
