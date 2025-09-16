@@ -110,11 +110,11 @@ public function login(Request $request)
     Mail::to($user->email)->send(new ApprovedMail($user->email,$companyId));
     $user->save();
 
-    return response()->json([
-        'success' => true,
-        'message' => 'User approved successfully.',
-        'company_Id' => $companyId
-    ]);
+   return response()->json([
+    'success' => true,
+    'message' => 'User approved successfully.',
+    'companyId' => $companyId // camelCase, matches JS
+]);
 }
 #endregion
 
