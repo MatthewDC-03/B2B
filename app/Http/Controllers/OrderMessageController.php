@@ -10,12 +10,23 @@ class OrderMessageController extends Controller
 {
     public function index(Request $request, $id, Order $order)
     {
-        return response()->json(
-            $order->messages()
-                ->select(['id', 'order_id', 'sender_id', 'receiver_id', 'message', 'created_at'])
-                ->orderBy('created_at', 'asc')
-                ->get()
-        );
+        // Fetch ALL messages between this buyer and seller across all orders
+        $buyerId = $order->buyer_id;
+        $sellerId = $order->seller_id;
+
+        $messages = OrderMessage::select(['id', 'order_id', 'sender_id', 'receiver_id', 'message', 'created_at'])
+            ->where(function ($q) use ($buyerId, $sellerId) {
+                $q->where('sender_id', $buyerId)
+                  ->where('receiver_id', $sellerId);
+            })
+            ->orWhere(function ($q) use ($buyerId, $sellerId) {
+                $q->where('sender_id', $sellerId)
+                  ->where('receiver_id', $buyerId);
+            })
+            ->orderBy('created_at', 'asc')
+            ->get();
+
+        return response()->json($messages);
     }
 
     public function store(Request $request, $id, Order $order)

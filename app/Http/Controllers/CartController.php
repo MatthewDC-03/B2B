@@ -146,7 +146,11 @@ class CartController extends Controller
         session()->forget(['cart_badge', 'cart_badge_count']);
 
         // Recent sellers the buyer has ordered from (for chat avatars)
-        $recentSellers = \App\Models\Order::with('seller:id,companyname')
+        // Eager-load both seller and buyer with required fields
+        $recentSellers = \App\Models\Order::with([
+                'seller:id,companyname',
+                'buyer:id,companyname',
+            ])
             ->where('buyer_id', $id)
             ->latest('id')
             ->get()

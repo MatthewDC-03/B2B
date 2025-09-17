@@ -3,23 +3,39 @@
 <div class="fixed bottom-20 right-4 z-40">
     <div class="flex gap-2 mb-2 justify-end">
         @php
-            $order = $sellers->first();
-            $seller = $order?->seller;
-            $buyer = $order?->buyer;
+            // Decide perspective based on the viewer: if viewer is the buyer, group by seller; otherwise group by buyer
+            $viewerId = $buyerId;
+            $firstOrder = $sellers->first();
+            $isBuyerView = $firstOrder && ($firstOrder->buyer_id === $viewerId);
+            $groupKey = $isBuyerView ? 'seller_id' : 'buyer_id';
+            // Ensure we show each counterpart once; pick the latest order per counterpart
+            $uniqueSellers = $sellers->groupBy($groupKey)->map->first();
         @endphp
-        @if($order && $seller)
-            <button type="button"
-                    class="h-12 w-12 rounded-full overflow-hidden border border-gray-300 shadow chat-seller-btn"
-                    data-seller-id="{{ $seller->id }}"
-                    data-seller-name="{{ $seller->companyname ?? $seller->name }}"
-                    data-buyer-id="{{ $buyer?->id }}"
-                    data-buyer-name="{{ $buyer?->companyname ?? $buyer?->name }}"
-                    data-order-id="{{ $order->id }}"
-                    data-companyname="{{ $seller->companyname }}"
-                    title="{{ $seller->companyname }}">
-                <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="{{ $seller->companyname }}" class="h-full w-full object-cover"/>
-            </button>
-        @endif
+        @foreach($uniqueSellers as $order)
+            @php
+                $seller = $order?->seller;
+                $buyer = $order?->buyer;
+                // Determine counterpart name based on who is viewing
+                $companyForButton = ($isBuyerView)
+                    ? ($seller?->companyname)
+                    : ($buyer?->companyname);
+                // Thread id is the counterpart's user id for stable selection in JS
+                $threadId = $isBuyerView ? ($seller?->id) : ($buyer?->id);
+            @endphp
+            @if($order && $seller)
+                <button type="button"
+                        class="h-12 w-12 rounded-full overflow-hidden border border-gray-300 shadow chat-seller-btn"
+                        data-thread-id="{{ $threadId }}"
+                        data-seller-name="{{ $seller->companyname ?? $seller->name }}"
+                        data-buyer-id="{{ $buyer?->id }}"
+                        data-buyer-name="{{ $buyer?->companyname ?? $buyer?->name }}"
+                        data-order-id="{{ $order->id }}"
+                        data-companyname="{{ $companyForButton }}"
+                        title="{{ $companyForButton }}">
+                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="{{ $companyForButton }}" class="h-full w-full object-cover"/>
+                </button>
+            @endif
+        @endforeach
     </div>
 
     <div id="chat-panel" class="hidden absolute bottom-14 right-0 w-80 bg-white border rounded-lg shadow-lg overflow-hidden">
@@ -49,18 +65,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
     const chatOrderId = document.getElementById('chat-order-id');
-    const buyerId = Number({{ $buyerId ?? 'null' }}) || null;
+    // viewerId: the currently authenticated user's id (buyer or seller)
+    const viewerId = Number({{ $buyerId ?? 'null' }}) || null;
+    // requestUserId: the buyer id used by the /user/{id}/orders/... routes
+    let requestUserId = null;
     let currentSellerId = null;
     async function loadMessages(orderId){
         try {
             chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
-            const res = await fetch(`/user/${buyerId}/orders/${orderId}/messages`);
+            const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`);
             if (!res.ok) throw new Error('Failed to load messages');
             const data = await res.json();
             chatMessages.innerHTML = '';
             if (Array.isArray(data) && data.length > 0) {
                 data.forEach(m => {
-                    const isMe = Number(m.sender_id) === buyerId;
+                    const isMe = Number(m.sender_id) === viewerId;
                     const wrap = document.createElement('div');
                     wrap.className = isMe ? 'text-right' : 'text-left';
                     wrap.innerHTML = `<span class=\"inline-block ${isMe ? 'bg-indigo-500 text-white' : 'bg-gray-200 text-gray-900'} px-2 py-1 rounded\">${m.message}</span>`;
@@ -75,30 +94,25 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function openChatForSeller(sellerId){
-        const btn = document.querySelector(`.chat-seller-btn[data-seller-id="${sellerId}"]`);
+    function openChatForSeller(threadId){
+        const btn = document.querySelector(`.chat-seller-btn[data-thread-id="${threadId}"]`);
         const orderId = btn?.getAttribute('data-order-id');
         const company = btn?.getAttribute('data-companyname') || 'Messages';
-        // Determine receiver based on who is logged in vs order parties
-        const buttonBuyerId = Number(btn?.getAttribute('data-buyer-id')) || null;
-        const buttonSellerId = Number(btn?.getAttribute('data-seller-id')) || null;
-        const sellerName = btn?.getAttribute('data-seller-name') || 'Seller';
-        const buyerName = btn?.getAttribute('data-buyer-name') || 'Buyer';
-        const receiverId = (buyerId === buttonBuyerId) ? buttonSellerId : buttonBuyerId;
-        const receiverName = (receiverId === buttonSellerId) ? sellerName : buyerName;
         if (!orderId) return;
-        // Prefer receiverName for the title; fallback to existing company label
-        chatTitle.textContent = receiverName || company;
+        // Set the buyer id for the API route based on the button (actual buyer in this conversation)
+        requestUserId = Number(btn?.getAttribute('data-buyer-id')) || null;
+        // Always show company name in the chat title
+        chatTitle.textContent = company;
         panel.classList.remove('hidden');
         chatOrderId.value = orderId;
-        currentSellerId = sellerId;
+        currentSellerId = threadId;
         loadMessages(orderId);
     }
 
     document.querySelectorAll('.chat-seller-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            const sellerId = btn.getAttribute('data-seller-id');
-            openChatForSeller(sellerId);
+            const threadId = btn.getAttribute('data-thread-id');
+            openChatForSeller(threadId);
         });
     });
 
@@ -119,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const sendBtn = chatForm.querySelector('button[type="submit"]');
         try {
             if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
-            const res = await fetch(`/user/${buyerId}/orders/${orderId}/messages`, {
+            const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
