@@ -80,6 +80,9 @@
           const row = cb.closest('li');
           if (!row) return null;
           const productId = Number(row.getAttribute('data-product-id') || 0);
+          const cartItemId = Number(row.getAttribute('data-item-id') || 0);
+          const productVariantId = row.getAttribute('data-product-variant-id');
+          const variantIdNum = productVariantId === null || productVariantId === '' ? null : Number(productVariantId);
           // Prefer visible quantity input
           const qtyInput = Array.from(row.querySelectorAll('.quantityField')).find(el => el.offsetParent !== null) || row.querySelector('.quantityField');
           const quantity = Number(qtyInput?.value || 1);
@@ -90,7 +93,7 @@
           const total_price = unit_price * quantity;
           const nameEl = row.querySelector('h1');
           const product_name = nameEl?.textContent?.trim() || undefined;
-          return productId ? { product_id: productId, quantity, unit_price, total_price, product_name } : null;
+          return productId ? { product_id: productId, product_variant_id: variantIdNum, cart_item_id: cartItemId || null, quantity, unit_price, total_price, product_name } : null;
         }).filter(Boolean);
 
         const totalText = document.getElementById('total-grand')?.textContent || '0';
@@ -173,6 +176,22 @@
             pid.value = String(item.product_id);
             pid.className = '__order-hidden';
             form.appendChild(pid);
+
+            // Include product_variant_id when available (nullable)
+            const pvid = document.createElement('input');
+            pvid.type = 'hidden';
+            pvid.name = `items[${idx}][product_variant_id]`;
+            pvid.value = item.product_variant_id == null ? '' : String(item.product_variant_id);
+            pvid.className = '__order-hidden';
+            form.appendChild(pvid);
+
+            // Include cart_item_id when available for precise deletion
+            const ciid = document.createElement('input');
+            ciid.type = 'hidden';
+            ciid.name = `items[${idx}][cart_item_id]`;
+            ciid.value = item.cart_item_id == null ? '' : String(item.cart_item_id);
+            ciid.className = '__order-hidden';
+            form.appendChild(ciid);
 
             const qty = document.createElement('input');
             qty.type = 'hidden';

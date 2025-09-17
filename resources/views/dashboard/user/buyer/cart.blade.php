@@ -37,6 +37,7 @@
                                 :product="$item->product"
                                 :cartItemId="$item->id"
                                 :sku="$sku"
+                                :productVariantId="$variant?->id"
                             />
                         @endforeach
                     </x-card.company-cart-card>

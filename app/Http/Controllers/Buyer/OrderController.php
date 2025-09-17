@@ -22,6 +22,8 @@ class OrderController extends Controller
             'items.*.unit_price' => 'required|numeric|min:0',
             'items.*.total_price' => 'nullable|numeric|min:0',
             'items.*.product_name' => 'nullable|string',
+            'items.*.product_variant_id' => 'nullable|integer|exists:product_variants,id',
+            'items.*.cart_item_id' => 'nullable|integer',
         ]);
 
         $order = Order::create([
@@ -38,6 +40,7 @@ class OrderController extends Controller
 
             $order->items()->create([
                 'product_id' => $item['product_id'],
+                'product_variant_id' => $item['product_variant_id'] ?? null,
                 'product_name' => $item['product_name'] ?? null,
                 'quantity' => $qty,
                 'unit_price' => $unit,
@@ -45,16 +48,35 @@ class OrderController extends Controller
             ]);
         }
 
-        // Remove ordered products from the user's cart
+        // Remove only the specific ordered cart items
         try {
-            $productIds = collect($validated['items'])->pluck('product_id')->unique()->all();
             $cart = \App\Models\Carts::where('user_id', auth()->id())->first();
-            if ($cart && $productIds) {
-                \App\Models\CartItem::where('cart_id', $cart->id)
-                    ->whereIn('product_id', $productIds)
-                    ->delete();
+            if ($cart) {
+                $items = collect($validated['items']);
+                $cartItemIds = $items->pluck('cart_item_id')->filter()->map(fn($v) => (int)$v)->unique()->values();
+
+                if ($cartItemIds->isNotEmpty()) {
+                    // Prefer precise deletion by cart_item_id
+                    \App\Models\CartItem::where('cart_id', $cart->id)
+                        ->whereIn('id', $cartItemIds)
+                        ->delete();
+                } else {
+                    // Fallback: delete by (product_id, product_variant_id nullable) per item
+                    foreach ($items as $it) {
+                        $query = \App\Models\CartItem::where('cart_id', $cart->id)
+                            ->where('product_id', $it['product_id']);
+                        if (!empty($it['product_variant_id'])) {
+                            $query->where('product_variant_id', $it['product_variant_id']);
+                        } else {
+                            $query->whereNull('product_variant_id');
+                        }
+                        $query->limit(1)->delete();
+                    }
+                }
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+            // Swallow errors to avoid blocking order creation, but you may log if needed
+        }
 
         // $seller = User::find($validated['seller_id']);
         // $seller->notify(new \App\Notifications\NewOrderNotification($order));
