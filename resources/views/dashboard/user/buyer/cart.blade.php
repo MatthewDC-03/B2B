@@ -12,7 +12,6 @@
             {{-- YOUR CART --}}
             <div class="w-full lg:w-4/6 h-fit max-lg:p-2">
                 @foreach ($groupedItems as $sellerId => $items)
-                    {{-- Fetch the company name from the first item in the group --}}
                     @php
                         $companyName = $items->first()->product->seller->companyname ?? 'Unknown Seller';
                     @endphp
@@ -47,6 +46,8 @@
             {{-- ORDER SUMMARY --}}
             <x-section.order-summary />
         </div>
+
+
     @endif
 </div>
 
@@ -55,15 +56,15 @@
 
 {{-- JavaScript --}}
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
-        const companyCheckboxes = document.querySelectorAll('.company-checkbox');
-        const itemCheckboxes = document.querySelectorAll('.item-checkbox');
-        const subtotalEl = document.getElementById('total-subtotal');
-        const grandTotalEl = document.getElementById('total-grand');
-        const summaryCountEl = document.getElementById('summary-count');
-        const summaryGroupsEl = document.getElementById('summary-groups');
+document.addEventListener('DOMContentLoaded', () => {
+    const companyCheckboxes = document.querySelectorAll('.company-checkbox');
+    const itemCheckboxes = document.querySelectorAll('.item-checkbox');
+    const subtotalEl = document.getElementById('total-subtotal');
+    const grandTotalEl = document.getElementById('total-grand');
+    const summaryCountEl = document.getElementById('summary-count');
+    const summaryGroupsEl = document.getElementById('summary-groups');
 
-        const formatCurrency = (value) => `₱${Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
+    const formatCurrency = (value) => `₱${Number(value).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
         // If redirected after order, decorate ordered items with status badges and lock them
         try {
@@ -111,7 +112,7 @@
                 row.setAttribute('data-product-id', row.getAttribute('data-product-id') || '');
                 row.setAttribute('data-unit-price', row.getAttribute('data-unit-price') || String(checkbox.dataset.price || 0));
                 // Prefer the visible quantity input (there are separate mobile/desktop controls)
-                const qtyInput = Array.from(row.querySelectorAll('.quantityField')).find(el => el.offsetParent !== null) 
+                const qtyInput = Array.from(row.querySelectorAll('.quantityField')).find(el => el.offsetParent !== null)
                                    || row.querySelector('.quantityField');
                 const qty = parseInt(qtyInput?.value) || 1;
                 totalQty += qty;
@@ -147,6 +148,14 @@
                 if (!groups[companyName]) groups[companyName] = [];
                 groups[companyName].push({ imgSrc, qty, name });
             });
+            if (selectedIds.length === 0) {
+                e.preventDefault();
+                alert("Please select at least one item to checkout.");
+                return;
+            }
+            selectedItemsInput.value = JSON.stringify(selectedIds);
+        });
+    }
 
             // Update header count and totals
             if (summaryCountEl) summaryCountEl.textContent = String(totalQty);
@@ -155,68 +164,33 @@
             if (grandTotalEl) grandTotalEl.textContent = formatCurrency(total);
             console.debug('[Cart] totals', { totalQty, total });
 
-            // Render groups
-            if (!summaryGroupsEl) return;
-            summaryGroupsEl.innerHTML = '';
+        itemCheckboxes.forEach(checkbox => {
+            if (!checkbox.checked) return;
+            const row = checkbox.closest('li');
+            if (!row) return;
 
-            Object.keys(groups).forEach(company => {
-                const items = groups[company];
-                const groupEl = document.createElement('div');
-                groupEl.className = ' rounded-md p-3';
+            const qty = parseInt(row.querySelector('.quantityField')?.value) || 1;
+            totalQty += qty;
 
-                const headerEl = document.createElement('div');
-                headerEl.className = 'mb-2 font-semibold text-xl text-[#1E1E1E]';
-                headerEl.textContent = company;
-                groupEl.appendChild(headerEl);
+            const price = parseFloat(checkbox.dataset.price) || 0;
+            total += price;
 
-                const listEl = document.createElement('div');
-                listEl.className = 'flex flex-wrap gap-2';
+            const companyCard = row.closest('[data-company-name]');
+            if (!companyCard) return;
+            const companyNameEl = companyCard.querySelector('#company-name');
+            const companyName = (companyNameEl?.textContent?.trim()) || companyCard.dataset.companyName || '';
 
-                items.forEach(it => {
-                    const thumbWrap = document.createElement('div');
-                    thumbWrap.className = 'relative w-fit h-fit';
+            const productImg = row.querySelector('.w-fit img.rounded-md');
+            const imgSrc = productImg?.getAttribute('src') || '';
+            const name = row.querySelector('h1')?.textContent?.trim() || '';
 
-                    const img = document.createElement('img');
-                    img.src = it.imgSrc || '{{ asset('svg/bag.svg') }}';
-                    img.alt = it.name || 'Product';
-                    img.className = 'w-22 h-22 object-cover rounded';
-
-                    const badge = document.createElement('span');
-                    badge.className = 'absolute -top-1 -right-1 bg-indigo-500 text-white text-lg rounded-full h-7 min-w-7 px-1 text-center flex justify-center items-center';
-                    badge.textContent = String(it.qty);
-
-                    thumbWrap.appendChild(img);
-                    thumbWrap.appendChild(badge);
-                    listEl.appendChild(thumbWrap);
-                });
-
-                groupEl.appendChild(listEl);
-                summaryGroupsEl.appendChild(groupEl);
-            });
-        };
-
-        // Update Total Price (kept for clarity; rebuildSummary handles both count and total)
-        const updateTotalPrice = () => {
-            rebuildSummary();
-        };
-
-        // Handle Company Checkbox
-        companyCheckboxes.forEach(companyCheckbox => {
-            companyCheckbox.addEventListener('change', (e) => {
-                const isChecked = e.target.checked;
-                const parent = e.target.closest('.rounded-lg');
-                const childCheckboxes = parent.querySelectorAll('.item-checkbox');
-                childCheckboxes.forEach(childCheckbox => {
-                    childCheckbox.checked = isChecked;
-                });
-                updateTotalPrice();
-            });
+            if (!groups[companyName]) groups[companyName] = [];
+            groups[companyName].push({ imgSrc, qty, name });
         });
 
-        // Handle Individual Item Checkbox
-        itemCheckboxes.forEach(itemCheckbox => {
-            itemCheckbox.addEventListener('change', updateTotalPrice);
-        });
+        if (summaryCountEl) summaryCountEl.textContent = String(totalQty);
+        if (subtotalEl) subtotalEl.textContent = formatCurrency(total);
+        if (grandTotalEl) grandTotalEl.textContent = formatCurrency(total);
 
         // Update summary when quantities change (only impacts checked items due to rebuild logic)
         const qtyInputs = document.querySelectorAll('.quantityField');
@@ -227,5 +201,61 @@
 
         // Initial render (no items checked -> 0 count, empty groups)
         rebuildSummary();
+        if (!summaryGroupsEl) return;
+        summaryGroupsEl.innerHTML = '';
+
+        Object.keys(groups).forEach(company => {
+            const items = groups[company];
+            const groupEl = document.createElement('div');
+            groupEl.className = ' rounded-md p-3';
+
+            const headerEl = document.createElement('div');
+            headerEl.className = 'mb-2 font-semibold text-xl text-[#1E1E1E]';
+            headerEl.textContent = company;
+            groupEl.appendChild(headerEl);
+
+            const listEl = document.createElement('div');
+            listEl.className = 'flex flex-wrap gap-2';
+
+            items.forEach(it => {
+                const thumbWrap = document.createElement('div');
+                thumbWrap.className = 'relative w-fit h-fit';
+
+                const img = document.createElement('img');
+                img.src = it.imgSrc || '{{ asset('svg/bag.svg') }}';
+                img.alt = it.name || 'Product';
+                img.className = 'w-22 h-22 object-cover rounded';
+
+                const badge = document.createElement('span');
+                badge.className = 'absolute -top-1 -right-1 bg-indigo-500 text-white text-lg rounded-full h-7 min-w-7 px-1 text-center flex justify-center items-center';
+                badge.textContent = String(it.qty);
+
+                thumbWrap.appendChild(img);
+                thumbWrap.appendChild(badge);
+                listEl.appendChild(thumbWrap);
+            });
+
+            groupEl.appendChild(listEl);
+            summaryGroupsEl.appendChild(groupEl);
+        });
+    };
+
+    const updateTotalPrice = () => rebuildSummary();
+
+    companyCheckboxes.forEach(companyCheckbox => {
+        companyCheckbox.addEventListener('change', (e) => {
+            const isChecked = e.target.checked;
+            const parent = e.target.closest('.rounded-lg');
+            const childCheckboxes = parent.querySelectorAll('.item-checkbox');
+            childCheckboxes.forEach(childCheckbox => childCheckbox.checked = isChecked);
+            updateTotalPrice();
+        });
     });
+
+    itemCheckboxes.forEach(itemCheckbox => {
+        itemCheckbox.addEventListener('change', updateTotalPrice);
+    });
+
+    rebuildSummary();
+});
 </script>

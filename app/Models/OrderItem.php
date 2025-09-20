@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrderItem extends Model
 {
-    protected $fillable = [
+
+   protected $fillable = [
         'order_id',
         'product_id',
         'product_name',
@@ -19,4 +20,10 @@ class OrderItem extends Model
     {
         return $this->belongsTo(Order::class);
     }
+
+    public function product()
+    {
+        return $this->belongsTo(Products::class);
+    }
 }
+

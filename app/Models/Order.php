@@ -9,15 +9,22 @@ class Order extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
+   protected $fillable = [
+        'order_number',
+        'buyer_id',
+        'seller_id',
         'buyer_id',
         'seller_id',
         'total_amount',
         'status',
         'notes',
         'confirmed_at',
-        'order_number'
     ];
+
+      public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
 
     // Auto-generate order number before create
  protected static function boot()

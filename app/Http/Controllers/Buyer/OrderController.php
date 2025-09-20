@@ -2,14 +2,23 @@
 
 namespace App\Http\Controllers\Buyer;
 
-use Illuminate\Http\Request;
+use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
-use App\Http\Controllers\Controller;
+use App\Models\OrderItem;
+use App\Models\Products;
+use App\Models\CartItem;
+use Illuminate\Http\Request;
 
 class OrderController extends Controller
 {
-    //
+    /**
+     * Display all orders of the authenticated buyer
+     */
+    public function index($id)
+    {
+        $user = auth()->user();
+    }
 
     public function store(Request $request)
     {
@@ -100,23 +109,104 @@ class OrderController extends Controller
             ]);
     }
 
-public function confirm($orderId)
+public function confirm($orderId, $user, $id)
 {
     $order = Order::findOrFail($orderId);
+        // Authorization check
+        if ($user->id != $id) {
+            abort(403, 'Unauthorized access');
+        }
 
-    if ($order->seller_id !== auth()->id()) {
-        return response()->json(['error' => 'Unauthorized'], 403);
+        $orders = Order::where('buyer_id', $user->id)
+            ->with('orderItems.product.seller')
+            ->latest()
+            ->paginate(10);
+
+        return view('dashboard.user.buyer.orders.index', compact('orders'));
     }
 
-    $order->update(['status' => 'confirmed']);
+    /**
+     * Display a single order
+     */
+    public function show($id, Order $order)
+    {
+        $user = auth()->user();
 
-    // Notify buyer
-    $buyer = User::find($order->buyer_id);
-    // $buyer->notify(new \App\Notifications\OrderConfirmedNotification($order));
+        // Authorization check
+        if ($user->id != $id || $order->buyer_id != $user->id) {
+            abort(403, 'Unauthorized access');
+        }
 
-    return response()->json([
-        'message' => 'Order confirmed successfully',
-        'order' => $order,
-    ]);
-}
+        $order->load('orderItems.product.seller');
+
+        return view('orders.show', compact('order'));
+    }
+
+    /**
+     * Checkout selected cart items and create orders
+     */
+    public function checkout(Request $request, $id)
+    {
+        $user = auth()->user();
+
+        // Authorization check
+        if ($user->id != $id) {
+            abort(403, 'Unauthorized access');
+        }
+
+        $selectedIds = json_decode($request->selected_items, true);
+
+        if (empty($selectedIds)) {
+            return back()->with('error', 'No items selected for checkout.');
+        }
+
+        // Get cart items for this user
+        $cartItems = CartItem::whereIn('id', $selectedIds)
+            ->whereHas('cart', fn($q) => $q->where('user_id', $user->id))
+            ->with('product', 'productVariant')
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return back()->with('error', 'No valid items found.');
+        }
+
+        // Group by seller
+        $grouped = $cartItems->groupBy(fn($item) => $item->product->seller_id);
+
+        foreach ($grouped as $sellerId => $items) {
+            $order = Order::create([
+                'buyer_id' => $user->id,
+                'seller_id' => $sellerId,
+                'total_amount' => $items->sum(function($i) {
+                    $unitPrice = $i->productVariant && !is_null($i->productVariant->price_adjustment)
+                        ? $i->productVariant->price_adjustment
+                        : $i->product->price;
+                    return $unitPrice * $i->quantity;
+                }),
+                'status' => 'pending',
+                'order_number' => 'ORD-' . strtoupper(uniqid()),
+            ]);
+
+            foreach ($items as $item) {
+                $unitPrice = $item->productVariant && !is_null($item->productVariant->price_adjustment)
+                    ? $item->productVariant->price_adjustment
+                    : $item->product->price;
+
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item->product_id,
+                    'product_name' => $item->product->name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $unitPrice,
+                    'total_price' => $unitPrice * $item->quantity,
+                ]);
+
+                // Delete from cart
+                $item->delete();
+            }
+        }
+
+        return redirect()->route('buyer.orders.index', ['id' => $user->id])
+                         ->with('success', 'Order(s) placed successfully!');
+    }
 }

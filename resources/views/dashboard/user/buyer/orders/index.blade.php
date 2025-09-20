@@ -43,7 +43,7 @@
                     </td>
                     <td class="px-6 py-4 text-sm text-center text-gray-600">{{ $order->created_at->format('M d, Y') }}</td>
                     <td class="px-6 py-4 text-center">
-                        <a href="{{ route('buyer.orders.show', $order->id) }}" 
+                        <a href="{{ route('buyer.orders.show', ['id' => auth()->id(), 'order' => $order->id]) }}"
                            class="inline-block px-4 py-2 text-sm font-medium text-indigo-500 border border-indigo-500 rounded-lg hover:bg-indigo-500 hover:text-white transition">
                             View
                         </a>

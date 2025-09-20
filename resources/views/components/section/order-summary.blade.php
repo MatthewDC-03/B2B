@@ -11,7 +11,7 @@
   <div class="relative flex items-center justify-between mb-2 lg:mb-4">
     <h1 class="text-lg lg:text-2xl text-[#1E1E1E] font-semibold">Order Summary (<span id="summary-count">0</span>)</h1>
   </div>
-  
+
   <div>
   <div id="summary-content" class="hidden lg:block">
     <div id="summary-groups" class="block lg:space-y-4">

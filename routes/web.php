@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\AttributeValueController;
 use App\Http\Controllers\Admin\CategoryController;
 
+
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Buyer\OrderController as BuyerOrderStoreController;
 use App\Http\Controllers\OrderMessageController;
+use App\Http\Controllers\test\seller\SupplierOrderController;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\Api\AddressController;
@@ -165,6 +167,13 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::post('/orders/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.storeBySeller');
     Route::get('/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
+
+
+Route::prefix('supplier/orders')->name('supplier.orders.')->middleware('auth')->group(function() {
+    Route::get('/', [SupplierOrderController::class, 'index'])->name('index');
+    Route::get('/{order}', [SupplierOrderController::class, 'show'])->name('show');
+    Route::patch('/{order}/confirm', [SupplierOrderController::class, 'confirm'])->name('confirm');
+    Route::patch('/{order}/reject', [SupplierOrderController::class, 'reject'])->name('reject');
 });
 
 
@@ -215,3 +224,13 @@ Route::get('/session-check', function () {
         'authenticated' => auth()->check()
     ]);
 });
+
+
+Route::get('/debug-auth', function() {
+    return [
+        'user' => auth()->user(),
+        'id' => auth()->id()
+    ];
+});
+})->name('debug.auth');
+
