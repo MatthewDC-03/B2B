@@ -133,6 +133,10 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::get('/user/{id}', [UserController::class, 'show'])
         ->name('user.show');
 
+    // Buyer Messages page
+    Route::get('/user/{id}/messages', [UserController::class, 'messages'])
+        ->name('buyer.messages.index');
+
 
 
           // Company Profile
