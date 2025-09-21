@@ -144,9 +144,9 @@ class UserController extends Controller
                 'seller_id' => $sellerId,
                 'seller_name' => $o->companyname ?? ('Seller #'.$sellerId),
                 'order_id' => $o->order_id,
-                'created_at' => optional($o->created_at)->toDateTimeString(),
+                'created_at' => optional($o->created_at)->toIso8601String(),
                 'last_message' => $last?->message ?? '',
-                'last_message_at' => optional($last?->created_at)->toDateTimeString(),
+                'last_message_at' => optional($last?->created_at)->toIso8601String(),
                 'unread_count' => $unread,
                 'active' => $active,
             ];

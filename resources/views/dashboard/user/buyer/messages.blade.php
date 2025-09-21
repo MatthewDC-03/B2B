@@ -1,21 +1,30 @@
 @extends('layouts.main')
 <x-user-navbar :products="$products"/>
 
-<div class="w-full overflow-x-hidden min-h-screen bg-[#F1F5F9] pt-24 pb-24">
-    <div class="max-w-7xl mx-auto px-4">
-        <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-semibold text-gray-800">Messages</h1>
-            <a href="{{ route('buyer.orders.index', ['id' => $user->id]) }}" class="text-sm text-indigo-600 hover:text-indigo-800">View Orders</a>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<div class="w-full overflow-hidden min-h-screen bg-[#F1F5F9] pt-24 max-lg:pb-24">
+    <div class="p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-hidden h-[85vh]">
             <!-- Sellers (left) -->
-            <aside class="lg:col-span-4 bg-white rounded-lg shadow border overflow-hidden">
-                <div class="px-4 py-3 border-b bg-gray-50">
-                    <div class="font-medium text-gray-900">Sellers</div>
+            <aside class="lg:col-span-4 bg-white rounded-lg shadow-md overflow-hidden">
+                <div class="px-4 py-3 bg-white border-b-2 border-gray-300">
+                    <div class="flex items-start flex-col justify-center">
+                        <h1 class="text-2xl font-semibold text-[#1E1E1E]">Messages</h1>
+                        <p class="text-sm text-gray-400" >
+                        Checkout your conversation
+                        </p>
+                    </div>
                 </div>
-                <div id="seller-list" class="divide-y divide-gray-100 overflow-y-auto h-[70vh]">
-                    @forelse(($threads ?? collect())->sortByDesc('created_at') as $t)
+                <div class="px-4 py-2 text-lg text-gray-500">Sellers</div>
+                <div id="seller-list" class="divide-y divide-gray-100 overflow-y-auto">
+                    @php
+                        $threadsCol = collect($threads ?? []);
+                        $sortedThreads = $threadsCol->sortByDesc(function($t){
+                            $lastAt = is_array($t) ? ($t['last_message_at'] ?? null) : ($t->last_message_at ?? null);
+                            $createdAt = is_array($t) ? ($t['created_at'] ?? null) : ($t->created_at ?? null);
+                            return $lastAt ?? $createdAt;
+                        });
+                    @endphp
+                    @forelse($sortedThreads as $t)
                         @php
                             $sid = $t['seller_id'] ?? $t->seller_id;
                             $sname = $t['seller_name'] ?? $t->seller_name;
@@ -36,14 +45,22 @@
                         >
                             <div class="flex items-center gap-3">
                                 <div class="relative">
-                                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-10 w-10 rounded-full object-cover" alt="{{ $sname }}">
+                                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-14 w-14 rounded-full object-cover" alt="{{ $sname }}">
                                     <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white {{ $active ? 'bg-green-500' : 'bg-gray-300' }}" title="{{ $active ? 'Active' : 'Inactive' }}"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center justify-between">
                                         <div class="font-medium text-gray-900 truncate">{{ $sname }}</div>
                                         @if($unread > 0)
-                                            <span class="ml-2 inline-flex items-center justify-center text-[11px] font-semibold text-white bg-red-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">{{ $unread }}</span>
+                                            <span class="ml-2 inline-flex items-center gap-2">
+                                                <span class="inline-flex items-center justify-center text-[11px] font-semibold text-white bg-indigo-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">{{ $unread }}</span>
+                                                @php
+                                                    $recentAt = $t['last_message_at'] ?? ($t->last_message_at ?? ($t['created_at'] ?? ($t->created_at ?? null)));
+                                                @endphp
+                                                @if($recentAt)
+                                                    <span class="text-[11px] text-gray-400 recent-label" data-recent-at="{{ is_string($recentAt) ? $recentAt : optional($recentAt)->toIso8601String() }}"></span>
+                                                @endif
+                                            </span>
                                         @endif
                                     </div>
                                     <div class="text-xs text-gray-500 truncate">{{ $lastMsg }}</div>
@@ -57,17 +74,14 @@
             </aside>
 
             <!-- Conversation (right) -->
-            <section class="lg:col-span-8 bg-white rounded-lg shadow border flex flex-col overflow-hidden h-[70vh]">
-                <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
-                    <div class="font-medium text-gray-900" id="chat-title">Select a seller to view messages</div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="chat-refresh" class="text-xs px-2 py-0.5 rounded border border-gray-300 hover:bg-gray-200">Refresh</button>
-                    </div>
+            <section class="lg:col-span-8 bg-white rounded-lg shadow-md flex flex-col overflow-hidden h-full">
+                <div class="flex items-center justify-between px-4 py-3 border-b-2 border-gray-300 bg-white">
+                    <div class="font-medium text-lg text-[#1E1E1E]" id="chat-title">Select a seller to view messages</div>
                 </div>
-                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-1 text-sm bg-white"></div>
-                <form id="chat-form" class="flex items-center gap-2 p-3 border-t bg-white" action="#" method="post">
+                <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-1 text-base bg-white"></div>
+                <form id="chat-form" class="flex items-center gap-2 p-3 border-t-2 border-gray-300 bg-white" action="#" method="post">
                     <input type="hidden" name="order_id" id="chat-order-id" />
-                    <input type="text" id="chat-input" class="flex-1 border rounded px-3 py-2 text-sm" placeholder="Type a message..." />
+                    <input type="text" id="chat-input" class="flex-1 border-2 text-base border-gray-300 outline-indigo-500 rounded px-3 py-2 text-sm" placeholder="Type a message..." />
                     <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded text-sm">Send</button>
                 </form>
             </section>
@@ -82,7 +96,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const chatTitle = document.getElementById('chat-title');
     const chatMessages = document.getElementById('chat-messages');
-    const chatRefresh = document.getElementById('chat-refresh');
     const chatForm = document.getElementById('chat-form');
     const chatInput = document.getElementById('chat-input');
     const chatOrderId = document.getElementById('chat-order-id');
@@ -122,6 +135,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function formatTime(dt) {
         return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(dt);
+    }
+
+    // Upsert a small recent time/date label on the selected seller card (left pane)
+    function upsertRecentLabelOnSelected(labelText){
+        if (!selectedButton || !labelText) return;
+        // Right header container
+        const headerRow = selectedButton.querySelector('.min-w-0 .flex.items-center.justify-between');
+        if (!headerRow) return;
+        // Try to find an existing recent label
+        let recent = headerRow.querySelector('.recent-label');
+        if (!recent) {
+            recent = document.createElement('span');
+            recent.className = 'recent-label text-[11px] text-gray-400 ml-2';
+            headerRow.appendChild(recent);
+        }
+        recent.textContent = labelText;
     }
 
     function minutesBetween(a, b) {
@@ -238,23 +267,39 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.setAttribute('data-unread', String(effectiveUnread));
 
                 const activeDot = (t.active ? 'bg-green-500' : 'bg-gray-300');
+                // Build recent label (time for today, date otherwise)
+                const recentAt = t.last_message_at || t.created_at || null;
+                let recentLabel = '';
+                if (recentAt) {
+                    const dt = new Date(recentAt);
+                    const now = new Date();
+                    const sameDay = dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth() && dt.getDate() === now.getDate();
+                    if (sameDay) {
+                        recentLabel = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(dt);
+                    } else {
+                        recentLabel = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(dt);
+                    }
+                }
                 const unreadBadge = (Number(effectiveUnread) > 0)
-                    ? `<span class="ml-2 inline-flex items-center justify-center text-[11px] font-semibold text-white bg-red-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">${effectiveUnread}</span>`
+                    ? `<span class="ml-2 inline-flex items-center gap-2">
+                            <span class="inline-flex items-center justify-center text-[11px] font-semibold text-white bg-indigo-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">${effectiveUnread}</span>
+                            ${recentLabel ? `<span class=\"text-[11px] text-gray-400\">${recentLabel}</span>` : ''}
+                       </span>`
                     : '';
                 const lastMsg = (t.last_message || '').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
                 btn.innerHTML = `
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center py-1 gap-3">
                         <div class="relative">
-                            <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-10 w-10 rounded-full object-cover" alt="${t.seller_name}">
-                            <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white ${activeDot}" title="${t.active ? 'Active' : 'Inactive'}"></span>
+                            <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-16 w-16 rounded-full object-cover" alt="${t.seller_name}">
+                            <span class="absolute bottom-0 right-1 h-4 w-4 rounded-full border border-white ${activeDot}" title="${t.active ? 'Active' : 'Inactive'}"></span>
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center justify-between">
-                                <div class="font-medium text-gray-900 truncate">${t.seller_name}</div>
+                                <div class="font-medium text-lg text-[#1E1E1E] truncate">${t.seller_name}</div>
                                 ${unreadBadge}
                             </div>
-                            <div class="text-xs text-gray-500 truncate">${lastMsg}</div>
+                            <div class="text-sm text-gray-500 truncate">${lastMsg}</div>
                         </div>
                     </div>`;
 
@@ -357,6 +402,13 @@ async function loadNewMessages(){
             removePauseHeader();
             // Mark that we have in-session activity so pause header can activate later
             hasActivitySinceLoad = true;
+            // Update left-pane selected card's recent time label to current local time
+            upsertRecentLabelOnSelected(formatTime(new Date()));
+            // Also update preview text to the most recent message
+            if (selectedButton) {
+                const preview = selectedButton.querySelector('.text-xs.text-gray-500.truncate, .text-sm.text-gray-500.truncate');
+                if (preview && last && last.message) preview.textContent = last.message;
+            }
         }
     } catch (_) { /* silent */ }
 }
@@ -383,11 +435,6 @@ function wireSellerButtons(){
         btn.addEventListener('click', () => openThreadFromCard(btn));
     });
 }
-
-chatRefresh?.addEventListener('click', () => {
-    const orderId = chatOrderId.value;
-    if (orderId) loadMessages(orderId, selectedSellerId);
-});
 
 chatForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -437,6 +484,8 @@ chatForm?.addEventListener('submit', async (e) => {
             const preview = selectedButton.querySelector('.text-xs.text-gray-500.truncate');
             if (preview) preview.textContent = saved.message || message;
         }
+        // Update left-pane selected card's recent time label to current local time
+        upsertRecentLabelOnSelected(formatTime(new Date()));
     } catch (err) {
         console.error(err);
         alert('Unable to send message');

@@ -38,7 +38,11 @@ class OrderMessageController extends Controller
             $query->where('created_at', '>', $after);
         }
 
-        $messages = $query->orderBy('created_at', 'asc')->get();
+        $messages = $query->orderBy('created_at', 'asc')->get()
+            ->map(function ($m) {
+                $m->created_at = optional($m->created_at)->toIso8601String();
+                return $m;
+            });
 
         // Mark all unread messages from seller to buyer as read now
         // Note: Even on incremental fetch, we still mark anything unread as read
@@ -97,7 +101,7 @@ class OrderMessageController extends Controller
             'sender_id' => $message->sender_id,
             'receiver_id' => $message->receiver_id,
             'message' => $message->message,
-            'created_at' => $message->created_at,
+            'created_at' => $message->created_at?->toIso8601String(),
         ], 201);
     }
 }
