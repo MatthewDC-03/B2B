@@ -21,17 +21,31 @@ class OrderMessageController extends Controller
             $sellerId = $order->seller_id;
         }
 
-        $messages = OrderMessage::select(['id', 'order_id', 'sender_id', 'receiver_id', 'message', 'created_at'])
-            ->where(function ($q) use ($buyerId, $sellerId) {
-                $q->where('sender_id', $buyerId)
-                  ->where('receiver_id', $sellerId);
-            })
-            ->orWhere(function ($q) use ($buyerId, $sellerId) {
-                $q->where('sender_id', $sellerId)
-                  ->where('receiver_id', $buyerId);
-            })
-            ->orderBy('created_at', 'asc')
-            ->get();
+        $after = $request->query('after');
+        $query = OrderMessage::select(['id', 'order_id', 'sender_id', 'receiver_id', 'message', 'created_at'])
+            ->where(function ($outer) use ($buyerId, $sellerId) {
+                $outer->where(function ($q) use ($buyerId, $sellerId) {
+                    $q->where('sender_id', $buyerId)
+                      ->where('receiver_id', $sellerId);
+                })->orWhere(function ($q) use ($buyerId, $sellerId) {
+                    $q->where('sender_id', $sellerId)
+                      ->where('receiver_id', $buyerId);
+                });
+            });
+
+        if ($after) {
+            // Only fetch messages newer than the provided timestamp
+            $query->where('created_at', '>', $after);
+        }
+
+        $messages = $query->orderBy('created_at', 'asc')->get();
+
+        // Mark all unread messages from seller to buyer as read now
+        // Note: Even on incremental fetch, we still mark anything unread as read
+        OrderMessage::where('sender_id', $sellerId)
+            ->where('receiver_id', $buyerId)
+            ->whereNull('read_at')
+            ->update(['read_at' => now()]);
 
         return response()->json($messages);
     }

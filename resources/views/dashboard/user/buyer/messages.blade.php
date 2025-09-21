@@ -16,20 +16,37 @@
                 </div>
                 <div id="seller-list" class="divide-y divide-gray-100 overflow-y-auto h-[70vh]">
                     @forelse(($threads ?? collect())->sortByDesc('created_at') as $t)
+                        @php
+                            $sid = $t['seller_id'] ?? $t->seller_id;
+                            $sname = $t['seller_name'] ?? $t->seller_name;
+                            $oid = $t['order_id'] ?? $t->order_id;
+                            $lastMsg = $t['last_message'] ?? ($t->last_message ?? '');
+                            $unread = (int)($t['unread_count'] ?? ($t->unread_count ?? 0));
+                            $active = (bool)($t['active'] ?? ($t->active ?? false));
+                        @endphp
                         <button
                             type="button"
                             class="w-full text-left px-4 py-3 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none seller-card"
-                            data-thread-id="{{ $t['seller_id'] ?? $t->seller_id }}"
-                            data-seller-name="{{ $t['seller_name'] ?? $t->seller_name }}"
+                            data-thread-id="{{ $sid }}"
+                            data-seller-name="{{ $sname }}"
                             data-buyer-id="{{ $user->id }}"
                             data-buyer-name="{{ $user->companyname ?? $user->name }}"
-                            data-order-id="{{ $t['order_id'] ?? $t->order_id }}"
+                            data-order-id="{{ $oid }}"
+                            data-unread="{{ $unread }}"
                         >
                             <div class="flex items-center gap-3">
-                                <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-10 w-10 rounded-full object-cover" alt="{{ $t['seller_name'] ?? $t->seller_name }}">
-                                <div class="min-w-0">
-                                    <div class="font-medium text-gray-900 truncate">{{ $t['seller_name'] ?? $t->seller_name }}</div>
-                                    <div class="text-xs text-gray-500">Recent order: #{{ $t['order_id'] ?? $t->order_id }}</div>
+                                <div class="relative">
+                                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-10 w-10 rounded-full object-cover" alt="{{ $sname }}">
+                                    <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white {{ $active ? 'bg-green-500' : 'bg-gray-300' }}" title="{{ $active ? 'Active' : 'Inactive' }}"></span>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <div class="font-medium text-gray-900 truncate">{{ $sname }}</div>
+                                        @if($unread > 0)
+                                            <span class="ml-2 inline-flex items-center justify-center text-[11px] font-semibold text-white bg-red-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">{{ $unread }}</span>
+                                        @endif
+                                    </div>
+                                    <div class="text-xs text-gray-500 truncate">{{ $lastMsg }}</div>
                                 </div>
                             </div>
                         </button>
@@ -75,6 +92,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let selectedOrderId = null;
     let selectedButton = null;
     let selectedSellerId = null;
+    let lastMessageAt = null; // ISO timestamp of the last message loaded for current thread
+    let messageIds = new Set(); // track appended message IDs to avoid duplicates
+    let isLoadingThread = false; // guard to avoid race between full load and incremental poll
 
     function highlightSelected(btn){
         document.querySelectorAll('.seller-card').forEach(b => b.classList.remove('bg-indigo-50'));
@@ -82,9 +102,74 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedButton = btn || null;
     }
 
+    // Rebuild left pane seller threads from server (JSON) while preserving selection
+    async function fetchThreadsLeftPane(){
+        try {
+            const res = await fetch(`/user/${requestUserId}/messages`, { headers: { 'Accept': 'application/json' } });
+            if (!res.ok) return;
+            let data = await res.json();
+            if (!Array.isArray(data)) return;
+            // Sort by last_message_at desc then created_at desc
+            data.sort((a,b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
+
+            const container = document.getElementById('seller-list');
+            const frag = document.createDocumentFragment();
+            data.forEach(t => {
+                const sid = t.seller_id;
+                const effectiveUnread = (selectedSellerId && String(sid) === String(selectedSellerId)) ? 0 : (t.unread_count || 0);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'w-full text-left px-4 py-3 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none seller-card';
+                btn.setAttribute('data-thread-id', sid);
+                btn.setAttribute('data-seller-name', t.seller_name || `Seller #${sid}`);
+                btn.setAttribute('data-buyer-id', String(requestUserId));
+                btn.setAttribute('data-buyer-name', '');
+                btn.setAttribute('data-order-id', t.order_id);
+                btn.setAttribute('data-unread', String(effectiveUnread));
+
+                const activeDot = (t.active ? 'bg-green-500' : 'bg-gray-300');
+                const unreadBadge = (Number(effectiveUnread) > 0)
+                    ? `<span class="ml-2 inline-flex items-center justify-center text-[11px] font-semibold text-white bg-red-500 rounded-full h-5 min-w-[20px] px-1 unread-badge">${effectiveUnread}</span>`
+                    : '';
+                const lastMsg = (t.last_message || '').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+                btn.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <div class="relative">
+                            <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-10 w-10 rounded-full object-cover" alt="${t.seller_name}">
+                            <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white ${activeDot}" title="${t.active ? 'Active' : 'Inactive'}"></span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between">
+                                <div class="font-medium text-gray-900 truncate">${t.seller_name}</div>
+                                ${unreadBadge}
+                            </div>
+                            <div class="text-xs text-gray-500 truncate">${lastMsg}</div>
+                        </div>
+                    </div>`;
+
+                // Preserve selection highlight
+                if (selectedSellerId && String(sid) === String(selectedSellerId)) {
+                    btn.classList.add('bg-indigo-50');
+                }
+                frag.appendChild(btn);
+            });
+            container.innerHTML = '';
+            container.appendChild(frag);
+            wireSellerButtons();
+
+            // If nothing selected yet and there is at least one thread, open first
+            if (!selectedOrderId) {
+                const first = container.querySelector('.seller-card');
+                if (first) openThreadFromCard(first);
+            }
+        } catch (_) { /* silent */ }
+    }
+
     async function loadMessages(orderId, sellerId){
         if (!orderId) return;
         try {
+            isLoadingThread = true;
             chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
             const url = sellerId
                 ? `/user/${requestUserId}/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
@@ -93,6 +178,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!res.ok) throw new Error('Failed to load messages');
             const data = await res.json();
             chatMessages.innerHTML = '';
+            messageIds = new Set(); // reset for a full thread load
             if (Array.isArray(data) && data.length > 0) {
                 data.forEach(m => {
                     const isMe = Number(m.sender_id) === viewerId;
@@ -100,14 +186,43 @@ document.addEventListener('DOMContentLoaded', () => {
                     wrap.className = isMe ? 'text-right' : 'text-left';
                     wrap.innerHTML = `<span class="inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded">${m.message}</span>`;
                     chatMessages.appendChild(wrap);
+                    if (m.id != null) messageIds.add(String(m.id));
                 });
+                // track last message timestamp
+                const last = data[data.length - 1];
+                lastMessageAt = last?.created_at || null;
             } else {
                 chatMessages.innerHTML = '<div class="text-gray-400 text-center text-xs py-2">No messages yet.</div>';
+                lastMessageAt = null;
             }
             chatMessages.scrollTop = chatMessages.scrollHeight;
         } catch (e) {
             chatMessages.innerHTML = '<div class="text-red-500 text-center text-xs py-2">Unable to load messages.</div>';
-        }
+        } finally { isLoadingThread = false; }
+    }
+
+    async function loadNewMessages(){
+        if (isLoadingThread || !selectedOrderId || !selectedSellerId || !lastMessageAt) return;
+        try {
+            const url = `/user/${requestUserId}/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
+            const res = await fetch(url);
+            if (!res.ok) return;
+            const data = await res.json();
+            if (Array.isArray(data) && data.length > 0) {
+                data.forEach(m => {
+                    if (m.id != null && messageIds.has(String(m.id))) return; // skip duplicates already rendered
+                    const isMe = Number(m.sender_id) === viewerId;
+                    const wrap = document.createElement('div');
+                    wrap.className = isMe ? 'text-right' : 'text-left';
+                    wrap.innerHTML = `<span class="inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded">${m.message}</span>`;
+                    chatMessages.appendChild(wrap);
+                    if (m.id != null) messageIds.add(String(m.id));
+                });
+                const last = data[data.length - 1];
+                lastMessageAt = last?.created_at || lastMessageAt;
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        } catch (_) { /* silent */ }
     }
 
     function openThreadFromCard(btn){
@@ -120,6 +235,10 @@ document.addEventListener('DOMContentLoaded', () => {
         highlightSelected(btn);
         selectedOrderId = orderId;
         selectedSellerId = sellerId || null;
+        // Clear unread badge UI immediately like a messenger app
+        const badge = btn.querySelector('.unread-badge');
+        if (badge) badge.remove();
+        btn.setAttribute('data-unread', '0');
         loadMessages(orderId, selectedSellerId);
     }
 
@@ -158,6 +277,12 @@ document.addEventListener('DOMContentLoaded', () => {
             chatMessages.appendChild(me);
             chatMessages.scrollTop = chatMessages.scrollHeight;
             chatInput.value = '';
+            if (saved && saved.created_at) {
+                lastMessageAt = saved.created_at;
+            }
+            if (saved && saved.id != null) {
+                messageIds.add(String(saved.id));
+            }
         } catch (err) {
             console.error(err);
             alert('Unable to send message');
@@ -184,5 +309,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const firstSSR = document.querySelector('.seller-card');
         if (firstSSR) openThreadFromCard(firstSSR);
     }
+
+    // Poll for new messages on the open thread every 5 seconds
+    setInterval(loadNewMessages, 5000);
+    // Poll the left pane threads every 10 seconds for unread/preview/active updates
+    setInterval(fetchThreadsLeftPane, 10000);
+    // Initial fetch to sync left pane with server-side computed threads
+    fetchThreadsLeftPane();
 });
 </script>

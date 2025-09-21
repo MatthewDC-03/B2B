@@ -23,6 +23,14 @@ class LogLogout
      */
      public function handle(Logout $event)
     {
+        // Mark user offline immediately upon logout
+        if ($event->user) {
+            $event->user->forceFill([
+                'is_online' => false,
+                'last_seen_at' => now(),
+            ])->save();
+        }
+
         LoggerService::log(
             'logout',
             'User logged out.',

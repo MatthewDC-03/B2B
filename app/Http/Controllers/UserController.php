@@ -6,6 +6,7 @@ use App\Models\Products;
 use App\Models\Category;
 use App\Models\User;
 use App\Models\orders;
+use App\Models\OrderMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -86,7 +87,7 @@ class UserController extends Controller
     /**
      * Show the buyer's messaging page with conversation starters per seller.
      */
-    public function messages(int $id)
+    public function messages(Request $request, int $id)
     {
         if (!Auth::check() || Auth::id() != $id) {
             abort(403, 'Unauthorized access.');
@@ -100,20 +101,64 @@ class UserController extends Controller
             ->leftJoin('users as u', 'u.id', '=', 'p.seller_id')
             ->where('orders.buyer_id', $id)
             ->orderByDesc('orders.created_at')
-            ->get(['orders.id as order_id', 'orders.created_at', 'p.seller_id', 'u.companyname']);
+            ->get([
+                'orders.id as order_id',
+                'orders.created_at',
+                'p.seller_id',
+                'u.companyname',
+                'u.is_online',
+                'u.last_seen_at',
+            ]);
 
-        $threads = $raw->groupBy('seller_id')->map(function ($group) {
+        $buyerId = $id;
+        $threads = $raw->groupBy('seller_id')->map(function ($group) use ($buyerId) {
             $o = $group->first();
+            $sellerId = $o->seller_id;
+            // Last message between buyer and this seller
+            $last = OrderMessage::select(['message','created_at'])
+                ->where(function ($q) use ($buyerId, $sellerId) {
+                    $q->where('sender_id', $buyerId)->where('receiver_id', $sellerId);
+                })
+                ->orWhere(function ($q) use ($buyerId, $sellerId) {
+                    $q->where('sender_id', $sellerId)->where('receiver_id', $buyerId);
+                })
+                ->orderByDesc('created_at')
+                ->first();
+
+            // Unread count = messages from seller to buyer without read_at
+            $unread = OrderMessage::where('sender_id', $sellerId)
+                ->where('receiver_id', $buyerId)
+                ->whereNull('read_at')
+                ->count();
+
+            // Active status: rely on users.is_online for real-time accuracy (set on login/logout)
+            // Fallback: if is_online is null, consider last_seen_at within 2 minutes as active
+            $active = false;
+            if (isset($o->is_online)) {
+                $active = (bool) $o->is_online;
+            } elseif (isset($o->last_seen_at) && $o->last_seen_at) {
+                $active = $o->last_seen_at >= now()->subMinutes(2);
+            }
+
             return [
-                'seller_id' => $o->seller_id,
-                'seller_name' => $o->companyname ?? ('Seller #'.$o->seller_id),
+                'seller_id' => $sellerId,
+                'seller_name' => $o->companyname ?? ('Seller #'.$sellerId),
                 'order_id' => $o->order_id,
                 'created_at' => optional($o->created_at)->toDateTimeString(),
+                'last_message' => $last?->message ?? '',
+                'last_message_at' => optional($last?->created_at)->toDateTimeString(),
+                'unread_count' => $unread,
+                'active' => $active,
             ];
         })->values();
 
         // Provide products for navbar search (small list)
         $products = Products::select(['id','name','price'])->orderBy('name')->get();
+
+        // If the client expects JSON (e.g., for polling the left pane), return threads as JSON
+        if ($request->wantsJson()) {
+            return response()->json($threads);
+        }
 
         return view('dashboard.user.buyer.messages', [
             'user' => $user,
