@@ -95,6 +95,116 @@ document.addEventListener('DOMContentLoaded', () => {
     let lastMessageAt = null; // ISO timestamp of the last message loaded for current thread
     let messageIds = new Set(); // track appended message IDs to avoid duplicates
     let isLoadingThread = false; // guard to avoid race between full load and incremental poll
+    let lastRenderedTimestamp = null; // Date object of the last rendered message time for header insertion
+    const PAUSE_THRESHOLD_MIN = 5; // minutes; if gap >= this, insert a time header
+    let pauseHeaderShown = false; // whether realtime pause header is shown
+    let pauseHeaderDayKey = ''; // track day to update header from time->date when crossing midnight
+    let lastExplicitHeaderLabel = null; // label text of the last inline header we inserted
+    let lastExplicitHeaderDayKey = ''; // the day key of that header
+    let hasActivitySinceLoad = false; // only show realtime pause header after some activity this session
+
+    // Helpers for date/time formatting
+    function isSameDay(a, b) {
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    }
+
+    function formatHeader(dt) {
+        const now = new Date();
+        if (isSameDay(dt, now)) {
+            // Time only for today e.g., 3:45 PM
+            return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(dt);
+        }
+        // Date header e.g., Sep 21, or Sep 21, 2025 if different year
+        const opts = { month: 'short', day: 'numeric' };
+        if (dt.getFullYear() !== now.getFullYear()) { opts.year = 'numeric'; }
+        return new Intl.DateTimeFormat(undefined, opts).format(dt);
+    }
+
+    function formatTime(dt) {
+        return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(dt);
+    }
+
+    function minutesBetween(a, b) {
+        return Math.abs((b.getTime() - a.getTime()) / 60000);
+    }
+
+    function insertTimeHeaderIfNeeded(currDate) {
+        let needHeader = false;
+        if (!lastRenderedTimestamp) {
+            needHeader = true; // first batch/message always shows a header
+        } else if (!isSameDay(currDate, lastRenderedTimestamp)) {
+            needHeader = true; // day change
+        } else if (minutesBetween(lastRenderedTimestamp, currDate) >= PAUSE_THRESHOLD_MIN) {
+            needHeader = true; // long pause
+        }
+        if (needHeader) {
+            const header = document.createElement('div');
+            header.className = 'my-2 flex items-center justify-center';
+            header.innerHTML = `<div class="flex items-center w-full gap-2">
+                <div class="flex-1 h-px bg-gray-200"></div>
+                <div class="text-[11px] text-gray-500 whitespace-nowrap">${formatHeader(currDate)}</div>
+                <div class="flex-1 h-px bg-gray-200"></div>
+            </div>`;
+            chatMessages.appendChild(header);
+            // Track the last explicit header inserted to avoid duplicating with realtime pause header later
+            lastExplicitHeaderLabel = formatHeader(currDate);
+            lastExplicitHeaderDayKey = `${currDate.getFullYear()}-${currDate.getMonth()+1}-${currDate.getDate()}`;
+        }
+        lastRenderedTimestamp = currDate;
+        // Any explicit message header means no separate realtime pause header is needed
+        removePauseHeader();
+    }
+
+    function removePauseHeader(){
+        const el = document.getElementById('pause-header');
+        if (el) el.remove();
+        pauseHeaderShown = false;
+        pauseHeaderDayKey = '';
+    }
+
+    function maybeInsertRealtimePauseHeader(){
+        // Do nothing if there are no messages in this thread
+        if (!lastMessageAt) return;
+        const now = new Date();
+        const last = new Date(lastMessageAt);
+        const gap = minutesBetween(last, now);
+        // Build a key by the LAST message day so if day changes, header switches from time->date as needed
+        const dayKey = `${last.getFullYear()}-${last.getMonth()+1}-${last.getDate()}`;
+
+        if (gap >= PAUSE_THRESHOLD_MIN) {
+            // Display the time/date of the LAST message, not the current time
+            const headerText = formatHeader(last);
+            // If the last explicit header already shows the same label for the same day, skip creating a realtime header
+            if (lastExplicitHeaderLabel === headerText && lastExplicitHeaderDayKey === dayKey) {
+                return;
+            }
+            const existing = document.getElementById('pause-header');
+            if (existing) {
+                // Update text only if day changed (e.g., cross midnight)
+                if (pauseHeaderDayKey !== dayKey) {
+                    const label = existing.querySelector('[data-label]');
+                    if (label) label.textContent = headerText;
+                    pauseHeaderDayKey = dayKey;
+                }
+            } else {
+                const header = document.createElement('div');
+                header.id = 'pause-header';
+                header.className = 'my-2 flex items-center justify-center';
+                header.innerHTML = `<div class="flex items-center w-full gap-2">
+                    <div class="flex-1 h-px bg-gray-200"></div>
+                    <div class="text-[11px] text-gray-500 whitespace-nowrap" data-label>${headerText}</div>
+                    <div class="flex-1 h-px bg-gray-200"></div>
+                </div>`;
+                chatMessages.appendChild(header);
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+                pauseHeaderShown = true;
+                pauseHeaderDayKey = dayKey;
+            }
+        } else {
+            // If the gap is below threshold (new message arrived), remove it
+            if (pauseHeaderShown) removePauseHeader();
+        }
+    }
 
     function highlightSelected(btn){
         document.querySelectorAll('.seller-card').forEach(b => b.classList.remove('bg-indigo-50'));
@@ -166,141 +276,185 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (_) { /* silent */ }
     }
 
-    async function loadMessages(orderId, sellerId){
-        if (!orderId) return;
-        try {
-            isLoadingThread = true;
-            chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
-            const url = sellerId
-                ? `/user/${requestUserId}/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
-                : `/user/${requestUserId}/orders/${orderId}/messages`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error('Failed to load messages');
-            const data = await res.json();
-            chatMessages.innerHTML = '';
-            messageIds = new Set(); // reset for a full thread load
-            if (Array.isArray(data) && data.length > 0) {
-                data.forEach(m => {
-                    const isMe = Number(m.sender_id) === viewerId;
-                    const wrap = document.createElement('div');
-                    wrap.className = isMe ? 'text-right' : 'text-left';
-                    wrap.innerHTML = `<span class="inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded">${m.message}</span>`;
-                    chatMessages.appendChild(wrap);
-                    if (m.id != null) messageIds.add(String(m.id));
-                });
-                // track last message timestamp
-                const last = data[data.length - 1];
-                lastMessageAt = last?.created_at || null;
-            } else {
-                chatMessages.innerHTML = '<div class="text-gray-400 text-center text-xs py-2">No messages yet.</div>';
-                lastMessageAt = null;
-            }
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-        } catch (e) {
-            chatMessages.innerHTML = '<div class="text-red-500 text-center text-xs py-2">Unable to load messages.</div>';
-        } finally { isLoadingThread = false; }
-    }
 
-    async function loadNewMessages(){
-        if (isLoadingThread || !selectedOrderId || !selectedSellerId || !lastMessageAt) return;
-        try {
-            const url = `/user/${requestUserId}/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
-            const res = await fetch(url);
-            if (!res.ok) return;
-            const data = await res.json();
-            if (Array.isArray(data) && data.length > 0) {
-                data.forEach(m => {
-                    if (m.id != null && messageIds.has(String(m.id))) return; // skip duplicates already rendered
-                    const isMe = Number(m.sender_id) === viewerId;
-                    const wrap = document.createElement('div');
-                    wrap.className = isMe ? 'text-right' : 'text-left';
-                    wrap.innerHTML = `<span class="inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded">${m.message}</span>`;
-                    chatMessages.appendChild(wrap);
-                    if (m.id != null) messageIds.add(String(m.id));
-                });
-                const last = data[data.length - 1];
-                lastMessageAt = last?.created_at || lastMessageAt;
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-        } catch (_) { /* silent */ }
-    }
-
-    function openThreadFromCard(btn){
-        const orderId = btn?.getAttribute('data-order-id');
-        const company = btn?.getAttribute('data-seller-name') || 'Messages';
-        const sellerId = btn?.getAttribute('data-thread-id');
-        if (!orderId) return;
-        chatTitle.textContent = company;
-        chatOrderId.value = orderId;
-        highlightSelected(btn);
-        selectedOrderId = orderId;
-        selectedSellerId = sellerId || null;
-        // Clear unread badge UI immediately like a messenger app
-        const badge = btn.querySelector('.unread-badge');
-        if (badge) badge.remove();
-        btn.setAttribute('data-unread', '0');
-        loadMessages(orderId, selectedSellerId);
-    }
-
-    function wireSellerButtons(){
-        document.querySelectorAll('.seller-card').forEach(btn => {
-            btn.addEventListener('click', () => openThreadFromCard(btn));
-        });
-    }
-
-    chatRefresh?.addEventListener('click', () => {
-        const orderId = chatOrderId.value;
-        if (orderId) loadMessages(orderId, selectedSellerId);
-    });
-
-    chatForm?.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const message = (chatInput.value || '').trim();
-        const orderId = chatOrderId.value;
-        if (!message || !orderId) return;
-        const sendBtn = chatForm.querySelector('button[type="submit"]');
-        try {
-            if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
-            const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
-                },
-                body: JSON.stringify({ message, seller_id: selectedSellerId })
+async function loadMessages(orderId, sellerId){
+    if (!orderId) return;
+    try {
+        isLoadingThread = true;
+        chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
+        const url = sellerId
+            ? `/user/${requestUserId}/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
+            : `/user/${requestUserId}/orders/${orderId}/messages`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Failed to load messages');
+        const data = await res.json();
+        chatMessages.innerHTML = '';
+        messageIds = new Set(); // reset for a full thread load
+        lastRenderedTimestamp = null; // reset headers baseline
+        removePauseHeader();
+        if (Array.isArray(data) && data.length > 0) {
+            data.forEach(m => {
+                const createdAt = m.created_at ? new Date(m.created_at) : new Date();
+                insertTimeHeaderIfNeeded(createdAt);
+                const isMe = Number(m.sender_id) === viewerId;
+                const outer = document.createElement('div');
+                outer.className = isMe ? 'text-right space-y-1' : 'text-left space-y-1';
+                const bubble = document.createElement('span');
+                bubble.className = `inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded`;
+                bubble.textContent = m.message;
+                const stamp = document.createElement('div');
+                stamp.className = `text-[11px] text-gray-400 ${isMe ? 'text-right' : 'text-left'}`;
+                stamp.textContent = formatTime(createdAt);
+                outer.appendChild(bubble);
+                outer.appendChild(stamp);
+                chatMessages.appendChild(outer);
+                if (m.id != null) messageIds.add(String(m.id));
             });
-            if (res.status !== 201) throw new Error('Failed to send');
-            const saved = await res.json().catch(() => ({ message }));
-            const me = document.createElement('div');
-            me.className = 'text-right';
-            me.innerHTML = `<span class="inline-block bg-indigo-600 text-white px-3 py-2 rounded">${saved.message || message}</span>`;
-            chatMessages.appendChild(me);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
-            chatInput.value = '';
-            if (saved && saved.created_at) {
-                lastMessageAt = saved.created_at;
-            }
-            if (saved && saved.id != null) {
-                messageIds.add(String(saved.id));
-            }
-        } catch (err) {
-            console.error(err);
-            alert('Unable to send message');
-        } finally {
-            if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send'; }
+            // track last message timestamp
+            const last = data[data.length - 1];
+            lastMessageAt = last?.created_at || null;
+        } else {
+            chatMessages.innerHTML = '<div class="text-gray-400 text-center text-xs py-2">No messages yet.</div>';
+            lastMessageAt = null;
         }
-    });
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        // Do not evaluate pause header on initial/full load; only after in-session activity
+    } catch (e) {
+        chatMessages.innerHTML = '<div class="text-red-500 text-center text-xs py-2">Unable to load messages.</div>';
+    } finally { isLoadingThread = false; }
+}
 
-    chatInput?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            if (typeof chatForm.requestSubmit === 'function') {
-                chatForm.requestSubmit();
-            } else {
-                chatForm.submit();
-            }
+async function loadNewMessages(){
+    if (isLoadingThread || !selectedOrderId || !selectedSellerId || !lastMessageAt) return;
+    try {
+        const url = `/user/${requestUserId}/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+            data.forEach(m => {
+                if (m.id != null && messageIds.has(String(m.id))) return; // skip duplicates already rendered
+                const createdAt = m.created_at ? new Date(m.created_at) : new Date();
+                insertTimeHeaderIfNeeded(createdAt);
+                const isMe = Number(m.sender_id) === viewerId;
+                const outer = document.createElement('div');
+                outer.className = isMe ? 'text-right space-y-1' : 'text-left space-y-1';
+                const bubble = document.createElement('span');
+                bubble.className = `inline-block ${isMe ? 'bg-indigo-600 text-white' : 'bg-gray-200 text-gray-900'} px-3 py-2 rounded`;
+                bubble.textContent = m.message;
+                const stamp = document.createElement('div');
+                stamp.className = `text-[11px] text-gray-400 ${isMe ? 'text-right' : 'text-left'}`;
+                stamp.textContent = formatTime(createdAt);
+                outer.appendChild(bubble);
+                outer.appendChild(stamp);
+                chatMessages.appendChild(outer);
+                if (m.id != null) messageIds.add(String(m.id));
+            });
+            const last = data[data.length - 1];
+            lastMessageAt = last?.created_at || lastMessageAt;
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            // Since we received new messages, pause header should be removed
+            removePauseHeader();
+            // Mark that we have in-session activity so pause header can activate later
+            hasActivitySinceLoad = true;
         }
+    } catch (_) { /* silent */ }
+}
+
+function openThreadFromCard(btn){
+    const orderId = btn?.getAttribute('data-order-id');
+    const company = btn?.getAttribute('data-seller-name') || 'Messages';
+    const sellerId = btn?.getAttribute('data-thread-id');
+    if (!orderId) return;
+    chatTitle.textContent = company;
+    chatOrderId.value = orderId;
+    highlightSelected(btn);
+    selectedOrderId = orderId;
+    selectedSellerId = sellerId || null;
+    // Clear unread badge UI immediately like a messenger app
+    const badge = btn.querySelector('.unread-badge');
+    if (badge) badge.remove();
+    btn.setAttribute('data-unread', '0');
+    loadMessages(orderId, selectedSellerId);
+}
+
+function wireSellerButtons(){
+    document.querySelectorAll('.seller-card').forEach(btn => {
+        btn.addEventListener('click', () => openThreadFromCard(btn));
     });
+}
+
+chatRefresh?.addEventListener('click', () => {
+    const orderId = chatOrderId.value;
+    if (orderId) loadMessages(orderId, selectedSellerId);
+});
+
+chatForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = (chatInput.value || '').trim();
+    const orderId = chatOrderId.value;
+    if (!message || !orderId) return;
+    const sendBtn = chatForm.querySelector('button[type="submit"]');
+    try {
+        if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
+        const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+            },
+            body: JSON.stringify({ message, seller_id: selectedSellerId })
+        });
+        if (res.status !== 201) throw new Error('Failed to send');
+        const saved = await res.json().catch(() => ({ message }));
+        const createdAt = saved && saved.created_at ? new Date(saved.created_at) : new Date();
+        insertTimeHeaderIfNeeded(createdAt);
+        const me = document.createElement('div');
+        me.className = 'text-right space-y-1';
+        const bubble = document.createElement('span');
+        bubble.className = 'inline-block bg-indigo-600 text-white px-3 py-2 rounded';
+        bubble.textContent = saved.message || message;
+        const stamp = document.createElement('div');
+        stamp.className = 'text-[11px] text-gray-400 text-right';
+        stamp.textContent = formatTime(createdAt);
+        me.appendChild(bubble);
+        me.appendChild(stamp);
+        chatMessages.appendChild(me);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+        chatInput.value = '';
+        if (saved && saved.created_at) {
+            lastMessageAt = saved.created_at;
+        }
+        if (saved && saved.id != null) {
+            messageIds.add(String(saved.id));
+        }
+        // Sending a message removes any pause header
+        removePauseHeader();
+        // Mark in-session activity so pause header can activate later
+        hasActivitySinceLoad = true;
+        // Update the selected seller card preview immediately
+        if (selectedButton) {
+            const preview = selectedButton.querySelector('.text-xs.text-gray-500.truncate');
+            if (preview) preview.textContent = saved.message || message;
+        }
+    } catch (err) {
+        console.error(err);
+        alert('Unable to send message');
+    } finally {
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send'; }
+    }
+});
+
+chatInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (typeof chatForm.requestSubmit === 'function') {
+            chatForm.requestSubmit();
+        } else {
+            chatForm.submit();
+        }
+    }
+});
 
     // Initial wire-up for SSR list
     wireSellerButtons();
@@ -314,6 +468,8 @@ document.addEventListener('DOMContentLoaded', () => {
     setInterval(loadNewMessages, 5000);
     // Poll the left pane threads every 10 seconds for unread/preview/active updates
     setInterval(fetchThreadsLeftPane, 10000);
+    // Periodically evaluate whether to show/update the realtime pause header (only after activity this session)
+    setInterval(() => { if (hasActivitySinceLoad) maybeInsertRealtimePauseHeader(); }, 30000);
     // Initial fetch to sync left pane with server-side computed threads
     fetchThreadsLeftPane();
 });
