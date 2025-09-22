@@ -18,29 +18,50 @@ class ProductController extends Controller
     {
         $query = Products::where('seller_id', auth()->id());
 
+        // Rows per page (validated against allowed values)
+        $allowed = [1,10,20,30,40,50,100];
+        $perPage = (int) request('per_page', 10);
+        if (!in_array($perPage, $allowed, true)) { $perPage = 10; }
+
         // Realtime search support for JSON requests
-        if (request()->wantsJson()) {
-            $q = trim((string) request('q', ''));
-            if ($q !== '') {
-                $query->where(function ($qb) use ($q) {
-                    $qb->where('sku', 'like', "%{$q}%")
-                       ->orWhere('name', 'like', "%{$q}%")
-                       ->orWhere('description', 'like', "%{$q}%");
-                });
-            }
+        // inside index() when handling JSON requests
+if (request()->wantsJson()) {
+    $q = trim((string) request('q', ''));
+    if ($q !== '') {
+        $query->where(function ($qb) use ($q) {
+            $qb->where('sku', 'like', "%{$q}%")
+               ->orWhere('name', 'like', "%{$q}%");
+        });
+    }
 
-            $items = $query
-                ->with(['prices' => function($r){ $r->orderBy('min_qty'); }])
-                ->orderByDesc('created_at')
-                ->limit(50)
-                ->get(['id','sku','name','price','stock','units_sold','created_at']);
+    $paginator = $query
+        ->with(['prices' => function($r){ $r->orderBy('min_qty'); }])
+        ->orderByDesc('created_at')
+        ->paginate($perPage, ['id','sku','name','price','stock','units_sold','created_at'])
+        ->withQueryString();
 
-            return response()->json($items);
-        }
+    return response()->json([
+        'data'  => $paginator->items(),
+        // Rendered HTML (optional) — convenient if you want the server's pagination HTML
+        'links' => $paginator->links()->render(),
+        // Useful pagination meta for client-side construction
+        'meta'  => [
+            'current_page' => $paginator->currentPage(),
+            'last_page'    => $paginator->lastPage(),
+            'per_page'     => $paginator->perPage(),
+            'total'        => $paginator->total(),
+        ],
+    ]);
+}
+
 
         // Default HTML response with pagination
-        $products = $query->with('prices')->paginate(10);
-        return view('dashboard.user.seller.products.index', compact('products'));
+        $products = $query->with('prices')->orderByDesc('created_at')->paginate($perPage)->withQueryString();
+        return view('dashboard.user.seller.products.index', [
+            'products' => $products,
+            'perPage' => $perPage,
+            'allowedPerPage' => $allowed,
+        ]);
     }
 
     public function create()
