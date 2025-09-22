@@ -16,7 +16,30 @@ class ProductController extends Controller
 {
     public function index()
     {
-        $products = Products::where('seller_id', auth()->id())->paginate(10);
+        $query = Products::where('seller_id', auth()->id());
+
+        // Realtime search support for JSON requests
+        if (request()->wantsJson()) {
+            $q = trim((string) request('q', ''));
+            if ($q !== '') {
+                $query->where(function ($qb) use ($q) {
+                    $qb->where('sku', 'like', "%{$q}%")
+                       ->orWhere('name', 'like', "%{$q}%")
+                       ->orWhere('description', 'like', "%{$q}%");
+                });
+            }
+
+            $items = $query
+                ->with(['prices' => function($r){ $r->orderBy('min_qty'); }])
+                ->orderByDesc('created_at')
+                ->limit(50)
+                ->get(['id','sku','name','price','stock','units_sold','created_at']);
+
+            return response()->json($items);
+        }
+
+        // Default HTML response with pagination
+        $products = $query->with('prices')->paginate(10);
         return view('dashboard.user.seller.products.index', compact('products'));
     }
 
