@@ -63,10 +63,21 @@ class UserAuthService
         RateLimiter::clear($key);
         request()->session()->regenerate();
 
-        // Return success with redirect
+        // Return success with redirect, based on role
+        // We try to be resilient to different field names, e.g., role/user_type/type
+        $role = null;
+        if (isset($user->role)) { $role = $user->role; }
+
+        $roleNorm = is_string($role) ? strtolower($role) : null;
+        $isBuyer = in_array($roleNorm, ['buyer','seller']);
+
+        $redirect = $isBuyer
+            ? route('user.show', $user->id)
+            : route('seller.dashboard', ['seller_id' => $user->id]);
+
         return [
             'success' => true,
-            'redirect' => route('user.show', $user->id),
+            'redirect' => $redirect,
         ];
     }
 }

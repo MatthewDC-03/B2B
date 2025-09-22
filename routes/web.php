@@ -148,7 +148,8 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
 
      // Seller Dashboard
     Route::prefix('seller')->name('seller.')->group(function () {
-        Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
+        // Seller Dashboard (accepts seller_id)
+        Route::get('/dashboard/{seller_id}', [SupplierDashboardController::class, 'index'])->name('dashboard');
         Route::resource('/products', controller: App\Http\Controllers\test\seller\ProductController::class);
         Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
         Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
