@@ -20,70 +20,85 @@
         </div>
     @endif
 
-        <div class="overflow-x-auto">
-            <table class="w-full border border-gray-200 text-left text-sm rounded-lg overflow-hidden">
-                <thead class="bg-indigo-500 text-white">
-                    <tr>
-                        <th class="p-3 border font-medium w-16">#</th>
-                        <th class="p-3 border font-medium">SKU</th>
-                        <th class="p-3 border font-medium">Name</th>
-                        <th class="p-3 border font-medium">Price</th>
-                        <th class="p-3 border font-medium">Stock</th>
-                        <th class="p-3 border font-medium">Units Sold</th>
-                        <th class="p-3 border font-medium">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="products-tbody">
-                    @forelse($products as $product)
-                        <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
-                            <td class="p-3 border">{{ ($products->firstItem() ?? 0) + $loop->index }}</td>
-                            <td class="p-3 border">{{ $product->sku }}</td>
-                            <td class="p-3 border">{{ $product->name }}</td>
-                            <td class="p-3 border">
-                                @if($product->prices && $product->prices->count() > 0)
-                                    <ul class="list-disc pl-5">
-                                        @foreach($product->prices as $price)
-                                            <li>
-                                                {{ $price->min_qty }} - {{ $price->max_qty ?? '∞' }}: ${{ number_format($price->price, 2) }}
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <p>${{ number_format($product->price, 2) }} <span class="text-gray-500">(Base Price)</span></p>
-                                @endif
-                            </td>
-                            <td class="p-3 border">{{ $product->stock }}</td>
-                            <td class="p-3 border">{{ $product->units_sold }}</td>
-                            <td class="p-3 border">
-                                <div class="flex flex-wrap gap-3">
-                                    <a href="{{ route('seller.products.edit', $product) }}" class="text-blue-600 hover:underline">Edit</a>
-                                    <form action="{{ route('seller.products.destroy', $product) }}" method="POST" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button class="text-red-600 hover:underline" onclick="return confirm('Delete this product?')">Delete</button>
-                                    </form>
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="7" class="p-3 text-center text-gray-500">No products yet.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-            <select id="per-page" class="px-2 mt-3 py-2 border-2 border-[#1E1E1E] px-2 rounded outline-none">
-                    @foreach(($allowedPerPage ?? [1,10,20,30,40,50,100]) as $n)
-                        <option value="{{ $n }}" {{ (isset($perPage) && (int)$perPage === (int)$n) ? 'selected' : '' }}>{{ $n }}</option>
-                    @endforeach
-                </select>
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+            <!-- Table container with fixed height and scroll -->
+            <div class="overflow-x-auto">
+                <div class="max-h-96 overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-indigo-500 text-white sticky top-0">
+                            <tr>
+                                <th class="p-3 border-b border-indigo-400 font-medium w-16">#</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">SKU</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Name</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Price</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Stock</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Units Sold</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="products-tbody">
+                            @forelse($products as $product)
+                                <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
+                                    <td class="p-3 border-b border-gray-200">{{ ($products->firstItem() ?? 0) + $loop->index }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $product->sku }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $product->name }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        @if($product->prices && $product->prices->count() > 0)
+                                            <ul class="list-disc pl-5">
+                                                @foreach($product->prices as $price)
+                                                    <li>
+                                                        {{ $price->min_qty }} - {{ $price->max_qty ?? '∞' }}: ${{ number_format($price->price, 2) }}
+                                                    </li>
+                                                @endforeach
+                                            </ul>
+                                        @else
+                                            <p>${{ number_format($product->price, 2) }} <span class="text-gray-500">(Base Price)</span></p>
+                                        @endif
+                                    </td>
+                                    <td class="p-3 border-b border-gray-200">{{ $product->stock }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $product->units_sold }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        <div class="flex flex-wrap gap-3">
+                                            <a href="{{ route('seller.products.edit', $product) }}" class="text-blue-600 hover:underline">Edit</a>
+                                            <form action="{{ route('seller.products.destroy', $product) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button class="text-red-600 hover:underline" onclick="return confirm('Delete this product?')">Delete</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="p-3 text-center text-gray-500">No products yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-t border-gray-200">
+                <div class="flex items-center gap-2">
+                    <label for="per-page" class="text-sm text-gray-700">Show:</label>
+                    <select id="per-page" class="px-3 py-2 border border-gray-300 rounded outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        @foreach(($allowedPerPage ?? [1,10,20,30,40,50,100]) as $n)
+                            <option value="{{ $n }}" {{ (isset($perPage) && (int)$perPage === (int)$n) ? 'selected' : '' }}>{{ $n }} per page</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div id="table-info" class="text-sm text-gray-700">
+                    @if($products->total() > 0)
+                        Showing {{ $products->firstItem() }} to {{ $products->lastItem() }} of {{ $products->total() }} products
+                    @else
+                        No products found
+                    @endif
+                </div>
+            </div>
         </div>
 
-        <div id="products-pagination" class="mt-4 {{ (int)$perPage !== 1 ? 'hidden' : '' }}">
-    @if ($products->hasPages() && (int)$perPage === 1)
-        {!! $products->appends(['per_page' => $perPage])->links() !!}
-    @endif
-</div>
+        <div id="products-pagination" class="mt-4">
+            <!-- Pagination will be dynamically generated by JavaScript -->
+        </div>
 
     </div>
  </div>
@@ -113,12 +128,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const tbody = document.getElementById('products-tbody');
   const pagination = document.getElementById('products-pagination');
   const perPageSel = document.getElementById('per-page');
+  const tableInfo = document.getElementById('table-info');
   const indexUrl = `{{ route('seller.products.index') }}`;
 
   let xhr = null;
+  let searchTimeout = null;
   let lastQuery = '';
   const ssrSeed = @json($ssrSeed);
   let localCache = Array.isArray(ssrSeed) ? ssrSeed : [];
+  let allProducts = [...localCache]; // Keep full dataset for client-side filtering
 
   function tierList(prices){
     if (!Array.isArray(prices) || prices.length === 0) return '';
@@ -145,13 +163,13 @@ document.addEventListener('DOMContentLoaded', () => {
         : `<p>$${Number(p.price || 0).toFixed(2)} <span class="text-gray-500">(Base Price)</span></p>`;
       html += `
         <tr class="${zebra} hover:bg-gray-100">
-          <td class="p-3 border">${number}</td>
-          <td class="p-3 border">${p.sku ?? ''}</td>
-          <td class="p-3 border">${p.name ?? ''}</td>
-          <td class="p-3 border">${priceHtml}</td>
-          <td class="p-3 border">${p.stock ?? 0}</td>
-          <td class="p-3 border">${p.units_sold ?? 0}</td>
-          <td class="p-3 border">
+          <td class="p-3 border-b border-gray-200">${number}</td>
+          <td class="p-3 border-b border-gray-200">${p.sku ?? ''}</td>
+          <td class="p-3 border-b border-gray-200">${p.name ?? ''}</td>
+          <td class="p-3 border-b border-gray-200">${priceHtml}</td>
+          <td class="p-3 border-b border-gray-200">${p.stock ?? 0}</td>
+          <td class="p-3 border-b border-gray-200">${p.units_sold ?? 0}</td>
+          <td class="p-3 border-b border-gray-200">
   <div class="flex flex-wrap gap-3">
     <a href="${indexUrl}/${p.id}/edit" class="text-blue-600 hover:underline">Edit</a>
     <form action="${indexUrl}/${p.id}" method="POST" onsubmit="return confirm('Delete this product?')" class="inline">
@@ -167,23 +185,108 @@ document.addEventListener('DOMContentLoaded', () => {
     tbody.innerHTML = html;
   }
 
-  // bind anchors inside pagination so clicks are AJAX-handled
-  function bindPaginationLinks() {
-    if (!pagination) return;
-    pagination.querySelectorAll('a').forEach(a => {
-      // ignore if anchor has a hash-only or javascript:
-      const href = a.getAttribute('href') || '';
-      if (!href || href.startsWith('javascript:') || href === '#') return;
-      a.addEventListener('click', function (e) {
-        e.preventDefault();
-        // extract page param safely
-        const u = new URL(href, window.location.origin);
-        const page = u.searchParams.get('page') || u.searchParams.get('p') || 1;
-        fetchProducts(input.value.trim(), page);
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+  // Smart pagination function - shows for any number of pages
+  function renderPagination(meta) {
+    if (!meta || Number(meta.last_page) <= 1) {
+      pagination.classList.add('hidden');
+      return;
+    }
+
+    const currentPage = Number(meta.current_page);
+    const lastPage = Number(meta.last_page);
+    
+    let html = '<div class="flex items-center justify-center space-x-1">';
+    
+    // Previous button
+    if (currentPage > 1) {
+      html += `<button data-page="${currentPage - 1}" class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition">‹ Previous</button>`;
+    }
+    
+    // Smart page number display
+    if (lastPage <= 10) {
+      // Show all pages if 10 or fewer
+      for (let i = 1; i <= lastPage; i++) {
+        if (i === currentPage) {
+          html += `<button class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md">${i}</button>`;
+        } else {
+          html += `<button data-page="${i}" class="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition">${i}</button>`;
+        }
+      }
+    } else {
+      // Smart truncation for many pages
+      const showPages = [];
+      
+      // Always show first page
+      showPages.push(1);
+      
+      // Add ellipsis if needed
+      if (currentPage > 4) {
+        showPages.push('...');
+      }
+      
+      // Show pages around current page
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(lastPage - 1, currentPage + 1);
+      
+      for (let i = start; i <= end; i++) {
+        if (!showPages.includes(i)) {
+          showPages.push(i);
+        }
+      }
+      
+      // Add ellipsis if needed
+      if (currentPage < lastPage - 3) {
+        if (!showPages.includes('...')) showPages.push('...');
+      }
+      
+      // Always show last page
+      if (!showPages.includes(lastPage)) {
+        showPages.push(lastPage);
+      }
+      
+      // Render the pages
+      showPages.forEach(page => {
+        if (page === '...') {
+          html += `<span class="px-3 py-2 text-sm text-gray-400">...</span>`;
+        } else if (page === currentPage) {
+          html += `<button class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md">${page}</button>`;
+        } else {
+          html += `<button data-page="${page}" class="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition">${page}</button>`;
+        }
+      });
+    }
+    
+    // Next button
+    if (currentPage < lastPage) {
+      html += `<button data-page="${currentPage + 1}" class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition">Next ›</button>`;
+    }
+    
+    html += '</div>';
+    pagination.innerHTML = html;
+    pagination.classList.remove('hidden');
+    
+    // Bind click events
+    pagination.querySelectorAll('button[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        fetchProducts(input.value.trim(), parseInt(btn.dataset.page));
       });
     });
   }
+
+  // Update table info
+  function updateTableInfo(meta) {
+    if (!tableInfo || !meta) return;
+    
+    const fromItem = meta.from || ((meta.current_page - 1) * meta.per_page + 1);
+    const toItem = meta.to || Math.min(meta.current_page * meta.per_page, meta.total);
+    
+    if (meta.total > 0) {
+      tableInfo.textContent = `Showing ${fromItem} to ${toItem} of ${meta.total} products`;
+    } else {
+      tableInfo.textContent = 'No products found';
+    }
+  }
+
 
   function fetchProducts(q = '', page = 1) {
     try {
@@ -226,59 +329,19 @@ document.addEventListener('DOMContentLoaded', () => {
             items = res;
           }
 
-          // update cache only when query matches lastQuery to avoid race updates
+          // Update cache only when query matches lastQuery to avoid race updates
           if (q === lastQuery) {
             localCache = items;
+            // If this is a search result, don't update allProducts (keep original full dataset)
+            // If this is clearing search (empty q), update allProducts with fresh full dataset
+            if (!q || q.length === 0) {
+              allProducts = [...items];
+            }
           }
 
           renderRows(items, meta);
-
-          // Decide whether to show pagination:
-          const showPagination = (Number(perPageSel.value) === 1) && meta && Number(meta.last_page) > 1;
-
-          if (showPagination) {
-            // use server-provided HTML links if available, otherwise build minimal nav from meta
-            if (res.links && typeof res.links === 'string' && res.links.trim() !== '') {
-              pagination.innerHTML = res.links;
-            } else {
-              // build a small nav from meta
-              let paginationHtml = '<nav class="flex items-center space-x-2">';
-              // prev
-              if (meta.current_page > 1) {
-                paginationHtml += `<a href="?page=${meta.current_page - 1}&per_page=${meta.per_page}" data-page="${meta.current_page - 1}" class="px-3 py-1 rounded border hover:bg-gray-100">Previous</a>`;
-              } else {
-                paginationHtml += '<span class="px-3 py-1 text-gray-400">Previous</span>';
-              }
-              // pages (limit the number of page buttons to avoid very long lists)
-              const maxButtons = 7;
-              let start = Math.max(1, meta.current_page - Math.floor(maxButtons / 2));
-              let end = Math.min(meta.last_page, start + maxButtons - 1);
-              if (end - start + 1 < maxButtons) start = Math.max(1, end - maxButtons + 1);
-
-              for (let i = start; i <= end; i++) {
-                if (i === data.meta.current_page) {
-  paginationHtml += `<span class="px-3 py-1 rounded bg-indigo-600 text-white font-semibold shadow-sm">${i}</span>`;
-} else {
-  paginationHtml += `<a href="#" data-page="${i}" class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100">${i}</a>`;
-}
-              }
-
-              // next
-              if (meta.current_page < meta.last_page) {
-                paginationHtml += `<a href="?page=${meta.current_page + 1}&per_page=${meta.per_page}" data-page="${meta.current_page + 1}" class="px-3 py-1 rounded border hover:bg-gray-100">Next</a>`;
-              } else {
-                paginationHtml += '<span class="px-3 py-1 text-gray-400">Next</span>';
-              }
-              paginationHtml += '</nav>';
-              pagination.innerHTML = paginationHtml;
-            }
-
-            // bind anchors produced by server or by our builder
-            bindPaginationLinks();
-            pagination.classList.remove('hidden');
-          } else {
-            pagination.classList.add('hidden');
-          }
+          updateTableInfo(meta);
+          renderPagination(meta);
         } else {
           // network or server error — optionally show SSR pagination fallback
           // keep existing SSR markup if any
@@ -292,36 +355,82 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // handle input typing
+  // Real-time client-side filtering for instant results
+  function filterProductsInstantly(query) {
+    if (!query || query.length === 0) {
+      return allProducts;
+    }
+    
+    const searchTerms = query.toLowerCase().split(' ').filter(term => term.length > 0);
+    
+    return allProducts.filter(product => {
+      const searchableText = [
+        product.sku || '',
+        product.name || '',
+        product.id?.toString() || ''
+      ].join(' ').toLowerCase();
+      
+      return searchTerms.every(term => searchableText.includes(term));
+    });
+  }
+  
+  // Handle input typing with real-time filtering
   function handleInput() {
     const q = input.value.trim();
     lastQuery = q;
-
-    if (q === '') {
-      // show SSR rows first quickly
-      renderRows(localCache, { current_page: 1, per_page: Number(perPageSel.value), last_page: 1 });
-      // refresh authoritative first page
-      fetchProducts('', 1);
-    } else {
-      // quick client-side filter for instant results
-      const qlc = q.toLowerCase();
-      const instant = localCache.filter(p =>
-        String(p.sku || '').toLowerCase().includes(qlc) ||
-        String(p.name || '').toLowerCase().includes(qlc)
-      );
-      renderRows(instant, { current_page: 1, per_page: instant.length, last_page: 1 });
-      // authoritative results (this may include pagination meta)
-      fetchProducts(q, 1);
+    
+    // Clear previous timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
     }
+    
+    // Instant client-side filtering
+    const filteredProducts = filterProductsInstantly(q);
+    
+    // Calculate pagination for filtered results
+    const perPage = Number(perPageSel.value);
+    const totalPages = Math.ceil(filteredProducts.length / perPage);
+    const currentPageData = filteredProducts.slice(0, perPage); // Show first page of results
+    
+    const meta = {
+      current_page: 1,
+      last_page: totalPages,
+      per_page: perPage,
+      total: filteredProducts.length,
+      from: filteredProducts.length > 0 ? 1 : 0,
+      to: Math.min(perPage, filteredProducts.length)
+    };
+    
+    // Update UI instantly
+    renderRows(currentPageData, meta);
+    updateTableInfo(meta);
+    renderPagination(meta);
+    
+    // Debounced server call for authoritative results (300ms delay)
+    searchTimeout = setTimeout(() => {
+      if (q === input.value.trim()) { // Only if search hasn't changed
+        fetchProducts(q, 1);
+      }
+    }, 300);
   }
 
-  // bind initial SSR pagination anchors so SSR links work without JS reload
-  bindPaginationLinks();
+  // Initialize with current page data
+  const initialMeta = {
+    current_page: {{ $products->currentPage() ?? 1 }},
+    last_page: {{ $products->lastPage() ?? 1 }},
+    per_page: {{ $perPage ?? 10 }},
+    total: {{ $products->total() ?? 0 }},
+    from: {{ $products->firstItem() ?? 0 }},
+    to: {{ $products->lastItem() ?? 0 }}
+  };
+  
+  // Show initial pagination and table info
+  updateTableInfo(initialMeta);
+  renderPagination(initialMeta);
 
-  // events
+  // Event listeners
   input.addEventListener('input', handleInput);
   perPageSel.addEventListener('change', () => {
-    // reset to first page and re-fetch
     fetchProducts(input.value.trim(), 1);
   });
 });

@@ -9,10 +9,10 @@ class OrderController extends Controller
 {
     public function index(Request $request)
 {
-    $perPage = (int) $request->get('per_page', 20);
-    $allowed = [10, 20, 30, 50, 100];
+    $perPage = (int) $request->get('per_page', 10);
+    $allowed = [1, 10, 20, 30, 50, 100];
     if (!in_array($perPage, $allowed, true)) {
-        $perPage = 20;
+        $perPage = 10;
     }
 
     $query = Order::with(['buyer:id,companyname']) // 👈 load companyname
@@ -41,16 +41,16 @@ class OrderController extends Controller
                 'status' => $o->status,
                 'created_at' => $o->created_at->format('Y-m-d H:i'),
             ]),
+            // Rendered HTML (optional) — convenient if you want the server's pagination HTML
+            'links' => $orders->links()->render(),
+            // Useful pagination meta for client-side construction
             'meta' => [
                 'current_page' => $orders->currentPage(),
                 'last_page' => $orders->lastPage(),
+                'per_page' => $orders->perPage(),
+                'total' => $orders->total(),
                 'from' => $orders->firstItem(),
                 'to' => $orders->lastItem(),
-                'total' => $orders->total(),
-            ],
-            'links' => [
-                'prev' => $orders->previousPageUrl(),
-                'next' => $orders->nextPageUrl(),
             ],
         ]);
     }

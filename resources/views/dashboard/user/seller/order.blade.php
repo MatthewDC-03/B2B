@@ -1,149 +1,394 @@
 @extends('layouts.main')
 
 @section('main-content')
-
 <div class="w-full flex">
     <x-supplier-vertical-navbar />
-
     <div class="flex-1 px-4 md:px-6">
-        <!-- Header -->
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 space-y-3 md:space-y-0">
+        <div class="flex flex-col md:flex-row p-10 justify-between items-start md:items-center mb-4 space-y-3 md:space-y-0">
             <h1 class="text-2xl font-bold">Manage Orders</h1>
             <div class="flex items-center gap-3 w-full md:w-auto">
-                <input id="order-search" type="text" placeholder="Search by Order ID or Buyer..."
-                    class="w-full md:w-80 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                <select id="order-per-page"
-                    class="px-2 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    @foreach($allowedPerPage as $n)
-                        <option value="{{ $n }}" {{ $perPage==$n ? 'selected' : '' }}>{{ $n }} / page</option>
-                    @endforeach
-                </select>
+                <input id="order-search" type="text" placeholder="Search by Order ID or Buyer..." class="w-full md:w-80 px-3 py-2 border rounded focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
         </div>
 
-        <!-- Scrollable Table -->
-        <div class="overflow-y-auto max-h-[500px] border rounded-lg">
-            <table class="w-full border-collapse text-left text-sm">
-                <thead class="bg-indigo-500 text-white sticky top-0">
-                    <tr>
-                        <th class="p-3 border w-16">#</th>
-                        <th class="p-3 border">Order ID</th>
-                        <th class="p-3 border">Buyer</th>
-                        <th class="p-3 border">Status</th>
-                        <th class="p-3 border">Created</th>
-                        <th class="p-3 border">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="orders-tbody">
-    @foreach($orders as $order)
-        <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
-            <td class="p-3 border">{{ $orders->firstItem() + $loop->index }}</td>
-            <td class="p-3 border">{{ $order->id }}</td>
-            <td class="p-3 border">{{ $order->buyer->companyname ?? 'N/A' }}</td> <!-- 👈 updated -->
-            <td class="p-3 border">{{ ucfirst($order->status ?? 'pending') }}</td>
-            <td class="p-3 border">{{ $order->created_at->format('Y-m-d H:i') }}</td>
-            <td class="p-3 border">
-                <a href="{{ route('seller.orders.show',$order) }}" class="text-blue-600 hover:underline">View</a>
-            </td>
-        </tr>
-    @endforeach
-</tbody>
+    @if(session('success'))
+        <div class="bg-green-100 text-green-700 p-3 rounded mb-4">
+            {{ session('success') }}
+        </div>
+    @endif
 
-            </table>
+        <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+            <!-- Table container with fixed height and scroll -->
+            <div class="overflow-x-auto">
+                <div class="max-h-96 overflow-y-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-indigo-500 text-white sticky top-0">
+                            <tr>
+                                <th class="p-3 border-b border-indigo-400 font-medium w-16">#</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Order ID</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Buyer</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Status</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Created</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orders-tbody">
+                            @forelse($orders as $order)
+                                <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
+                                    <td class="p-3 border-b border-gray-200">{{ ($orders->firstItem() ?? 0) + $loop->index }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $order->id }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $order->buyer->companyname ?? 'N/A' }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ ucfirst($order->status ?? 'pending') }}</td>
+                                    <td class="p-3 border-b border-gray-200">{{ $order->created_at->format('Y-m-d H:i') }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        <a href="{{ route('seller.orders.show', $order) }}" class="text-blue-600 hover:underline">View</a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="p-3 text-center text-gray-500">No orders yet.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-t border-gray-200">
+                <div class="flex items-center gap-2">
+                    <label for="per-page" class="text-sm text-gray-700">Show:</label>
+                    <select id="per-page" class="px-3 py-2 border border-gray-300 rounded outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        @foreach(($allowedPerPage ?? [1,10,20,30,50,100]) as $n)
+                            <option value="{{ $n }}" {{ (isset($perPage) && (int)$perPage === (int)$n) ? 'selected' : '' }}>{{ $n }} per page</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div id="table-info" class="text-sm text-gray-700">
+                    @if($orders->total() > 0)
+                        Showing {{ $orders->firstItem() }} to {{ $orders->lastItem() }} of {{ $orders->total() }} orders
+                    @else
+                        No orders found
+                    @endif
+                </div>
+            </div>
         </div>
 
-        <!-- Pagination -->
         <div id="orders-pagination" class="mt-4">
-            {{ $orders->appends(['per_page'=>$perPage])->links() }}
+            <!-- Pagination will be dynamically generated by JavaScript -->
         </div>
-    </div>
-</div>
-@endsection
 
+    </div>
+ </div>
+@php
+    $ssrSeed = ($orders ?? collect())->map(function($o) {
+        return [
+            'id' => $o->id,
+            'companyname' => $o->buyer->companyname ?? 'N/A',
+            'status' => $o->status ?? 'pending',
+            'created_at' => $o->created_at->format('Y-m-d H:i'),
+        ];
+    })->values()->all();
+@endphp
 @push('scripts')
 <script>
-document.addEventListener("DOMContentLoaded", () => {
-    const searchInput = document.getElementById("order-search");
-    const perPageSelect = document.getElementById("order-per-page");
-    const tbody = document.getElementById("orders-tbody");
-    const pagination = document.getElementById("orders-pagination");
-    const baseUrl = `{{ route('seller.orders.index') }}`;
+document.addEventListener('DOMContentLoaded', () => {
+  const input = document.getElementById('order-search');
+  const tbody = document.getElementById('orders-tbody');
+  const pagination = document.getElementById('orders-pagination');
+  const perPageSel = document.getElementById('per-page');
+  const tableInfo = document.getElementById('table-info');
+  const indexUrl = `{{ route('seller.orders.index') }}`;
 
-    async function fetchOrders(page = 1) {
-        const q = searchInput.value.trim();
-        const perPage = perPageSelect.value;
-        const url = new URL(baseUrl, window.location.origin);
-        url.searchParams.set("page", page);
-        url.searchParams.set("per_page", perPage);
-        if (q) url.searchParams.set("q", q);
+  let xhr = null;
+  let searchTimeout = null;
+  let lastQuery = '';
+  const ssrSeed = @json($ssrSeed);
+  let localCache = Array.isArray(ssrSeed) ? ssrSeed : [];
+  let allOrders = [...localCache]; // Keep full dataset for client-side filtering
 
-        const res = await fetch(url, { headers: { "Accept": "application/json" } });
-        const data = await res.json();
+  function renderRows(items, meta = null){
+    if (!Array.isArray(items) || items.length === 0){
+      tbody.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-gray-500">No orders found.</td></tr>`;
+      return;
+    }
+    const currentPage = meta?.current_page ? Number(meta.current_page) : 1;
+    const perPage = meta?.per_page ? Number(meta.per_page) : Number(perPageSel.value) || items.length;
+    let html = '';
+    items.forEach((o, idx) => {
+      const zebra = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50';
+      const number = ((currentPage - 1) * perPage) + idx + 1;
+      html += `
+        <tr class="${zebra} hover:bg-gray-100">
+          <td class="p-3 border-b border-gray-200">${number}</td>
+          <td class="p-3 border-b border-gray-200">${o.id ?? ''}</td>
+          <td class="p-3 border-b border-gray-200">${o.companyname ?? 'N/A'}</td>
+          <td class="p-3 border-b border-gray-200">${o.status ?? 'pending'}</td>
+          <td class="p-3 border-b border-gray-200">${o.created_at ?? ''}</td>
+          <td class="p-3 border-b border-gray-200">
+            <a href="${indexUrl}/${o.id}" class="text-blue-600 hover:underline">View</a>
+          </td>
+        </tr>`;
+    });
+    tbody.innerHTML = html;
+  }
 
-        renderRows(data);
-        renderPagination(data);
+  // Smart pagination function - shows for any number of pages
+  function renderPagination(meta) {
+    if (!meta || Number(meta.last_page) <= 1) {
+      pagination.classList.add('hidden');
+      return;
     }
 
-    function renderRows(data) {
-    if (!data.data.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="p-3 text-center text-gray-500">No orders found.</td></tr>`;
-        return;
+    const currentPage = Number(meta.current_page);
+    const lastPage = Number(meta.last_page);
+    
+    let html = '<div class="flex items-center justify-center space-x-1">';
+    
+    // Previous button
+    if (currentPage > 1) {
+      html += `<button data-page="${currentPage - 1}" class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition">‹ Previous</button>`;
     }
-    tbody.innerHTML = data.data.map((o, idx) => {
-        const rowNum = data.meta.from + idx;
-        const zebra = idx % 2 === 0 ? "bg-white" : "bg-gray-50";
-        return `
-            <tr class="${zebra} hover:bg-gray-100">
-                <td class="p-3 border">${rowNum}</td>
-                <td class="p-3 border">${o.id}</td>
-                <td class="p-3 border">${o.companyname ?? "N/A"}</td> <!-- 👈 updated -->
-                <td class="p-3 border">${o.status ?? "pending"}</td>
-                <td class="p-3 border">${o.created_at}</td>
-                <td class="p-3 border">
-                    <a href="/seller/orders/${o.id}" class="text-blue-600 hover:underline">View</a>
-                </td>
-            </tr>
-        `;
-    }).join("");
-}
-
-
-    function renderPagination(data) {
-        let html = `<div class="flex flex-wrap gap-2">`;
-
-        // Previous
-        if (data.links.prev) {
-            html += `<button data-page="${data.meta.current_page - 1}" class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100">&laquo; Prev</button>`;
+    
+    // Smart page number display
+    if (lastPage <= 10) {
+      // Show all pages if 10 or fewer
+      for (let i = 1; i <= lastPage; i++) {
+        if (i === currentPage) {
+          html += `<button class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md">${i}</button>`;
         } else {
-            html += `<span class="px-3 py-1 rounded border text-gray-400">&laquo; Prev</span>`;
+          html += `<button data-page="${i}" class="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition">${i}</button>`;
         }
+      }
+    } else {
+      // Smart truncation for many pages
+      const showPages = [];
+      
+      // Always show first page
+      showPages.push(1);
+      
+      // Add ellipsis if needed
+      if (currentPage > 4) {
+        showPages.push('...');
+      }
+      
+      // Show pages around current page
+      const start = Math.max(2, currentPage - 1);
+      const end = Math.min(lastPage - 1, currentPage + 1);
+      
+      for (let i = start; i <= end; i++) {
+        if (!showPages.includes(i)) {
+          showPages.push(i);
+        }
+      }
+      
+      // Add ellipsis if needed
+      if (currentPage < lastPage - 3) {
+        if (!showPages.includes('...')) showPages.push('...');
+      }
+      
+      // Always show last page
+      if (!showPages.includes(lastPage)) {
+        showPages.push(lastPage);
+      }
+      
+      // Render the pages
+      showPages.forEach(page => {
+        if (page === '...') {
+          html += `<span class="px-3 py-2 text-sm text-gray-400">...</span>`;
+        } else if (page === currentPage) {
+          html += `<button class="px-3 py-2 text-sm font-medium text-white bg-indigo-600 rounded-md">${page}</button>`;
+        } else {
+          html += `<button data-page="${page}" class="px-3 py-2 text-sm text-gray-700 hover:bg-gray-100 rounded-md transition">${page}</button>`;
+        }
+      });
+    }
+    
+    // Next button
+    if (currentPage < lastPage) {
+      html += `<button data-page="${currentPage + 1}" class="px-3 py-2 text-sm text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-md transition">Next ›</button>`;
+    }
+    
+    html += '</div>';
+    pagination.innerHTML = html;
+    pagination.classList.remove('hidden');
+    
+    // Bind click events
+    pagination.querySelectorAll('button[data-page]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        fetchOrders(input.value.trim(), parseInt(btn.dataset.page));
+      });
+    });
+  }
 
-        // Pages
-        for (let i = 1; i <= data.meta.last_page; i++) {
-            if (i === data.meta.current_page) {
-                html += `<span class="px-3 py-1 rounded bg-indigo-600 text-white font-semibold shadow-sm">${i}</span>`;
-            } else {
-                html += `<button data-page="${i}" class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100">${i}</button>`;
+  // Update table info
+  function updateTableInfo(meta) {
+    if (!tableInfo || !meta) return;
+    
+    const fromItem = meta.from || ((meta.current_page - 1) * meta.per_page + 1);
+    const toItem = meta.to || Math.min(meta.current_page * meta.per_page, meta.total);
+    
+    if (meta.total > 0) {
+      tableInfo.textContent = `Showing ${fromItem} to ${toItem} of ${meta.total} orders`;
+    } else {
+      tableInfo.textContent = 'No orders found';
+    }
+  }
+
+
+  function fetchOrders(q = '', page = 1) {
+    try {
+      if (xhr && xhr.readyState !== 4) xhr.abort();
+
+      const url = new URL(indexUrl, window.location.origin);
+      if (q) url.searchParams.set('q', q);
+      url.searchParams.set('per_page', perPageSel.value);
+      if (page) url.searchParams.set('page', page);
+
+      xhr = new XMLHttpRequest();
+      xhr.open('GET', url.toString(), true);
+      xhr.setRequestHeader('Accept', 'application/json');
+      xhr.responseType = 'json';
+
+      // loading state on pagination area
+      pagination?.classList.add('opacity-50', 'pointer-events-none');
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        pagination?.classList.remove('opacity-50', 'pointer-events-none');
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          const res = xhr.response || {};
+          // support two shapes:
+          // 1) { data: [...], meta: {...}, links: '<nav>...</nav>' }
+          // 2) Laravel paginator toArray shape: { current_page, data: [...], last_page, per_page, total ... }
+          let items = [];
+          let meta = null;
+
+          if (Array.isArray(res.data)) {
+            items = res.data;
+            meta = res.meta ?? {
+              current_page: res.current_page ?? page,
+              last_page: res.last_page ?? 1,
+              per_page: res.per_page ?? Number(perPageSel.value),
+              total: res.total ?? items.length,
+            };
+          } else if (Array.isArray(res)) {
+            items = res;
+          }
+
+          // Update cache only when query matches lastQuery to avoid race updates
+          if (q === lastQuery) {
+            localCache = items;
+            // If this is a search result, don't update allOrders (keep original full dataset)
+            // If this is clearing search (empty q), update allOrders with fresh full dataset
+            if (!q || q.length === 0) {
+              allOrders = [...items];
             }
-        }
+          }
 
-        // Next
-        if (data.links.next) {
-            html += `<button data-page="${data.meta.current_page + 1}" class="px-3 py-1 rounded border text-gray-700 hover:bg-gray-100">Next &raquo;</button>`;
+          renderRows(items, meta);
+          updateTableInfo(meta);
+          renderPagination(meta);
         } else {
-            html += `<span class="px-3 py-1 rounded border text-gray-400">Next &raquo;</span>`;
+          // network or server error — optionally show SSR pagination fallback
+          // keep existing SSR markup if any
+          console.error("Failed fetching orders:", xhr.status, xhr.statusText);
         }
+      };
 
-        html += `</div>`;
-        pagination.innerHTML = html;
-
-        pagination.querySelectorAll("button[data-page]").forEach(btn => {
-            btn.addEventListener("click", () => fetchOrders(parseInt(btn.dataset.page)));
-        });
+      xhr.send();
+    } catch (e) {
+      console.error(e);
     }
+  }
 
-    searchInput.addEventListener("input", () => fetchOrders(1));
-    perPageSelect.addEventListener("change", () => fetchOrders(1));
+  // Real-time client-side filtering for instant results
+  function filterOrdersInstantly(query) {
+    if (!query || query.length === 0) {
+      return allOrders;
+    }
+    
+    const searchTerms = query.toLowerCase().split(' ').filter(term => term.length > 0);
+    
+    return allOrders.filter(order => {
+      const searchableText = [
+        order.id?.toString() || '',
+        order.companyname || '',
+        order.status || ''
+      ].join(' ').toLowerCase();
+      
+      return searchTerms.every(term => searchableText.includes(term));
+    });
+  }
+  
+  // Handle input typing with real-time filtering
+  function handleInput() {
+    const q = input.value.trim();
+    lastQuery = q;
+    
+    // Clear previous timeout
+    if (searchTimeout) {
+      clearTimeout(searchTimeout);
+    }
+    
+    // Instant client-side filtering
+    const filteredOrders = filterOrdersInstantly(q);
+    
+    // Calculate pagination for filtered results
+    const perPage = Number(perPageSel.value);
+    const totalPages = Math.ceil(filteredOrders.length / perPage);
+    const currentPageData = filteredOrders.slice(0, perPage); // Show first page of results
+    
+    const meta = {
+      current_page: 1,
+      last_page: totalPages,
+      per_page: perPage,
+      total: filteredOrders.length,
+      from: filteredOrders.length > 0 ? 1 : 0,
+      to: Math.min(perPage, filteredOrders.length)
+    };
+    
+    // Update UI instantly
+    renderRows(currentPageData, meta);
+    updateTableInfo(meta);
+    renderPagination(meta);
+    
+    // Debounced server call for authoritative results (300ms delay)
+    searchTimeout = setTimeout(() => {
+      if (q === input.value.trim()) { // Only if search hasn't changed
+        fetchOrders(q, 1);
+      }
+    }, 300);
+  }
+
+  // Initialize with current page data
+  const initialMeta = {
+    current_page: {{ $orders->currentPage() ?? 1 }},
+    last_page: {{ $orders->lastPage() ?? 1 }},
+    per_page: {{ $perPage ?? 10 }},
+    total: {{ $orders->total() ?? 0 }},
+    from: {{ $orders->firstItem() ?? 0 }},
+    to: {{ $orders->lastItem() ?? 0 }}
+  };
+  
+  // Show initial pagination and table info
+  updateTableInfo(initialMeta);
+  renderPagination(initialMeta);
+
+  // Event listeners
+  input.addEventListener('input', handleInput);
+  
+  perPageSel.addEventListener('change', () => {
+    const currentQuery = input.value.trim();
+    if (currentQuery) {
+      // If searching, re-apply the current search with new per-page setting
+      handleInput();
+    } else {
+      // If not searching, fetch fresh data with new per-page setting
+      fetchOrders('', 1);
+    }
+  });
 });
 </script>
 @endpush
+
+@endsection
