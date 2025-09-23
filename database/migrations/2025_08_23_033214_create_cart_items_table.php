@@ -27,7 +27,9 @@ return new class extends Migration
             $table->integer('quantity');
             $table->timestamps();
         });
+
     }
+
 
     /**
      * Reverse the migrations.

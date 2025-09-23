@@ -16,6 +16,9 @@ class AuthServiceProvider extends ServiceProvider
      */
     protected $policies = [
         Products::class => ProductPolicy::class,
+        \App\Models\Invoice::class => \App\Policies\InvoicePolicy::class,
+        \App\Models\Order::class => \App\Policies\OrderPolicy::class,
+
     ];
 
     /**
@@ -25,6 +28,9 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
+        Gate::before(function ($user, $ability) {
+        return $user->role === 'super_admin' ? true : null;
+    });
         // Example Gate (optional):
         // Gate::define('admin-only', fn($user) => $user->is_admin);
     }

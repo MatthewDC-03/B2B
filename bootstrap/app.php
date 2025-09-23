@@ -17,13 +17,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'is.admin' => \App\Http\Middleware\IsAdmin::class,
                 'prevent-back-history' => \App\Http\Middleware\PreventBackHistory::class,
+            'redirectIfAuthenticated'=> \App\Http\Middleware\RedirectIfAuthenticated::class,
 
         ]);
 
      $middleware->web([
             \App\Http\Middleware\SessionTimeout::class,
             \App\Http\Middleware\RegenerateSession::class,
-
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
