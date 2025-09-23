@@ -31,6 +31,15 @@ class EventServiceProvider extends ServiceProvider
         //  Order Placed Event Listener
      \App\Events\OrderPlaced::class 
      => [\App\Listeners\SendOrderNotification::class,],
+     // Order Accepted -> notify buyer
+     \App\Events\OrderAccepted::class
+     => [\App\Listeners\SendOrderAcceptedNotification::class,],
+     // Order Rejected -> notify buyer
+     \App\Events\OrderRejected::class
+     => [\App\Listeners\SendOrderRejectedNotification::class,],
+     // Message Sent -> notify receiver
+     \App\Events\MessageSent::class
+     => [\App\Listeners\SendMessageNotification::class,],
     ];
 
     
