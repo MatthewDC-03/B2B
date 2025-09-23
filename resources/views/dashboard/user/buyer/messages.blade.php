@@ -507,10 +507,32 @@ chatInput?.addEventListener('keydown', (e) => {
 
     // Initial wire-up for SSR list
     wireSellerButtons();
-    // Attempt to auto-open first SSR card if present and none selected yet
-    if (!selectedOrderId) {
-        const firstSSR = document.querySelector('.seller-card');
-        if (firstSSR) openThreadFromCard(firstSSR);
+    
+    // Check for seller_id URL parameter to auto-select
+    const urlParams = new URLSearchParams(window.location.search);
+    const preSelectSellerId = urlParams.get('seller_id');
+    
+    if (preSelectSellerId) {
+        // Find the seller card with matching seller_id
+        const targetCard = document.querySelector(`.seller-card[data-thread-id="${preSelectSellerId}"]`);
+        if (targetCard) {
+            // Auto-select this seller's conversation
+            openThreadFromCard(targetCard);
+            // Clean up URL by removing seller_id parameter
+            urlParams.delete('seller_id');
+            const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+            window.history.replaceState({}, '', newUrl);
+        } else if (!selectedOrderId) {
+            // If target seller not found, fall back to first card
+            const firstSSR = document.querySelector('.seller-card');
+            if (firstSSR) openThreadFromCard(firstSSR);
+        }
+    } else {
+        // Attempt to auto-open first SSR card if present and none selected yet
+        if (!selectedOrderId) {
+            const firstSSR = document.querySelector('.seller-card');
+            if (firstSSR) openThreadFromCard(firstSSR);
+        }
     }
 
     // Poll for new messages on the open thread every 5 seconds
