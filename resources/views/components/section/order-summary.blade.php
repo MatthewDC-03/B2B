@@ -11,7 +11,7 @@
   <div class="relative flex items-center justify-between mb-2 lg:mb-4">
     <h1 class="text-lg lg:text-2xl text-[#1E1E1E] font-semibold">Order Summary (<span id="summary-count">0</span>)</h1>
   </div>
-  
+
   <div>
   <div id="summary-content" class="hidden lg:block">
     <div id="summary-groups" class="block lg:space-y-4">
@@ -28,14 +28,14 @@
         <p class="text-gray-700 mb-4 font-semibold text-base lg:text-xl">Total: </p>
         <span id="total-grand" class=" font-bold text-indigo-500 text-base lg:text-xl">₱0.00</span>
         </div>
-        <form class="w-full" id="request-order-form" method="POST" action="{{ route('buyer.orders.store', ['id' => auth()->id()]) }}">
-            @csrf
-            <x-button
-            placeholder="Request Order"
-            type="submit"
-            id="request-order-btn"
-            />
-        </form>
+   <form class="w-full" id="request-order-form" method="POST" action="{{ route('buyer.orders.store', ['id' => auth()->id()]) }}">
+    @csrf
+    <x-button
+        placeholder="Request Order"
+        type="submit"
+        id="request-order-btn"
+    />
+</form>
     </div>
   </div>
   </div>
@@ -62,7 +62,7 @@
         // If it will show after click, indicate collapse with down arrow; otherwise up
         setIcon(willShow);
       });
-      // Build payload directly from checked cart items (no globals)
+      // Build payload directly from checked cart items (multi-seller supported)
       window.buildOrderPayload = function(){
         console.debug('[Order] buildOrderPayload: start');
         const checked = document.querySelectorAll('.item-checkbox:checked');
@@ -70,11 +70,6 @@
           console.debug('[Order] no checked items');
           return null;
         }
-
-        // Determine seller from first checked item's company card
-        const firstRow = checked[0].closest('li');
-        const companyCard = firstRow?.closest('[data-company-name]');
-        const sellerId = Number(companyCard?.getAttribute('data-seller-id') || 0);
 
         const items = Array.from(checked).map(cb => {
           const row = cb.closest('li');
@@ -99,9 +94,10 @@
         const totalText = document.getElementById('total-grand')?.textContent || '0';
         const totalAmount = Number(String(totalText).replace(/[^0-9.]/g, '')) || 0;
 
-        console.debug('[Order] buildOrderPayload: from checked items', { sellerId, totalAmount, items });
-        if (!sellerId || items.length === 0) return null;
-        return { seller_id: sellerId, total_amount: totalAmount, items };
+        console.debug('[Order] buildOrderPayload: from checked items', { totalAmount, items });
+        if (items.length === 0) return null;
+        // seller_id is intentionally omitted to allow multi-seller checkout; backend derives sellers per product
+        return { total_amount: totalAmount, items };
       }
 
       const form = document.getElementById('request-order-form');
@@ -114,17 +110,10 @@
           }
           // Build payload
           const payload = window.buildOrderPayload ? window.buildOrderPayload() : null;
+          // If no payload (no checked items), let the submit proceed.
+          // The server will fallback to the entire cart per the new logic.
           if (!payload) {
-            e.preventDefault();
-            const groupsRoot = document.getElementById('summary-groups');
-            const itemNodes = groupsRoot ? groupsRoot.querySelectorAll('[data-product-id]') : [];
-            const totalText = document.getElementById('total-grand')?.textContent || '0';
-            console.debug('[Order] submit blocked: no payload', {
-              summaryGroupsExists: Boolean(groupsRoot),
-              itemNodesCount: itemNodes.length || 0,
-              totalGrandText: totalText
-            });
-            return window.toast && window.toast.error ? window.toast.error('No items to order') : alert('No items to order');
+            console.debug('[Order] proceeding without explicit payload; server will fallback to cart');
           }
 
           // Disable selected items in cart and summary to prevent further interaction
@@ -153,23 +142,18 @@
           const prev = form.querySelectorAll('.__order-hidden');
           prev.forEach(n => n.remove());
 
-          // Append seller_id and total_amount
-          const sellerInput = document.createElement('input');
-          sellerInput.type = 'hidden';
-          sellerInput.name = 'seller_id';
-          sellerInput.value = String(payload.seller_id);
-          sellerInput.className = '__order-hidden';
-          form.appendChild(sellerInput);
+          // Optionally append total_amount (backend will recompute per seller; this is informational)
+          if (typeof payload.total_amount === 'number') {
+            const totalInput = document.createElement('input');
+            totalInput.type = 'hidden';
+            totalInput.name = 'total_amount';
+            totalInput.value = String(payload.total_amount);
+            totalInput.className = '__order-hidden';
+            form.appendChild(totalInput);
+          }
 
-          const totalInput = document.createElement('input');
-          totalInput.type = 'hidden';
-          totalInput.name = 'total_amount';
-          totalInput.value = String(payload.total_amount);
-          totalInput.className = '__order-hidden';
-          form.appendChild(totalInput);
-
-          // Append items[*]
-          (payload.items || []).forEach(function(item, idx){
+          // Append items[*] when payload exists
+          (payload && payload.items ? payload.items : []).forEach(function(item, idx){
             const pid = document.createElement('input');
             pid.type = 'hidden';
             pid.name = `items[${idx}][product_id]`;

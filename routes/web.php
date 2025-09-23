@@ -15,15 +15,14 @@ use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\AttributeValueController;
 use App\Http\Controllers\Admin\CategoryController;
 
+
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
-use App\Http\Controllers\BuyerOrderController;
 use App\Http\Controllers\OrderController;
-use App\Http\Controllers\Buyer\OrderController as BuyerOrderStoreController;
 use App\Http\Controllers\OrderMessageController;
 
 use Illuminate\Http\Request;
@@ -33,6 +32,58 @@ use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
 
+
+#region Admin
+//NOTES: add auth or is_admin middleware for security
+
+// ----------------------------
+// ADMIN ROUTES
+// ----------------------------
+Route::prefix('dashboard/admin')
+    ->middleware(['is.admin', 'prevent-back-history'])
+    ->name('dashboard.admin.')
+    ->group(function () {
+        // Admin dashboard routes
+        Route::get('/', [AdminController::class, 'adminPage'])->name('page');
+        Route::get('/logs', [AdminController::class, 'showLogs'])->name('logs');
+        Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('user.table');
+        Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('user.approve');
+        Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('user.disapprove');
+
+        // Resource routes
+        Route::resource('categories', CategoryController::class);
+        Route::resource('attributes', AttributeController::class);
+        Route::resource('attributes.values', AttributeValueController::class)->shallow();
+    });
+
+
+
+Route::get('/force-logout', function (Request $request) {
+    Auth::logout();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')
+        ->withErrors(['sessiontimeoutinactivity' => 'You have been logged out due to inactivity.']);
+})->name('force.logout');
+
+
+Route::get('/session-check', function () {
+    return response()->json([
+        'authenticated' => auth()->check()
+    ]);
+});
+
+
+Route::get('/debug-auth', function() {
+    return [
+        'user' => auth()->user(),
+        'id' => auth()->id()
+    ];
+});
+#endregion
+
+#region LOGIN-and-SIGNUP
 // LOGIN
 Route::post('/login-attempt', function(Request $request) {
     if ($request->input('login-type') === 'administrator') {
@@ -45,8 +96,6 @@ Route::post('/login-attempt', function(Request $request) {
 Route::get('/', [LoginController::class, 'showLogin'])->name('login.attempt');
 Route::post('/', [LoginController::class, 'login'])->name('login');
 
-Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
-Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout.admin');
 
 // SIGNUP
 Route::get('/signup', [RegistrationController::class, 'showSignup'])->name('auth.signupform');
@@ -63,6 +112,9 @@ Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'
 Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->name('forgot-password.send');
 Route::get('/reset-password', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
 Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->name('password.update');
+
+#endregion
+
 
 // NOTIFICATIONS
 Route::middleware(['auth'])->group(function () {
@@ -85,23 +137,11 @@ Route::middleware(['auth'])->group(function () {
         ->name('notifications.destroy');
 });
 
-// ----------------------------
-// ADMIN ROUTES
-// ----------------------------
-Route::prefix('dashboard/admin')
-    ->middleware('is.admin')
-    ->group(function () {
-        Route::get('/', [AdminController::class, 'adminPage'])->name('admin.page');
-        Route::get('/logs', [AdminController::class, 'showLogs'])->name('admin.logs');
-        Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('admin.user.table');
-        Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('admin.user.approve');
-        Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('admin.user.disapprove');
-    });
-
+#region User
 // ----------------------------
 // USER ROUTES
 // ----------------------------
-Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
+Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
     // Submit a review
     Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
         ->name('product.reviews.store');
@@ -137,8 +177,6 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/messages', [UserController::class, 'messages'])
         ->name('buyer.messages.index');
 
-
-
           // Company Profile
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
@@ -154,23 +192,48 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
         Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
         Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
 
+        Route::get('/orders', [\App\Http\Controllers\SupplierOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [\App\Http\Controllers\SupplierOrderController::class, 'show'])->name('orders.show');
 
-    Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
-    Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
-    // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+        // Seller actions: approve/reject/ship/complete order
+        Route::post('/orders/{order}/approve', [\App\Http\Controllers\OrderController::class, 'approve'])->name('orders.approve');
+        Route::post('/orders/{order}/reject', [\App\Http\Controllers\OrderController::class, 'reject'])->name('orders.reject');
+        Route::post('/orders/{order}/ship', [\App\Http\Controllers\OrderController::class, 'ship'])->name('orders.ship');
+        Route::post('/orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
+
+        // Supplier invoices
+        Route::get('/invoices', [\App\Http\Controllers\Supplier\InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('/invoices/{invoice}', [\App\Http\Controllers\Supplier\InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Supplier\InvoiceController::class, 'download'])->name('invoices.download');
     });
-});
 
-   // User order page
-    Route::middleware(['auth:web'])->prefix('user/{id}')->group(function () {
-    Route::get('/orders', [BuyerOrderController::class, 'index'])->name('buyer.orders.index');
-    Route::get('/orders/{idOrder}', [BuyerOrderController::class, 'show'])->name('buyer.orders.show');
-    Route::post('/orders', [BuyerOrderStoreController::class, 'store'])->name('buyer.orders.store');
+    // Buyer order page
+Route::prefix('user')->group(function () {
+    Route::get('/orders/page', action: [\App\Http\Controllers\Buyer\OrderController::class, 'index'])->name('buyer.orders.index');
+    Route::get('/orders/{order}', [\App\Http\Controllers\Buyer\OrderController::class, 'show'])->name('buyer.orders.show');
+    Route::post('/orders', [\App\Http\Controllers\Buyer\OrderController::class, 'store'])->name('buyer.orders.store');
+
+    Route::post('/orders/{order}/cancel', [\App\Http\Controllers\Buyer\OrderController::class, 'cancel'])->name('buyer.orders.cancel');
+
+    // Buyer invoices
+    Route::get('/invoices', [\App\Http\Controllers\Buyer\InvoiceController::class, 'index'])->name('buyer.invoices.index');
+    Route::get('/invoices/{invoice}', [\App\Http\Controllers\Buyer\InvoiceController::class, 'show'])->name('buyer.invoices.show');
+    Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Buyer\InvoiceController::class, 'download'])->name('buyer.invoices.download');
+
     // Send a message by resolving order from buyer_id (route {id}) and seller_id (query/body)
     Route::post('/orders/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.storeBySeller');
     Route::get('/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
+    });
+
 });
+
+
+
+#endregion
+
+
+
 
 
 // ----------------------------
@@ -191,32 +254,11 @@ Route::get('Api/cities/{state_id}', function ($state_id) {
 });
 
 
-#region Admin
-//NOTES: add auth or is_admin middleware for security
-Route::prefix('dashboard.admin')
-    ->middleware(['is.admin', 'prevent-back-history'])
-    ->name('dashboard.admin.')
-    ->group(function () {
-        Route::resource('categories', CategoryController::class);
-        Route::resource('attributes', AttributeController::class);
-        Route::resource('attributes.values', AttributeValueController::class)->shallow();
-    });
 
 
+
+#region Logout
+//LOGOUT
+Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
+Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout.admin');
 #endregion
-
-Route::get('/force-logout', function (Request $request) {
-    Auth::logout();
-    $request->session()->invalidate();
-    $request->session()->regenerateToken();
-
-    return redirect()->route('login')
-        ->withErrors(['sessiontimeoutinactivity' => 'You have been logged out due to inactivity.']);
-})->name('force.logout');
-
-
-Route::get('/session-check', function () {
-    return response()->json([
-        'authenticated' => auth()->check()
-    ]);
-});

@@ -14,17 +14,17 @@
     <div class="flex justify-center items-center gap-1 lg:gap-4">
         {{-- Checkbox --}}
         <label class="relative inline-flex items-center cursor-pointer">
-            <input 
-              type="checkbox" 
-              class="peer hidden item-checkbox" 
+            <input
+              type="checkbox"
+              class="peer hidden item-checkbox"
               data-price="{{ $price }}"
             >
             <input type="hidden" id="hidden-sub-total">
-          
+
             <div class="w-5 h-5 lg:h-7 lg:w-7 rounded-full bg-white border-2 border-gray-400 peer-checked:bg-blue-600 peer-checked:border-blue-600 flex items-center justify-center transition">
                 <img class="w-2 h-2 lg:w-4 lg:h-4" src="{{ asset('svg/check.svg')}}" alt="" srcset="">
             </div>
-          </label>
+        </label>
 
         <div class="w-fit flex justify-center items-center h-fit lg:h-26 flex gap-1 lg:gap-4">
             <img class="h-16 w-16 lg:h-26 lg:w-26 rounded-md " src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="">
