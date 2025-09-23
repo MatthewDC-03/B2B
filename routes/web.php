@@ -159,6 +159,18 @@ Route::middleware(['auth:web',  'prevent-back-history'])->group(function () {
     Route::get('/orders/{order}', [OrderController::class, 'show'])->name('orders.show');
     // Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
     });
+
+    // Seller Messages routes (outside seller prefix to match controller expectations)
+    Route::get('/user/{id}/seller/messages', [SupplierDashboardController::class, 'messages'])
+        ->name('seller.messages.index');
+    
+    // Load messages between seller and a specific buyer
+    Route::get('/user/{sellerId}/seller/messages/{buyerId}', [SupplierDashboardController::class, 'getMessages'])
+        ->name('seller.messages.get');
+    
+    // Send a message from seller to a buyer
+    Route::post('/user/{sellerId}/seller/messages', [SupplierDashboardController::class, 'storeMessage'])
+        ->name('seller.messages.store');
 });
 
    // User order page
