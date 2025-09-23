@@ -9,17 +9,16 @@ use App\Events\MessageSent;
 
 class OrderMessageController extends Controller
 {
-    public function index(Request $request, $id, Order $order)
+    public function index(Request $request, Order $order)
     {
-        // Fetch ALL messages between this buyer and seller across all orders
-        // If a seller_id is provided via query, use it with the route buyer id; otherwise fallback to the bound order
+        // Extract buyer and seller IDs from the order
+        $buyerId = $order->buyer_id;
+        $sellerId = $order->seller_id;
+        
+        // Check if seller_id is provided via query parameter (for flexibility)
         $querySellerId = $request->query('seller_id');
         if ($querySellerId) {
-            $buyerId = (int) $id;
             $sellerId = (int) $querySellerId;
-        } else {
-            $buyerId = $order->buyer_id;
-            $sellerId = $order->seller_id;
         }
 
         $after = $request->query('after');
@@ -55,39 +54,18 @@ class OrderMessageController extends Controller
         return response()->json($messages);
     }
 
-    public function store(Request $request, $id, Order $order)
+    public function store(Request $request, Order $order)
     {
-        // If order is not bound (when using POST /user/{id}/orders/messages), resolve by seller_id
-        $requestedSellerId = $request->input('seller_id') ?? $request->query('seller_id');
-        if (!$order) {
-            if (!$requestedSellerId) {
-                return response()->json(['message' => 'seller_id is required'], 422);
-            }
-            $order = Order::where('buyer_id', $id)
-                ->where('seller_id', (int) $requestedSellerId)
-                ->latest('id')
-                ->first();
-
-            if (!$order) {
-                return response()->json(['message' => 'Order not found for the specified buyer and seller.'], 404);
-            }
-        }
-
         $validated = $request->validate([
             'message' => 'required|string|max:5000',
         ]);
 
         $senderId = auth()->id();
-        // Prefer explicit seller_id if provided; fall back to order's counterpart
-        if ($requestedSellerId) {
-            $receiverId = (int) $requestedSellerId;
-            if ($receiverId === $senderId) {
-                // If the sender is the seller, then receiver should be the buyer
-                $receiverId = (int) $id; // route buyer id
-            }
-        } else {
-            $receiverId = $order->buyer_id === $senderId ? $order->seller_id : $order->buyer_id;
-        }
+        $buyerId = $order->buyer_id;
+        $sellerId = $order->seller_id;
+        
+        // Determine receiver based on who is sending
+        $receiverId = ($senderId === $buyerId) ? $sellerId : $buyerId;
 
         $message = OrderMessage::create([
             'order_id' => $order->id,

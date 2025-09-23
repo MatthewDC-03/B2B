@@ -239,7 +239,6 @@ Route::prefix('user')->group(function () {
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
     });
 
-});
 
 
 

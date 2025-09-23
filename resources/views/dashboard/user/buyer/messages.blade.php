@@ -328,8 +328,8 @@ async function loadMessages(orderId, sellerId){
         isLoadingThread = true;
         chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
         const url = sellerId
-            ? `/user/${requestUserId}/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
-            : `/user/${requestUserId}/orders/${orderId}/messages`;
+            ? `/user/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
+            : `/user/orders/${orderId}/messages`;
         const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to load messages');
         const data = await res.json();
@@ -372,7 +372,7 @@ async function loadMessages(orderId, sellerId){
 async function loadNewMessages(){
     if (isLoadingThread || !selectedOrderId || !selectedSellerId || !lastMessageAt) return;
     try {
-        const url = `/user/${requestUserId}/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
+        const url = `/user/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
         const res = await fetch(url);
         if (!res.ok) return;
         const data = await res.json();
@@ -444,7 +444,7 @@ chatForm?.addEventListener('submit', async (e) => {
     const sendBtn = chatForm.querySelector('button[type="submit"]');
     try {
         if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
-        const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`, {
+        const res = await fetch(`/user/orders/${orderId}/messages`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
