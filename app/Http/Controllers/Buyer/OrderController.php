@@ -6,6 +6,9 @@ use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\User;
 use App\Http\Controllers\Controller;
+use App\Events\OrderAccepted;
+use App\Events\OrderRejected;
+use App\Events\OrderPlaced;
 
 class OrderController extends Controller
 {
@@ -46,6 +49,9 @@ class OrderController extends Controller
                 'total_price' => $total,
             ]);
         }
+
+        // Fire event so seller receives a notification about the new order
+        event(new OrderPlaced($order));
 
         // Remove only the specific ordered cart items
         try {
@@ -100,23 +106,45 @@ class OrderController extends Controller
             ]);
     }
 
-public function confirm($orderId)
-{
-    $order = Order::findOrFail($orderId);
+    public function confirm($orderId)
+    {
+        $order = Order::findOrFail($orderId);
 
-    if ($order->seller_id !== auth()->id()) {
-        return response()->json(['error' => 'Unauthorized'], 403);
+        if ($order->seller_id !== auth()->id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $order->update(['status' => 'confirmed']);
+
+        // Dispatch event so buyers get notified
+        event(new OrderAccepted($order));
+
+        // Notify buyer
+        $buyer = User::find($order->buyer_id);
+        // $buyer->notify(new \App\Notifications\OrderConfirmedNotification($order));
+
+        return response()->json([
+            'message' => 'Order confirmed successfully',
+            'order' => $order,
+        ]);
     }
 
-    $order->update(['status' => 'confirmed']);
+    public function reject($orderId)
+    {
+        $order = Order::findOrFail($orderId);
 
-    // Notify buyer
-    $buyer = User::find($order->buyer_id);
-    // $buyer->notify(new \App\Notifications\OrderConfirmedNotification($order));
+        if ($order->seller_id !== auth()->id()) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
 
-    return response()->json([
-        'message' => 'Order confirmed successfully',
-        'order' => $order,
-    ]);
-}
+        $order->update(['status' => 'rejected']);
+
+        // Dispatch event so buyers get notified
+        event(new OrderRejected($order));
+
+        return response()->json([
+            'message' => 'Order rejected successfully',
+            'order' => $order,
+        ]);
+    }
 }

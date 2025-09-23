@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderMessage;
 use Illuminate\Http\Request;
+use App\Events\MessageSent;
 
 class OrderMessageController extends Controller
 {
@@ -94,6 +95,9 @@ class OrderMessageController extends Controller
             'receiver_id' => $receiverId,
             'message' => $validated['message'],
         ]);
+
+        // Fire event to trigger a notification to the receiver
+        event(new MessageSent($message));
 
         return response()->json([
             'id' => $message->id,
