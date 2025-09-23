@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class OrderItem extends Model
 {
+    use HasFactory;
 
-   protected $fillable = [
+    protected $fillable = [
         'order_id',
         'product_id',
         'product_name',
@@ -16,14 +18,14 @@ class OrderItem extends Model
         'total_price',
     ];
 
+    // Relationships
     public function order()
     {
-        return $this->belongsTo(Order::class);
+        return $this->belongsTo(Order::class, 'order_id');
     }
 
     public function product()
     {
-        return $this->belongsTo(Products::class);
+        return $this->belongsTo(Products::class); // corrected class name
     }
 }
-

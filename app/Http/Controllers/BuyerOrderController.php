@@ -3,14 +3,14 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Models\orders;
+use App\Models\Order;
 
 class BuyerOrderController extends Controller
 {
     public function index()
     {
         // Get the logged-in buyer's orders
-        $orders = orders::with(['items.product', 'seller'])
+        $orders = Order::with(['items.product', 'seller'])
             ->where('buyer_id', Auth::id())
             ->orderBy('created_at', 'desc')
             ->get();
@@ -20,7 +20,7 @@ class BuyerOrderController extends Controller
 
     public function show($id)
     {
-        $order = orders::with(['items.product', 'seller'])
+        $order = Order::with(['items.product', 'seller'])
             ->where('buyer_id', Auth::id())
             ->findOrFail($id);
 

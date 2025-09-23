@@ -4,123 +4,58 @@ namespace App\Http\Controllers\Buyer;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
-use App\Models\User;
 use App\Models\OrderItem;
-use App\Models\Products;
 use App\Models\CartItem;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use App\Models\Carts;
 
 class OrderController extends Controller
 {
     /**
-     * Display all orders of the authenticated buyer
+     * Display all orders for the authenticated buyer
      */
-    public function index($id)
+    public function index(Request $request)
     {
-        $user = auth()->user();
-    }
+        $this->authorize('viewAny', Order::class);
 
-    public function store(Request $request)
-    {
-        $validated = $request->validate([
-            'seller_id' => 'required|exists:users,id',
-            'total_amount' => 'required|numeric',
-            'items' => 'required|array|min:1',
-            'items.*.product_id' => 'required|exists:products,id',
-            'items.*.quantity' => 'required|integer|min:1',
-            'items.*.unit_price' => 'required|numeric|min:0',
-            'items.*.total_price' => 'nullable|numeric|min:0',
-            'items.*.product_name' => 'nullable|string',
-            'items.*.product_variant_id' => 'nullable|integer|exists:product_variants,id',
-            'items.*.cart_item_id' => 'nullable|integer',
-        ]);
+        $query = auth()->user()->buyerOrders()
+            ->with(['items.product.seller', 'seller', 'invoice']);
 
-        $order = Order::create([
-            'buyer_id' => auth()->id(),
-            'seller_id' => $validated['seller_id'],
-            'total_amount' => $validated['total_amount'],
-            'status' => 'pending',
-        ]);
-
-        foreach ($validated['items'] as $item) {
-            $unit = (float)($item['unit_price'] ?? 0);
-            $qty = (int)($item['quantity'] ?? 1);
-            $total = isset($item['total_price']) ? (float)$item['total_price'] : $unit * $qty;
-
-            $order->items()->create([
-                'product_id' => $item['product_id'],
-                'product_name' => $item['product_name'] ?? null,
-                'quantity' => $qty,
-                'unit_price' => $unit,
-                'total_price' => $total,
-            ]);
+        // Filters
+        if ($status = $request->input('status')) {
+            $query->where('status', $status);
+        }
+        if ($from = $request->input('date_from')) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to = $request->input('date_to')) {
+            $query->whereDate('created_at', '<=', $to);
         }
 
-        // Remove only the specific ordered cart items
-        try {
-            $cart = \App\Models\Carts::where('user_id', auth()->id())->first();
-            if ($cart) {
-                $items = collect($validated['items']);
-                $cartItemIds = $items->pluck('cart_item_id')->filter()->map(fn($v) => (int)$v)->unique()->values();
-
-                if ($cartItemIds->isNotEmpty()) {
-                    // Prefer precise deletion by cart_item_id
-                    \App\Models\CartItem::where('cart_id', $cart->id)
-                        ->whereIn('id', $cartItemIds)
-                        ->delete();
-                } else {
-                    // Fallback: delete by (product_id, product_variant_id nullable) per item
-                    foreach ($items as $it) {
-                        $query = \App\Models\CartItem::where('cart_id', $cart->id)
-                            ->where('product_id', $it['product_id']);
-                        if (!empty($it['product_variant_id'])) {
-                            $query->where('product_variant_id', $it['product_variant_id']);
-                        } else {
-                            $query->whereNull('product_variant_id');
-                        }
-                        $query->limit(1)->delete();
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-            // Swallow errors to avoid blocking order creation, but you may log if needed
+        // Search by order number or seller company/email
+        if ($search = $request->input('search')) {
+            $query->where(function($q) use ($search) {
+                $q->where('order_number', 'like', "%{$search}%")
+                  ->orWhereHas('seller', function($s) use ($search) {
+                      $s->where('companyname', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                  });
+            });
         }
 
-        // $seller = User::find($validated['seller_id']);
-        // $seller->notify(new \App\Notifications\NewOrderNotification($order));
+        // Sorting
+        $sort = $request->input('sort', 'newest');
+        match($sort) {
+            'oldest' => $query->oldest(),
+            'amount_asc' => $query->orderBy('total_amount', 'asc'),
+            'amount_desc' => $query->orderBy('total_amount', 'desc'),
+            default => $query->latest(),
+        };
 
-        if ($request->wantsJson()) {
-            return response()->json([
-                'message' => 'Purchase Order sent successfully',
-                'order_number' => $order->order_number,
-                'order' => $order->load('items'),
-            ]);
-        }
-
-        // For normal form submits, redirect back to cart with flash to decorate UI
-        $orderedProductIds = collect($validated['items'])->pluck('product_id')->all();
-        return redirect()
-            ->route('cart.show', ['id' => auth()->id()])
-            ->with([
-                'last_order_id' => $order->id,
-                'order_status' => $order->status,
-                'order_number' => $order->order_number,
-                'ordered_product_ids' => $orderedProductIds,
-            ]);
-    }
-
-public function confirm($orderId, $user, $id)
-{
-    $order = Order::findOrFail($orderId);
-        // Authorization check
-        if ($user->id != $id) {
-            abort(403, 'Unauthorized access');
-        }
-
-        $orders = Order::where('buyer_id', $user->id)
-            ->with('orderItems.product.seller')
-            ->latest()
-            ->paginate(10);
+        $orders = $query->paginate(10)->withQueryString();
 
         return view('dashboard.user.buyer.orders.index', compact('orders'));
     }
@@ -128,85 +63,256 @@ public function confirm($orderId, $user, $id)
     /**
      * Display a single order
      */
-    public function show($id, Order $order)
+    public function show(Order $order)
     {
-        $user = auth()->user();
+         $this->authorize('view', $order);
 
-        // Authorization check
-        if ($user->id != $id || $order->buyer_id != $user->id) {
-            abort(403, 'Unauthorized access');
-        }
+        $order->load(['items.product.seller', 'items.product.images', 'buyer', 'seller']);
 
-        $order->load('orderItems.product.seller');
-
-        return view('orders.show', compact('order'));
+        return view('dashboard.user.buyer.orders.show', compact('order'));
     }
 
     /**
-     * Checkout selected cart items and create orders
+     * Store a new order (from cart)
      */
-    public function checkout(Request $request, $id)
+    public function store(Request $request)
     {
-        $user = auth()->user();
+        $this->authorize('create', Order::class);
 
-        // Authorization check
-        if ($user->id != $id) {
-            abort(403, 'Unauthorized access');
+        $validated = $request->validate([
+            // Make these optional to support multi-seller carts
+            'seller_id' => 'nullable|exists:users,id',
+            'total_amount' => 'nullable|numeric',
+
+            'items' => 'nullable|array|min:1',
+            'items.*.product_id' => 'required|exists:products,id',
+            'items.*.quantity' => 'required|integer|min:1',
+            'items.*.unit_price' => 'nullable|numeric|min:0',
+            'items.*.total_price' => 'nullable|numeric|min:0',
+            'items.*.product_name' => 'nullable|string',
+            'items.*.product_variant_id' => 'nullable|integer|exists:product_variants,id',
+            'items.*.cart_item_id' => 'nullable|integer',
+        ]);
+
+        // If no items were posted, fall back to all items in the user's cart
+        $incomingItems = collect($validated['items'] ?? []);
+        if ($incomingItems->isEmpty()) {
+            $cart = \App\Models\Carts::with('items.product')->where('user_id', auth()->id())->first();
+            if (!$cart || $cart->items->isEmpty()) {
+                return back()->with('error', 'Your cart is empty or no items were selected.');
+            }
+            $incomingItems = $cart->items->map(function($ci){
+                return [
+                    'product_id' => $ci->product_id,
+                    'quantity' => (int)$ci->quantity,
+                    'unit_price' => (float)($ci->price ?? optional($ci->product)->price ?? 0),
+                    'total_price' => (int)$ci->quantity * (float)($ci->price ?? optional($ci->product)->price ?? 0),
+                    'product_name' => optional($ci->product)->name,
+                    'product_variant_id' => $ci->product_variant_id,
+                    'cart_item_id' => $ci->id,
+                ];
+            });
         }
 
-        $selectedIds = json_decode($request->selected_items, true);
+        // Lookup products to determine sellers and names
+        $productIds = $incomingItems->pluck('product_id')->unique()->values();
+        $products = \App\Models\Products::whereIn('id', $productIds)->get()->keyBy('id');
 
-        if (empty($selectedIds)) {
-            return back()->with('error', 'No items selected for checkout.');
+        DB::beginTransaction();
+
+        try {
+            // Enrich items with product and seller info
+            $items = $incomingItems->map(function ($item) use ($products) {
+                $product = $products->get($item['product_id']);
+                $unit = isset($item['unit_price']) ? (float)$item['unit_price'] : (float)optional($product)->price;
+                $qty = (int)$item['quantity'];
+                $total = isset($item['total_price']) ? (float)$item['total_price'] : $qty * $unit;
+
+                return [
+                    'product_id' => $item['product_id'],
+                    'seller_id' => optional($product)->seller_id,
+                    'product_name' => $item['product_name'] ?? optional($product)->name,
+                    'quantity' => $qty,
+                    'unit_price' => $unit,
+                    'total_price' => $total,
+                    'product_variant_id' => $item['product_variant_id'] ?? null,
+                    'cart_item_id' => $item['cart_item_id'] ?? null,
+                ];
+            })->filter(fn($it) => !is_null($it['seller_id']));
+
+            if ($items->isEmpty()) {
+                return back()->with('error', 'Invalid products in order items.');
+            }
+
+            // If a seller_id was provided, ensure all items belong to that seller
+            if (!empty($validated['seller_id'])) {
+                $allSameSeller = $items->every(fn($it) => (int)$it['seller_id'] === (int)$validated['seller_id']);
+                if (!$allSameSeller) {
+                    return back()->with('error', 'Items include multiple sellers but a single seller_id was provided.');
+                }
+            }
+
+            // Group items by seller
+            $itemsBySeller = $items->groupBy('seller_id');
+
+            $createdOrders = [];
+
+            foreach ($itemsBySeller as $sellerId => $sellerItems) {
+                $totalAmount = $sellerItems->sum('total_price');
+
+                $order = Order::create([
+                    'buyer_id' => auth()->id(),
+                    'seller_id' => $sellerId,
+                    'total_amount' => $totalAmount,
+                    'status' => 'pending',
+                ]);
+
+                foreach ($sellerItems as $si) {
+                    $order->items()->create([
+                        'product_id' => $si['product_id'],
+                        'product_name' => $si['product_name'],
+                        'quantity' => $si['quantity'],
+                        'unit_price' => $si['unit_price'],
+                        'total_price' => $si['total_price'],
+                    ]);
+                }
+
+                $createdOrders[] = $order;
+            }
+
+            // Remove purchased cart items
+            try {
+                $cart = \App\Models\Carts::where('user_id', auth()->id())->first();
+                if ($cart) {
+                    $cartItemIds = $items->pluck('cart_item_id')->filter()->map(fn($v) => (int)$v)->unique()->values();
+                    if ($cartItemIds->isNotEmpty()) {
+                        \App\Models\CartItem::where('cart_id', $cart->id)
+                            ->whereIn('id', $cartItemIds)
+                            ->delete();
+                    }
+                }
+            } catch (\Throwable $e) {
+                // Ignore cart cleanup failure
+            }
+
+            DB::commit();
+
+            // Redirect: if one order created, go to its show page; else go to index
+            if (count($createdOrders) === 1) {
+                return redirect()
+                    ->route('buyer.orders.show', ['order' => $createdOrders[0]->id])
+                    ->with('success', 'Order created successfully!')
+                    ->with('new_orders', [$createdOrders[0]->id]);
+            }
+
+            return redirect()
+                ->route('buyer.orders.index')
+                ->with('success', 'Orders created successfully for each seller.')
+                ->with('new_orders', collect($createdOrders)->pluck('id')->all());
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return back()->with('error', 'Order creation failed: ' . $e->getMessage());
         }
+    }
 
-        // Get cart items for this user
-        $cartItems = CartItem::whereIn('id', $selectedIds)
-            ->whereHas('cart', fn($q) => $q->where('user_id', $user->id))
-            ->with('product', 'productVariant')
-            ->get();
+    /**
+     * Checkout selected cart items and create orders grouped by seller
+     */
+   public function checkout(Request $request)
+{
+      $user = auth()->user();
 
-        if ($cartItems->isEmpty()) {
-            return back()->with('error', 'No valid items found.');
-        }
+    // Retrieve the user's cart with items, products, and sellers
+    $cart = Carts::with(['items.product.seller'])
+        ->where('user_id', $user->id)
+        ->first();
 
-        // Group by seller
-        $grouped = $cartItems->groupBy(fn($item) => $item->product->seller_id);
+    if (!$cart || $cart->items->isEmpty()) {
+        return redirect()->back()->with('error', 'Your cart is empty.');
+    }
 
-        foreach ($grouped as $sellerId => $items) {
+    DB::beginTransaction();
+
+    try {
+        // Group cart items by the product's seller_id
+        $itemsBySeller = $cart->items->groupBy(function ($item) {
+            return optional($item->product)->seller_id;
+        })->filter(); // remove any null seller groups just in case
+
+        foreach ($itemsBySeller as $sellerId => $items) {
+            // Calculate total amount for this seller; prefer stored cart item price, fallback to product price
+            $totalAmount = $items->sum(function ($item) {
+                $unit = $item->price ?? optional($item->product)->price ?? 0;
+                return ((int)$item->quantity) * ((float)$unit);
+            });
+
+            // Create a new order for this seller (order_number auto-generated in model)
             $order = Order::create([
                 'buyer_id' => $user->id,
                 'seller_id' => $sellerId,
-                'total_amount' => $items->sum(function($i) {
-                    $unitPrice = $i->productVariant && !is_null($i->productVariant->price_adjustment)
-                        ? $i->productVariant->price_adjustment
-                        : $i->product->price;
-                    return $unitPrice * $i->quantity;
-                }),
+                'total_amount' => $totalAmount,
                 'status' => 'pending',
-                'order_number' => 'ORD-' . strtoupper(uniqid()),
             ]);
 
+            // Create order items for this seller
             foreach ($items as $item) {
-                $unitPrice = $item->productVariant && !is_null($item->productVariant->price_adjustment)
-                    ? $item->productVariant->price_adjustment
-                    : $item->product->price;
-
+                $unit = $item->price ?? optional($item->product)->price ?? 0;
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $item->product_id,
-                    'product_name' => $item->product->name,
-                    'quantity' => $item->quantity,
-                    'unit_price' => $unitPrice,
-                    'total_price' => $unitPrice * $item->quantity,
+                    'product_name' => optional($item->product)->name,
+                    'unit_price' => (float)$unit,
+                    'quantity' => (int)$item->quantity,
+                    'total_price' => (int)$item->quantity * (float)$unit,
                 ]);
+            }
 
-                // Delete from cart
-                $item->delete();
+            // Remove only the purchased items for this seller from the cart
+            $itemIds = $items->pluck('id')->all();
+            if (!empty($itemIds)) {
+                CartItem::where('cart_id', $cart->id)
+                    ->whereIn('id', $itemIds)
+                    ->delete();
             }
         }
 
-        return redirect()->route('buyer.orders.index', ['id' => $user->id])
-                         ->with('success', 'Order(s) placed successfully!');
+        // Optionally, delete empty cart row if no items remain
+        $cart->refresh();
+        if ($cart->items()->count() === 0) {
+            $cart->delete();
+        }
+
+        DB::commit();
+
+        return redirect()->route('buyer.orders.index')
+                         ->with('success', 'Checkout successful! Orders have been placed per seller.');
+    } catch (\Exception $e) {
+        DB::rollBack();
+        return redirect()->back()->with('error', 'Checkout failed: ' . $e->getMessage());
     }
+
+}
+    public function cancel(Order $order)
+{
+    // Authorization: only the buyer can cancel their own order
+    if ($order->buyer_id !== auth()->id()) {
+        abort(403, 'Unauthorized action.');
+    }
+
+    // Business rule: allow cancel only if still pending
+    if ($order->status !== 'pending') {
+        return redirect()
+            ->route('buyer.orders.show', $order->id)
+            ->with('error', 'Only pending orders can be cancelled.');
+    }
+
+    $order->update([
+        'status' => 'cancelled',
+    ]);
+
+    return redirect()
+        ->route('buyer.orders.index')
+        ->with('success', 'Order cancelled successfully.');
+}
+
 }

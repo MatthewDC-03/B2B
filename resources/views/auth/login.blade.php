@@ -20,7 +20,11 @@
             @error('sessiontimeoutinactivity')
             <div class="w-full bg-yellow-200 text-yellow-800 border-yellow-80 border rounded-lg text-center text-base py-2" >{{$message}}</div>
             @enderror
-
+            @if($errors->has('session'))
+                <div class="mb-4 p-3 text-sm text-yellow-800 bg-yellow-100 border border-yellow-300 rounded">
+                    {{ $errors->first('session') }}
+                </div>
+            @endif
 
 
 
