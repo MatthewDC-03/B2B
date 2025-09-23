@@ -9,14 +9,21 @@ use App\Models\Order;
 
 class SupplierDashboardController extends Controller
 {
-     public function index()
+    /**
+     * Show seller dashboard stats for a given seller ID.
+     */
+    public function index(int $seller_id)
     {
-        $user = auth()->user();
+        // Count all products created by this seller
+        $totalProducts = Products::where('seller_id', $seller_id)->count();
+        $pendingOrders = Order::where('seller_id', $seller_id)->where('status','pending')->count();
+        $unitsSold = Products::where('seller_id', $seller_id)->sum('units_sold');
 
-        $totalProducts = Products::where('seller_id', $user->id)->count();
-        $pendingOrders = Order::where('seller_id', $user->id)->where('status', 'pending')->count();
-        $unitsSold = Products::where('seller_id', $user->id)->sum('units_sold');
 
-        return view('dashboard.user.seller.test', compact('totalProducts', 'pendingOrders', 'unitsSold'));
+        return view('dashboard.user.seller.test', [
+            'totalProducts' => $totalProducts,
+            'pendingOrders' => $pendingOrders,
+            'unitsSold' => $unitsSold,
+        ]);
     }
 }

@@ -22,6 +22,14 @@ class LogSuccessfulLogin
      */
      public function handle(Login $event)
     {
+        // Mark user online immediately upon login
+        if ($event->user) {
+            $event->user->forceFill([
+                'is_online' => true,
+                'last_seen_at' => now(),
+            ])->save();
+        }
+
         LoggerService::log(
             'login',
             'User logged in via web.',

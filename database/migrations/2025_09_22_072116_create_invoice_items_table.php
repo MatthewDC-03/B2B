@@ -20,6 +20,15 @@ return new class extends Migration
         $table->integer('quantity');
         $table->decimal('total_price', 12, 2);
         $table->timestamps();
+
+        // $table->id();
+        //     $table->foreignId('invoice_id')->constrained()->onDelete('cascade');
+        //     $table->foreignId('product_id')->nullable()->constrained('products')->nullOnDelete();
+        //     $table->string('description');
+        //     $table->decimal('unit_price', 10, 2);
+        //     $table->integer('quantity');
+        //     $table->decimal('total_price', 10, 2);
+        //     $table->timestamps();
     });
     }
 

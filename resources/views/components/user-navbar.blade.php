@@ -96,6 +96,13 @@
         </div>
     </div>
 </div>
+    <!-- MESSAGE -->
+<a href="{{ route('buyer.messages.index', ['id' => auth()->id()]) }}" class="hidden lg:inline-block">
+          <div class="relative p-2 bg-white/20 rounded-full cursor-pointer">
+            <img width="30" height="30" src="{{ asset('svg/message.svg') }}" alt="Cart">
+            <span class="absolute hidden justify-center items-center text-xs rounded-full text-white w-6 h-6 -right-1 -top-2 aspect-square bg-red-400" id="total-companies">0</span>
+          </div>
+        </a>
 
 
         {{-- CART --}}
@@ -145,8 +152,10 @@
     const resultsBox = document.getElementById('search-results');
     const userId = {{ auth()->id() }};
     const routeTemplate = "{{ url('/user') }}/" + userId + "/products/";
+    const totalCompanies = document.getElementById('total-companies')
 
-    searchInput.addEventListener('input', function() {
+    // Search box: live filter of products (unrelated to unread logic)
+    searchInput.addEventListener('input', function(){
         let query = this.value.toLowerCase();
 
         resultsBox.innerHTML = '';
@@ -173,6 +182,58 @@
 
         resultsBox.classList.remove('hidden');
     });
+
+    /**
+     * Fetch all threads (seller conversations) similar to fetchThreadsLeftPane in
+     * resources/views/dashboard/user/buyer/messages.blade.php, but instead of rendering
+     * individual company cards, we compute aggregate metrics for debugging and validation:
+     *  - totalUnread: SUM of unread_count across all companies (seller threads)
+     *  - sellersWithUnread: COUNT of companies with unread_count > 0
+     * We log these every tick so you can confirm that the navbar badge matches
+     * the true database sum in real-time without page refresh.
+     */
+    async function fetchThreads(){
+      try {
+        const res = await fetch(`/user/${userId}/messages`, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) {
+          console.debug('[NavbarThreads] fetch threads failed status', res.status);
+          return;
+        }
+        const data = await res.json();
+        if (!Array.isArray(data)) return;
+        // Optional: keep parity with left-pane sort (by last_message_at desc, then created_at)
+        data.sort((a,b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
+
+        // Sum unread_count for all companies and count companies with unread
+        const totalUnread = data.reduce((sum, t) => sum + Number(t.unread_count || 0), 0);
+        const sellersWithUnread = data.filter(t => Number(t.unread_count || 0) > 0).length;
+
+        // Log detailed explanation so it's clear what you're seeing
+        console.log('[NavbarThreads] companies =', data.length,
+                    '| totalUnread (sum of all unread messages) =', totalUnread,
+                    '| sellersWithUnread (companies that have unread) =', sellersWithUnread);
+        // Toggle the small round total badge visibility
+        if (totalCompanies) {
+          if (Number(totalUnread) > 0) {
+            totalCompanies.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+            totalCompanies.classList.remove('hidden');
+            totalCompanies.classList.add('flex');
+          } else {
+            totalCompanies.classList.remove('flex');
+            totalCompanies.classList.add('hidden');
+          }
+        }
+
+        // Single source of truth: set the navbar badge from this computed total
+        setUnread(totalUnread);
+      } catch (err) {
+        console.debug('[NavbarThreads] error', err);
+      }
+    }
+
+    // Run the single realtime function immediately, then every 1s
+    fetchThreads();
+    setInterval(fetchThreads, 1000);
 
     // Hide results when clicking outside
 document.addEventListener('click', function(e) {

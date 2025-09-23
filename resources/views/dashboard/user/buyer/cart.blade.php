@@ -51,9 +51,6 @@
     @endif
 </div>
 
-{{-- Chat Sellers (recent) - Always show based on Orders (buyer_id/seller_id), even if cart is empty --}}
-<x-chat-sellers :sellers="$recentSellers" :buyer-id="auth()->id()" />
-
 {{-- JavaScript --}}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
