@@ -15,9 +15,18 @@ class NotificationController extends Controller
             abort(403, 'Unauthorized');
         }
 
-        $notifications = UserNotification::where('user_id', $id)
-            ->orderBy('created_at', 'desc')
-            ->paginate(10); // ✅ paginated for better UX
+        $query = UserNotification::where('user_id', $id);
+        // Optional type filter, e.g., ?type=message
+        if ($type = $request->query('type')) {
+            $query->where('type', $type);
+        }
+        $notifications = $query->orderBy('created_at', 'desc')->paginate(10); // ✅ paginated for better UX
+
+        // Optional context to render within seller dashboard layout
+        $context = $request->query('context');
+        if ($context === 'seller') {
+            return view('dashboard.user.seller.notifications', compact('notifications'));
+        }
 
         return view('notifications.index', compact('notifications'));
     }

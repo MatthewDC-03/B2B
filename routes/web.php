@@ -233,13 +233,16 @@ Route::prefix('user')->group(function () {
     Route::get('/invoices/{invoice}', [\App\Http\Controllers\Buyer\InvoiceController::class, 'show'])->name('buyer.invoices.show');
     Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Buyer\InvoiceController::class, 'download'])->name('buyer.invoices.download');
 
+    // Buyer messaging endpoints (include {id} to match controller and front-end calls)
     // Send a message by resolving order from buyer_id (route {id}) and seller_id (query/body)
-    Route::post('/orders/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.storeBySeller');
-    Route::get('/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
-    Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
+    Route::post('/{id}/orders/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.storeBySeller');
+    // Load messages for a specific order (optionally filter with seller_id)
+    Route::get('/{id}/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
+    // Send a message tied to a specific order
+    Route::post('/{id}/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
     });
 
-});
+
 
 
 

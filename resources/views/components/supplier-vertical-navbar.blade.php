@@ -52,6 +52,14 @@
                             </svg>
                             Inbox
                         </a>
+
+                        <a href="{{ route('notifications.index', ['id' => auth()->id()]) }}?context=seller&type=message" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->is('user/*/notifications') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
+                            <!-- Bell icon -->
+                            <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M14.857 17.082A3.001 3.001 0 1112 19a3 3 0 012.857-1.918zM18 8a6 6 0 10-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Notifications
+                        </a>
                     </nav>
 
                     <hr class="border-gray-200" />
