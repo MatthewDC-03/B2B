@@ -4,6 +4,7 @@ namespace App\Http\Controllers\test\seller\SupplierOrderController;
 
 use App\Models\Order;
 use Illuminate\Http\Request;
+use App\Models\Products;
 use App\Http\Controllers\Controller;
 
 class SupplierOrderController extends Controller
@@ -18,7 +19,8 @@ class SupplierOrderController extends Controller
             ->latest()
             ->paginate(10);
 
-        return view('supplier.orders.index', compact('orders'));
+
+        return view('supplier.orders.index', compact('orders', ));
     }
 
     /**

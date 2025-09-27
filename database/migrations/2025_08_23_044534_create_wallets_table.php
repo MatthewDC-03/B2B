@@ -13,10 +13,16 @@ return new class extends Migration
     {
         Schema::create('wallets', function (Blueprint $table) {
             $table->id();
+            // --- [B2B Wallet Top-Up] Ensure one wallet per user and desired defaults ---
             $table->foreignId('user_id')
+                  ->unique() // one wallet per user
                   ->constrained('users')
                   ->onDelete('cascade');
-            $table->decimal('balance', 10,2);
+            // Use higher precision for money values
+            $table->decimal('balance', 15, 2)->default(0);
+            // Default currency code
+            $table->string('currency', 10)->default('PHP');
+            $table->timestamps();
         });
     }
 
