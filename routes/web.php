@@ -138,17 +138,17 @@ Route::middleware(['auth'])->group(function () {
 
     // Mark a specific notification as read
     Route::patch('/user/{id}/notifications/{notificationId}/read', [NotificationController::class, 'markAsRead'])
+        ->whereUuid('notificationId')
         ->name('notifications.markAsRead');
 
-    // Delete a specific notification
-    Route::delete('/user/{id}/notifications/{notificationId}', [NotificationController::class, 'destroy'])
-    ->name('notifications.destroy');
-
-    // Delete multiple notifications (bulk delete)
+    // Delete multiple notifications (bulk delete) - define BEFORE parameterized route to avoid conflicts
     Route::delete('/user/{id}/notifications/bulk-delete', [NotificationController::class, 'bulkDelete'])
-    ->name('notifications.bulkDelete');
+        ->name('notifications.bulkDelete');
 
-
+    // Delete a specific notification (restrict to UUID so it won't catch 'bulk-delete')
+    Route::delete('/user/{id}/notifications/{notificationId}', [NotificationController::class, 'destroy'])
+        ->whereUuid('notificationId')
+        ->name('notifications.destroy');
 });
 
 #region User
@@ -221,6 +221,19 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Supplier\InvoiceController::class, 'download'])->name('invoices.download');
     });
 
+    // Seller Messages routes (outside seller prefix to match controller expectations)
+    Route::get('/user/{id}/seller/messages', [SupplierDashboardController::class, 'messages'])
+        ->name('seller.messages.index');
+    
+    // Load messages between seller and a specific buyer
+    Route::get('/user/{sellerId}/seller/messages/{buyerId}', [SupplierDashboardController::class, 'getMessages'])
+        ->name('seller.messages.get');
+    
+    // Send a message from seller to a buyer
+    Route::post('/user/{sellerId}/seller/messages', [SupplierDashboardController::class, 'storeMessage'])
+        ->name('seller.messages.store');
+});
+
     // Buyer order page
 Route::prefix('user')->group(function () {
     Route::get('/orders/page', action: [\App\Http\Controllers\Buyer\OrderController::class, 'index'])->name('buyer.orders.index');
@@ -239,6 +252,7 @@ Route::prefix('user')->group(function () {
     Route::get('/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
     });
+
 
     // Wallet routes
     Route::prefix('wallet')->name('wallet.')->group(function () {

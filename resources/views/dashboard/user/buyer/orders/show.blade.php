@@ -53,7 +53,7 @@
         --}}
 
         {{-- Message thread with seller --}}
-        <a href="{{ route('buyer.orders.messages.index', ['order' => $order->id]) }}"
+        <a href="{{ route('buyer.messages.index', ['id' => $order->buyer_id]) }}?seller_id={{ $order->seller_id }}"
            class="inline-block px-4 py-2 text-yellow-700 border border-yellow-400 rounded-lg hover:bg-yellow-50 transition">
             Message Seller
         </a>

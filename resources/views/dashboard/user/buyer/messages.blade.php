@@ -328,8 +328,8 @@ async function loadMessages(orderId, sellerId){
         isLoadingThread = true;
         chatMessages.innerHTML = '<div class="text-gray-500 text-center text-xs py-2">Loading…</div>';
         const url = sellerId
-            ? `/user/${requestUserId}/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
-            : `/user/${requestUserId}/orders/${orderId}/messages`;
+            ? `/user/orders/${orderId}/messages?seller_id=${encodeURIComponent(sellerId)}`
+            : `/user/orders/${orderId}/messages`;
         const res = await fetch(url);
         if (!res.ok) throw new Error('Failed to load messages');
         const data = await res.json();
@@ -372,7 +372,7 @@ async function loadMessages(orderId, sellerId){
 async function loadNewMessages(){
     if (isLoadingThread || !selectedOrderId || !selectedSellerId || !lastMessageAt) return;
     try {
-        const url = `/user/${requestUserId}/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
+        const url = `/user/orders/${selectedOrderId}/messages?seller_id=${encodeURIComponent(selectedSellerId)}&after=${encodeURIComponent(lastMessageAt)}`;
         const res = await fetch(url);
         if (!res.ok) return;
         const data = await res.json();
@@ -444,7 +444,7 @@ chatForm?.addEventListener('submit', async (e) => {
     const sendBtn = chatForm.querySelector('button[type="submit"]');
     try {
         if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
-        const res = await fetch(`/user/${requestUserId}/orders/${orderId}/messages`, {
+        const res = await fetch(`/user/orders/${orderId}/messages`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -507,10 +507,32 @@ chatInput?.addEventListener('keydown', (e) => {
 
     // Initial wire-up for SSR list
     wireSellerButtons();
-    // Attempt to auto-open first SSR card if present and none selected yet
-    if (!selectedOrderId) {
-        const firstSSR = document.querySelector('.seller-card');
-        if (firstSSR) openThreadFromCard(firstSSR);
+    
+    // Check for seller_id URL parameter to auto-select
+    const urlParams = new URLSearchParams(window.location.search);
+    const preSelectSellerId = urlParams.get('seller_id');
+    
+    if (preSelectSellerId) {
+        // Find the seller card with matching seller_id
+        const targetCard = document.querySelector(`.seller-card[data-thread-id="${preSelectSellerId}"]`);
+        if (targetCard) {
+            // Auto-select this seller's conversation
+            openThreadFromCard(targetCard);
+            // Clean up URL by removing seller_id parameter
+            urlParams.delete('seller_id');
+            const newUrl = window.location.pathname + (urlParams.toString() ? '?' + urlParams.toString() : '');
+            window.history.replaceState({}, '', newUrl);
+        } else if (!selectedOrderId) {
+            // If target seller not found, fall back to first card
+            const firstSSR = document.querySelector('.seller-card');
+            if (firstSSR) openThreadFromCard(firstSSR);
+        }
+    } else {
+        // Attempt to auto-open first SSR card if present and none selected yet
+        if (!selectedOrderId) {
+            const firstSSR = document.querySelector('.seller-card');
+            if (firstSSR) openThreadFromCard(firstSSR);
+        }
     }
 
     // Poll for new messages on the open thread every 5 seconds
