@@ -34,7 +34,7 @@ class LoginController extends Controller
 {
     // If admin is logged in, redirect to admin dashboard
     if (Auth::guard('admin')->check()) {
-        return redirect()->route('admin.page');
+        return redirect()->route('dashboard.admin.page');
     }
     else{
         return view('auth.login');

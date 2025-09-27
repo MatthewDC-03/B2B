@@ -63,7 +63,7 @@ public function login(Request $request)
         'password' => $request->password
     ])) {
         $request->session()->regenerate();
-        return redirect()->route('admin.page');
+        return redirect()->route('dashboard.admin.page');
     }
 
     return back()->withErrors([

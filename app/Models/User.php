@@ -8,6 +8,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
 
 
 class User extends Authenticatable
@@ -21,8 +23,6 @@ class User extends Authenticatable
      * @var list<string>
      */
 
-    protected $keyType = 'string';
-    public $incrementing = false;
     protected $fillable = [
         'email',
         'industry',
@@ -68,6 +68,16 @@ class User extends Authenticatable
             if ($user->is_activated && is_null($user->email_verified_at)) {
                 $user->email_verified_at = now();
             }
+        });
+
+        // Ensure each user has a wallet upon creation
+        static::created(function (User $user) {
+            // Use transaction to avoid race conditions on concurrent events
+            DB::transaction(function () use ($user) {
+                if (!$user->wallet()->exists()) {
+                    $user->wallet()->create(['balance' => 0]);
+                }
+            });
         });
     }
 
@@ -138,4 +148,12 @@ public function sellerOrders()
 {
     return $this->hasMany(Order::class, 'seller_id');
 }
+
+    /**
+     * Wallet relationship
+     */
+    public function wallet(): HasOne
+    {
+        return $this->hasOne(Wallet::class);
+    }
 }

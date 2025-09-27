@@ -27,13 +27,14 @@ class OrderController extends Controller
         $q = $request->q;
         $query->where(function ($qb) use ($q) {
             $qb->where('id', 'like', "%{$q}%")
-               ->orWhereHas('buyer', fn($sub) => 
+               ->orWhereHas('buyer', fn($sub) =>
                    $sub->where('companyname', 'like', "%{$q}%")
                );
         });
     }
 
     $orders = $query->paginate($perPage)->withQueryString();
+
 
     // JSON response for AJAX
     if ($request->wantsJson()) {

@@ -54,6 +54,20 @@ Route::prefix('dashboard/admin')
         Route::resource('categories', CategoryController::class);
         Route::resource('attributes', AttributeController::class);
         Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+        // --- [B2B Wallet Top-Up] Admin approval routes (non-destructive addition) ---
+        // These routes implement the admin approval workflow for wallet top-ups
+        Route::prefix('wallet-topups')->name('wallet-topups.')->group(function () {
+            Route::get('/pending', [\App\Http\Controllers\Admin\WalletTopupController::class, 'pending'])->name('pending');
+            Route::post('/{id}/approve', [\App\Http\Controllers\Admin\WalletTopupController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [\App\Http\Controllers\Admin\WalletTopupController::class, 'reject'])->name('reject');
+
+            // Render Blade UI for admin pending list (optional view)
+            Route::get('/page', function () {
+                return view('admin.wallet_topups.pending');
+            })->name('page');
+        });
+        // --- [End Additions] ---
     });
 
 
@@ -187,7 +201,7 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
      // Seller Dashboard
     Route::prefix('seller')->name('seller.')->group(function () {
         // Seller Dashboard (accepts seller_id)
-        Route::get('/dashboard/{seller_id}', [SupplierDashboardController::class, 'index'])->name('dashboard');
+        Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
         Route::resource('/products', controller: App\Http\Controllers\test\seller\ProductController::class);
         Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
         Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
@@ -239,6 +253,32 @@ Route::prefix('user')->group(function () {
     Route::post('/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
     });
 
+
+    // Wallet routes
+    Route::prefix('wallet')->name('wallet.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\WalletController::class, 'index'])->name('index');
+        Route::get('/transactions', [\App\Http\Controllers\WalletController::class, 'transactions'])->name('transactions');
+        Route::post('/top-up', [\App\Http\Controllers\WalletController::class, 'topUp'])->name('topup');
+        Route::post('/pay/{order}', [\App\Http\Controllers\WalletController::class, 'payOrder'])->name('pay');
+        Route::post('/refund/{order}', [\App\Http\Controllers\WalletController::class, 'refundOrder'])->name('refund');
+
+        // --- [B2B Wallet Top-Up] Non-destructive user endpoints for admin-approved workflow ---
+        // New endpoints for creating and viewing top-up requests (pending admin approval)
+        Route::get('/topups', [\App\Http\Controllers\WalletTopupController::class, 'index'])->name('topups.index');
+        // Render Blade UI for user top-up form/history (optional view)
+        // NOTE: define static route BEFORE the dynamic {id} route to avoid capturing 'page' as {id}
+        Route::get('/topups/page', function () {
+            return view('wallet.topups.index');
+        })->name('topups.page');
+        // Constrain {id} to numbers to avoid accidental captures
+        Route::get('/topups/{id}', [\App\Http\Controllers\WalletTopupController::class, 'show'])
+            ->whereNumber('id')
+            ->name('topups.show');
+        Route::post('/topups', [\App\Http\Controllers\WalletTopupController::class, 'store'])->name('topups.store');
+        // --- [End Additions] ---
+    });
+
+});
 
 
 
