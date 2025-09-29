@@ -70,7 +70,8 @@ class CartService
                 'product.seller' => function ($query) {
                     $query->select('id', 'companyname'); // Fetch only the seller's company name
                 },
-                'productVariant',
+                'productVariant.attributes.attribute',
+                'productVariant.attributes.value',
             ])
             ->get();
 

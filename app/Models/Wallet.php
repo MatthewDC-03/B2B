@@ -14,6 +14,8 @@ class Wallet extends Model
     protected $fillable = [
         'user_id',
         'balance',
+        // Allow setting currency when creating/updating wallet
+        'currency',
     ];
 
     public $timestamps = true;

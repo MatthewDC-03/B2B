@@ -49,6 +49,27 @@
                             </svg>
                             Agents
                         </a>
+
+                        {{-- [B2B Wallet] Admin Wallet dropdown: Top-ups + Transaction History --}}
+                        @php
+                            $walletActive = request()->routeIs('dashboard.admin.wallet-topups.*') || request()->routeIs('dashboard.admin.transactions.*');
+                        @endphp
+                        <button type="button" id="wallet-menu-toggle" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg group {{ $walletActive ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }}">
+                            <span class="flex items-center">
+                                <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                    <path d="M3 7h14a2 2 0 012 2v6a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="M16 11h4v4h-4a2 2 0 01-2-2v0a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                                Wallet
+                            </span>
+                            <svg class="w-4 h-4 ml-2 transition-transform" id="wallet-menu-chevron" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" style="{{ $walletActive ? 'transform: rotate(180deg);' : '' }}">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div id="wallet-submenu" class="mt-1 ml-12 space-y-1 {{ $walletActive ? '' : 'hidden' }}">
+                            <a href="{{ route('dashboard.admin.wallet-topups.page') }}" class="block px-2 py-2 text-sm rounded {{ request()->routeIs('dashboard.admin.wallet-topups.*') ? 'text-indigo-600 bg-white/90' : 'text-white hover:text-indigo-600 hover:bg-white/80' }}">Top-ups</a>
+                            <a href="{{ route('dashboard.admin.transactions.page') }}" class="block px-2 py-2 text-sm rounded {{ request()->routeIs('dashboard.admin.transactions.*') ? 'text-indigo-600 bg-white/90' : 'text-white hover:text-indigo-600 hover:bg-white/80' }}">Transaction History</a>
+                        </div>
                     </nav>
 
                     <hr class="border-gray-200" />
@@ -132,3 +153,19 @@
 </div>
 <div id="bg" class="hidden h-full w-screen bg-black/50 z-10 fixed" ></div>
 
+@push('scripts')
+<script>
+    (function(){
+        const toggle = document.getElementById('wallet-menu-toggle');
+        const submenu = document.getElementById('wallet-submenu');
+        const chevron = document.getElementById('wallet-menu-chevron');
+        if (toggle && submenu) {
+            toggle.addEventListener('click', function(){
+                const hidden = submenu.classList.contains('hidden');
+                submenu.classList.toggle('hidden');
+                if (chevron) chevron.style.transform = hidden ? 'rotate(180deg)' : 'rotate(0deg)';
+            });
+        }
+    })();
+</script>
+@endpush

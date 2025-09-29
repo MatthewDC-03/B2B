@@ -4,19 +4,23 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use App\Models\Category;
 use Illuminate\Support\Str;
 use App\Models\Attribute;
 use App\Models\AttributeValue;
 class Products extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'seller_id',
         'sku',
         'name',
+        'slug',
         'description',
+        'image_path',
+        'status',
         'pricing_type',
         'price',
         'stock',
@@ -26,6 +30,27 @@ class Products extends Model
         'average_rating',
         'category_id'
     ];
+
+    protected $casts = [
+        'price' => 'decimal:2',
+        'average_rating' => 'decimal:2',
+    ];
+
+    // Status scopes
+    public function scopePublished($query)
+    {
+        return $query->where('status', 'published');
+    }
+
+    public function scopeDraft($query)
+    {
+        return $query->where('status', 'draft');
+    }
+
+    public function scopeArchived($query)
+    {
+        return $query->where('status', 'archived');
+    }
 
     /* -----------------------
      | Relationships
@@ -84,6 +109,21 @@ class Products extends Model
         return $img ? $img->url : null;
     }
 
+    // Generate a temporary signed URL for the product's image_path via Supabase
+    public function getImageSignedUrlAttribute(): ?string
+    {
+        if (empty($this->image_path)) {
+            return null;
+        }
+        try {
+            /** @var \App\Services\SupabaseService $svc */
+            $svc = app(\App\Services\SupabaseService::class);
+            return $svc->getSignedUrl($this->image_path, 3600);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
 
 
 public function generateVariants(array $attributes)
@@ -139,5 +179,42 @@ private function cartesianProduct(array $arrays): array
 public function orderItems()
 {
     return $this->hasMany(OrderItem::class);
+}
+
+// Auto-generate slug on creating/updating if missing or name changed
+protected static function booted()
+{
+    // Set a provisional slug before create if missing
+    static::creating(function (self $product) {
+        if (empty($product->slug) && !empty($product->name)) {
+            $product->slug = Str::slug($product->name);
+        }
+    });
+
+    // After created (ID is known), enforce deterministic uniqueness using -{id}
+    static::created(function (self $product) {
+        $base = Str::slug($product->name ?? '');
+        if (empty($base)) {
+            return;
+        }
+        $desired = $base;
+        $conflict = static::where('slug', $desired)->where('id', '!=', $product->id)->exists();
+        if ($conflict || empty($product->slug)) {
+            $product->slug = $base . '-' . $product->id;
+            $product->saveQuietly();
+        }
+    });
+
+    // On updates, if name changed and slug would collide, append -{id}
+    static::updating(function (self $product) {
+        if ($product->isDirty('name')) {
+            $base = Str::slug($product->name ?? '');
+            if (!empty($base)) {
+                $desired = $base;
+                $conflict = static::where('slug', $desired)->where('id', '!=', $product->id)->exists();
+                $product->slug = $conflict ? ($base . '-' . $product->id) : $base;
+            }
+        }
+    });
 }
 }

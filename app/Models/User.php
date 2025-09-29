@@ -156,4 +156,12 @@ public function sellerOrders()
     {
         return $this->hasOne(Wallet::class);
     }
+
+    /**
+     * Wallet transactions relationship
+     */
+    public function walletTransactions()
+    {
+        return $this->hasMany(WalletTransaction::class);
+    }
 }

@@ -42,9 +42,11 @@ class WalletTopupController extends Controller
     public function store(Request $request)
     {
         $maxAmount = (int) config('wallet.topup.max_amount', 100000);
+        $modes = (array) config('wallet.topup.modes', ['bank_transfer','online_payment','other']);
 
         $validated = $request->validate([
             'amount' => ['required', 'numeric', 'min:1', 'max:'.$maxAmount],
+            'mode' => ['required', Rule::in($modes)],
             'receipt' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'], // 5MB
         ]);
 
@@ -64,6 +66,7 @@ class WalletTopupController extends Controller
             'wallet_id' => optional($user->wallet)->id,
             'amount' => $validated['amount'],
             'currency' => 'PHP',
+            'mode' => $validated['mode'],
             'status' => WalletTopup::STATUS_PENDING,
             'reference' => $reference,
             'receipt_path' => $receiptPath,
