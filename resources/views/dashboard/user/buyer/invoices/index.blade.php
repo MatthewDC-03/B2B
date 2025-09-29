@@ -2,12 +2,12 @@
 <x-user-navbar :products="$products ?? []"/>
 
 @section('main-content')
-<div class="flex">
+<div class="flex h-screen flex-row pt-24 p-4">
   {{-- Buyer vertical navbar --}}
   @include('components.buyer-vertical-navbar')
 
   <div class="flex-1 px-4 md:px-6">
-<div class="max-w-7xl mx-auto py-8">
+<div class="max-w-7xl mx-auto py-8">  
   <h1 class="text-2xl font-bold text-indigo-600 mb-6">My Invoices</h1>
 
   {{-- Advanced Filters Section (collapsible) --}}
