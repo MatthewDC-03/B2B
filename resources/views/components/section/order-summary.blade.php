@@ -28,7 +28,7 @@
         <p class="text-gray-700 mb-4 font-semibold text-base lg:text-xl">Total: </p>
         <span id="total-grand" class=" font-bold text-indigo-500 text-base lg:text-xl">₱0.00</span>
         </div>
-   <form class="w-full" id="request-order-form" method="POST" action="{{ route('buyer.orders.store', ['id' => auth()->id()]) }}">
+   <form class="w-full" id="request-order-form" method="POST" action="{{ route('buyer.orders.store') }}">
     @csrf
     <x-button
         placeholder="Request Order"

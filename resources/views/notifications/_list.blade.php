@@ -31,8 +31,82 @@
                 <input type="checkbox" name="notifications[]" value="{{ $notification->id }}" class="mt-1" form="bulkDeleteForm">
 
                 <div>
-                    <p class="text-gray-800">{{ $notification->message }}</p>
+                    @php
+                        $ctx = $context ?? 'buyer';
+                        $data = is_array($notification->data) ? $notification->data : [];
+                        $orderId = $data['order_id'] ?? null;
+                        $senderId = $data['sender_id'] ?? null; // for message notifications this is the counterpart id
+
+                        $targetUrl = null;
+                        if ($notification->type === 'order' && $orderId) {
+                            $targetUrl = $ctx === 'seller'
+                                ? route('seller.orders.show', ['order' => $orderId])
+                                : route('buyer.orders.show', ['order' => $orderId]);
+                        } elseif ($notification->type === 'message') {
+                            if ($ctx === 'seller') {
+                                $targetUrl = route('seller.messages.index', ['id' => auth()->id()]) . ($senderId ? ('?buyer_id=' . $senderId) : '');
+                            } else {
+                                $targetUrl = route('buyer.messages.index', ['id' => auth()->id()]) . ($senderId ? ('?seller_id=' . $senderId) : '');
+                            }
+                        }
+                    @endphp
+
+                    @if($targetUrl)
+                        <a href="{{ $targetUrl }}"
+                           class="text-gray-800 hover:text-indigo-600 underline-offset-2 hover:underline"
+                           data-mark-read="1"
+                           data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
+                           data-target-url="{{ $targetUrl }}">
+                            {{ $notification->message }}
+                        </a>
+                    @else
+                        <p class="text-gray-800">{{ $notification->message }}</p>
+                    @endif
                     <small class="text-gray-500">{{ $notification->created_at->diffForHumans() }}</small>
+
+                    <!-- CTA Links -->
+                    @php /* variables already computed above: $ctx, $data, $orderId, $senderId */ @endphp
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        @if($notification->type === 'order' && $orderId)
+                            @if($ctx === 'seller')
+                                <a href="{{ route('seller.orders.show', ['order' => $orderId]) }}"
+                                   class="px-3 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition"
+                                   data-mark-read="1"
+                                   data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
+                                   data-target-url="{{ route('seller.orders.show', ['order' => $orderId]) }}">
+                                    View Order
+                                </a>
+                            @else
+                                <a href="{{ route('buyer.orders.show', ['order' => $orderId]) }}"
+                                   class="px-3 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition"
+                                   data-mark-read="1"
+                                   data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
+                                   data-target-url="{{ route('buyer.orders.show', ['order' => $orderId]) }}">
+                                    View Order
+                                </a>
+                            @endif
+                        @endif
+
+                        @if($notification->type === 'message')
+                            @if($ctx === 'seller')
+                                <a href="{{ route('seller.messages.index', ['id' => auth()->id()]) }}{{ $senderId ? ('?buyer_id=' . $senderId) : '' }}"
+                                   class="px-3 py-1 text-xs bg-slate-100 text-slate-700 rounded-full hover:bg-slate-200 transition"
+                                   data-mark-read="1"
+                                   data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
+                                   data-target-url="{{ route('seller.messages.index', ['id' => auth()->id()]) }}{{ $senderId ? ('?buyer_id=' . $senderId) : '' }}">
+                                    Open Messages
+                                </a>
+                            @else
+                                <a href="{{ route('buyer.messages.index', ['id' => auth()->id()]) }}{{ $senderId ? ('?seller_id=' . $senderId) : '' }}"
+                                   class="px-3 py-1 text-xs bg-slate-100 text-slate-700 rounded-full hover:bg-slate-200 transition"
+                                   data-mark-read="1"
+                                   data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
+                                   data-target-url="{{ route('buyer.messages.index', ['id' => auth()->id()]) }}{{ $senderId ? ('?seller_id=' . $senderId) : '' }}">
+                                    Open Messages
+                                </a>
+                            @endif
+                        @endif
+                    </div>
                 </div>
             </div>
             <div class="flex space-x-2">
@@ -77,5 +151,26 @@
       });
     });
   }
+
+  // Mark-as-read before redirecting when clicking notification message links
+  document.addEventListener('click', function(e) {
+    const anchor = e.target.closest('a[data-mark-read="1"]');
+    if (!anchor) return;
+    e.preventDefault();
+    const readUrl = anchor.getAttribute('data-read-url');
+    const targetUrl = anchor.getAttribute('data-target-url') || anchor.href;
+    const tokenEl = document.querySelector('meta[name="csrf-token"]');
+    const token = tokenEl ? tokenEl.getAttribute('content') : '';
+    fetch(readUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+        'X-CSRF-TOKEN': token
+      },
+      body: new URLSearchParams({ _method: 'PATCH' })
+    }).finally(() => {
+      window.location.href = targetUrl;
+    });
+  });
 </script>
 @endpush

@@ -13,6 +13,21 @@ class NotificationService
         string $message,
         array $data = []
     ) {
+        // Idempotency guard: prevent accidental duplicates within a short window
+        try {
+            $recent = UserNotification::where('user_id', $userId)
+                ->where('type', $type)
+                ->where('message', $message)
+                ->where('created_at', '>=', now()->subSeconds(5))
+                ->latest('created_at')
+                ->first();
+            if ($recent) {
+                return $recent;
+            }
+        } catch (\Throwable $e) {
+            // fail open; still create the notification
+        }
+
         return UserNotification::create([
             'user_id' => $userId,
             'type'    => $type,
