@@ -45,6 +45,15 @@
                             Manage Orders
                         </a>
 
+                        {{-- [B2B Wallet] Seller Wallet link to wallet index page (non-destructive) --}}
+                        <a href="{{ route('wallet.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg text-white hover:text-indigo-500 hover:bg-white/80 group">
+                            <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 7h14a2 2 0 012 2v6a2 2 0 01-2 2H3a2 2 0 01-2-2V9a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M16 11h4v4h-4a2 2 0 01-2-2v0a2 2 0 012-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Wallet
+                        </a>
+
                         <a href="{{ route('seller.invoices.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->routeIs('seller.invoices.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
                             <!-- Document icon -->
                             <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

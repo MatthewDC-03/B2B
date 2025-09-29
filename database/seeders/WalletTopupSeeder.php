@@ -26,6 +26,7 @@ class WalletTopupSeeder extends Seeder
                 'wallet_id' => optional($user->wallet)->id,
                 'amount' => 1500.00,
                 'currency' => 'PHP',
+                'mode' => 'bank_transfer',
                 'status' => WalletTopup::STATUS_PENDING,
                 'requested_at' => now(),
                 'notes' => 'Seeded sample top-up',

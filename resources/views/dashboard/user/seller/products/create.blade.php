@@ -17,7 +17,7 @@
                     </div>
                 @endif
 
-                <form action="{{ route('seller.products.store') }}" method="POST" class="space-y-4">
+                <form action="{{ route('seller.products.store') }}" method="POST" class="space-y-4" enctype="multipart/form-data">
                     @csrf
 
                     {{-- Category --}}
@@ -67,6 +67,15 @@
                         <label class="block font-semibold text-gray-700 mb-1">Description</label>
                         <textarea name="description"
                             class="w-full border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                    </div>
+
+                    {{-- Product Image (optional) --}}
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Product Image (JPG/PNG, max 2MB)</label>
+                        <input type="file" name="image" accept="image/jpeg,image/png" class="w-full border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        @error('image')
+                            <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     {{-- Pricing Type --}}

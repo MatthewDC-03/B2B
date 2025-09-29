@@ -1,7 +1,11 @@
 @extends('layouts.main')
 <x-user-navbar :products="$products"/>
 
-<div class="w-full overflow-hidden min-h-screen bg-[#F1F5F9] pt-24 max-lg:pb-24">
+<div class="flex">
+    {{-- Buyer vertical navbar --}}
+    @include('components.buyer-vertical-navbar')
+
+    <div class="flex-1 w-full overflow-hidden min-h-screen bg-[#F1F5F9] pt-24 max-lg:pb-24">
     <div class="p-4">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-hidden h-[85vh]">
             <!-- Sellers (left) -->
@@ -86,6 +90,7 @@
                 </form>
             </section>
         </div>
+    </div>
     </div>
 </div>
 

@@ -67,7 +67,14 @@ class OrderController extends Controller
     {
          $this->authorize('view', $order);
 
-        $order->load(['items.product.seller', 'items.product.images', 'buyer', 'seller']);
+        $order->load([
+            'items.product.seller',
+            'items.product.images',
+            'items.productVariant.attributes.attribute',
+            'items.productVariant.attributes.value',
+            'buyer',
+            'seller'
+        ]);
 
         return view('dashboard.user.buyer.orders.show', compact('order'));
     }
@@ -167,9 +174,55 @@ class OrderController extends Controller
                     'status' => 'pending',
                 ]);
 
+                // Re-validate and deduct stock per item
                 foreach ($sellerItems as $si) {
+                    $product = $products->get($si['product_id']);
+                    if (!$product) {
+                        throw new \RuntimeException('Product not found during checkout.');
+                    }
+                    // Determine if product has variants
+                    $hasVariants = $product->variants()->count() > 0;
+
+                    // Variant requirement enforcement
+                    if ($hasVariants && empty($si['product_variant_id'])) {
+                        throw new \RuntimeException('Variant selection is required for one or more items.');
+                    }
+
+                    $qty = (int)$si['quantity'];
+
+                    if (!empty($si['product_variant_id'])) {
+                        $variant = \App\Models\ProductVariant::where('id', $si['product_variant_id'])
+                            ->where('product_id', $product->id)
+                            ->lockForUpdate()
+                            ->first();
+                        if (!$variant) {
+                            throw new \RuntimeException('Selected variant does not exist.');
+                        }
+                        $variantMoq = (int) max(1, (int) ($variant->moq ?? 1));
+                        if ($qty < $variantMoq) {
+                            throw new \RuntimeException("Minimum order quantity for a variant was not met (MOQ {$variantMoq}).");
+                        }
+                        if ($variant->stock < $qty) {
+                            throw new \RuntimeException('Insufficient stock for a selected variant.');
+                        }
+                        // Deduct stock
+                        $variant->decrement('stock', $qty);
+                    } else {
+                        $productMoq = (int) max(1, (int) ($product->moq ?? 1));
+                        if ($qty < $productMoq) {
+                            throw new \RuntimeException("Minimum order quantity for a product was not met (MOQ {$productMoq}).");
+                        }
+                        // Non-variant product: ensure stock is present and sufficient
+                        $pLocked = \App\Models\Products::where('id', $product->id)->lockForUpdate()->first();
+                        if (is_null($pLocked->stock) || $pLocked->stock < $qty) {
+                            throw new \RuntimeException('Insufficient stock for a product.');
+                        }
+                        $pLocked->decrement('stock', $qty);
+                    }
+
                     $order->items()->create([
                         'product_id' => $si['product_id'],
+                        'product_variant_id' => $si['product_variant_id'] ?? null,
                         'product_name' => $si['product_name'],
                         'quantity' => $si['quantity'],
                         'unit_price' => $si['unit_price'],
@@ -223,7 +276,7 @@ class OrderController extends Controller
       $user = auth()->user();
 
     // Retrieve the user's cart with items, products, and sellers
-    $cart = Carts::with(['items.product.seller'])
+    $cart = Carts::with(['items.product.seller', 'items.productVariant'])
         ->where('user_id', $user->id)
         ->first();
 
@@ -238,6 +291,8 @@ class OrderController extends Controller
         $itemsBySeller = $cart->items->groupBy(function ($item) {
             return optional($item->product)->seller_id;
         })->filter(); // remove any null seller groups just in case
+
+        $createdOrderIds = [];
 
         foreach ($itemsBySeller as $sellerId => $items) {
             // Calculate total amount for this seller; prefer stored cart item price, fallback to product price
@@ -254,16 +309,51 @@ class OrderController extends Controller
                 'status' => 'pending',
             ]);
 
-            // Create order items for this seller
+            // Re-validate and create order items + deduct stock
             foreach ($items as $item) {
                 $unit = $item->price ?? optional($item->product)->price ?? 0;
+                $qty = (int)$item->quantity;
+                $product = $item->product;
+                $variant = $item->productVariant;
+
+                // Variant requirement for products with variants
+                $hasVariants = $product ? ($product->variants()->count() > 0) : false;
+                if ($hasVariants && !$variant) {
+                    throw new \RuntimeException('Please select variants for all variant products.');
+                }
+
+                if ($variant) {
+                    // Lock variant row and validate
+                    $locked = \App\Models\ProductVariant::where('id', $variant->id)->lockForUpdate()->first();
+                    $variantMoq = (int) max(1, (int) ($locked->moq ?? 1));
+                    if ($qty < $variantMoq) {
+                        throw new \RuntimeException("Minimum order quantity for a variant was not met (MOQ {$variantMoq}).");
+                    }
+                    if ($locked->stock < $qty) {
+                        throw new \RuntimeException('Insufficient stock for a selected variant.');
+                    }
+                    $locked->decrement('stock', $qty);
+                } else {
+                    // Non-variant product
+                    $pLocked = \App\Models\Products::where('id', $product->id)->lockForUpdate()->first();
+                    $productMoq = (int) max(1, (int) ($pLocked->moq ?? 1));
+                    if ($qty < $productMoq) {
+                        throw new \RuntimeException("Minimum order quantity for a product was not met (MOQ {$productMoq}).");
+                    }
+                    if (is_null($pLocked->stock) || $pLocked->stock < $qty) {
+                        throw new \RuntimeException('Insufficient stock for a product.');
+                    }
+                    $pLocked->decrement('stock', $qty);
+                }
+
                 OrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $item->product_id,
+                    'product_variant_id' => $variant?->id,
                     'product_name' => optional($item->product)->name,
                     'unit_price' => (float)$unit,
-                    'quantity' => (int)$item->quantity,
-                    'total_price' => (int)$item->quantity * (float)$unit,
+                    'quantity' => $qty,
+                    'total_price' => $qty * (float)$unit,
                 ]);
             }
 
@@ -274,6 +364,8 @@ class OrderController extends Controller
                     ->whereIn('id', $itemIds)
                     ->delete();
             }
+
+            $createdOrderIds[] = $order->id;
         }
 
         // Optionally, delete empty cart row if no items remain
@@ -284,8 +376,17 @@ class OrderController extends Controller
 
         DB::commit();
 
-        return redirect()->route('buyer.orders.index')
-                         ->with('success', 'Checkout successful! Orders have been placed per seller.');
+        if (count($createdOrderIds) === 1) {
+            return redirect()
+                ->route('buyer.orders.show', ['order' => $createdOrderIds[0]])
+                ->with('success', 'Checkout successful! Order placed.')
+                ->with('new_orders', $createdOrderIds);
+        }
+
+        return redirect()
+            ->route('buyer.orders.index')
+            ->with('success', 'Checkout successful! Orders have been placed per seller.')
+            ->with('new_orders', $createdOrderIds);
     } catch (\Exception $e) {
         DB::rollBack();
         return redirect()->back()->with('error', 'Checkout failed: ' . $e->getMessage());

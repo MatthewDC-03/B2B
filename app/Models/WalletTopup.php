@@ -15,6 +15,7 @@ class WalletTopup extends Model
         'wallet_id',
         'amount',
         'currency',
+        'mode',
         'status',
         'reference',
         'receipt_path',

@@ -16,13 +16,18 @@ class WalletTopupController extends Controller
 {
     public function __construct()
     {
-        $this->middleware(['auth', 'is.admin']);
+        // Use the admin guard to ensure the authenticated session matches admin dashboard
+        $this->middleware(['auth:admin', 'is.admin']);
     }
 
     // GET /admin/wallet-topups/pending
     public function pending(Request $request)
     {
-        $query = WalletTopup::query()->pending()->with('user');
+        $query = WalletTopup::query()
+            ->pending()
+            ->with(['user' => function ($q) {
+                $q->select('id', 'companyname', 'company_id', 'email');
+            }]);
 
         if ($request->filled('user_id')) {
             $query->where('user_id', $request->integer('user_id'));
@@ -39,8 +44,25 @@ class WalletTopupController extends Controller
         if ($request->filled('max_amount')) {
             $query->where('amount', '<=', (float) $request->input('max_amount'));
         }
+        if ($request->filled('mode')) {
+            $query->where('mode', $request->input('mode'));
+        }
 
-        $topups = $query->latest('requested_at')->paginate(20);
+        // Quick search by reference or company fields
+        if ($request->filled('q')) {
+            $q = trim((string) $request->input('q'));
+            $query->where(function ($sub) use ($q) {
+                $sub->where('reference', 'like', "%$q%")
+                    ->orWhereHas('user', function ($u) use ($q) {
+                        $u->where('companyname', 'like', "%$q%")
+                          ->orWhere('company_id', 'like', "%$q%")
+                          ->orWhere('email', 'like', "%$q%");
+                    });
+            });
+        }
+
+        $perPage = max(5, min(100, (int) $request->input('per_page', 20)));
+        $topups = $query->latest('requested_at')->paginate($perPage);
         return response()->json(['data' => $topups]);
     }
 
@@ -80,8 +102,9 @@ class WalletTopupController extends Controller
                 return ['wallet' => $wallet->fresh(), 'transaction' => $existing, 'topup' => $topup, 'alreadyProcessed' => false];
             }
 
-            // Apply credit
-            $wallet->balance = round(((float) $wallet->balance) + (float) $topup->amount, 2);
+            // Apply credit with audit of balances
+            $oldBalance = (float) ($wallet->balance ?? 0);
+            $wallet->balance = round($oldBalance + (float) $topup->amount, 2);
             $wallet->save();
 
             // Create transaction record
@@ -89,13 +112,17 @@ class WalletTopupController extends Controller
                 'wallet_id' => $wallet->id,
                 'user_id' => $topup->user_id,
                 'amount' => $topup->amount,
+                'old_balance' => $oldBalance,
+                'new_balance' => $wallet->balance,
                 'type' => WalletTransaction::TYPE_TOPUP,
                 'status' => WalletTransaction::STATUS_SUCCESS,
                 'order_id' => null,
                 'reference' => $topup->reference,
+                'action_by_admin_id' => $adminId,
                 'meta' => [
                     'topup_id' => $topup->id,
                     'approved_by' => $adminId,
+                    'mode' => $topup->mode ?? null,
                 ],
             ]);
 
@@ -154,14 +181,19 @@ class WalletTopupController extends Controller
                 'wallet_id' => $wallet?->id,
                 'user_id' => $topup->user_id,
                 'amount' => $topup->amount,
+                'old_balance' => $wallet?->balance,
+                'new_balance' => $wallet?->balance,
                 'type' => WalletTransaction::TYPE_TOPUP,
                 'status' => WalletTransaction::STATUS_FAILED,
                 'order_id' => null,
                 'reference' => $topup->reference,
+                'remarks' => $request->input('notes'),
+                'action_by_admin_id' => $adminId,
                 'meta' => [
                     'topup_id' => $topup->id,
                     'rejected_by' => $adminId,
                     'notes' => $request->input('notes'),
+                    'mode' => $topup->mode ?? null,
                 ],
             ]);
 

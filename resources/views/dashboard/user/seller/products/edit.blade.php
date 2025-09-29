@@ -7,7 +7,7 @@
             <div class="w-full h-full overflow-y-auto p-6 bg-white shadow rounded">
                 <h1 class="text-2xl font-bold mb-6">Edit Product</h1>
 
-                <form action="{{ route('seller.products.update', $product) }}" method="POST" class="space-y-4">
+                <form action="{{ route('seller.products.update', $product) }}" method="POST" class="space-y-4" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
@@ -48,9 +48,12 @@
                     {{-- Stock --}}
                     <div class="w-2/4" >
                         <label class="block font-semibold text-gray-700 mb-1">Stock</label>
-                        <input type="number" name="stock"
+                        <input type="number" name="stock" id="parent-stock-input"
                             class="w-full border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                            value="{{ old('stock', $product->stock) }}">
+                            value="{{ old('stock', $product->stock) }}" @if($product->variants->count() > 0) disabled @endif>
+                        <p id="parent-stock-hint" class="mt-1 text-xs {{ $product->variants->count() > 0 ? 'text-amber-600' : 'text-gray-400 hidden' }}">
+                            When variants exist, parent stock is managed at the variant level and is disabled.
+                        </p>
                     </div>
                     </div>
 
@@ -59,6 +62,19 @@
                         <label class="block font-semibold text-gray-700 mb-1">Description</label>
                         <textarea name="description"
                             class="w-full border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">{{ old('description', $product->description) }}</textarea>
+                    </div>
+
+                    {{-- Product Image (optional) --}}
+                    <div>
+                        <label class="block font-semibold text-gray-700 mb-1">Product Image (JPG/PNG, max 2MB)</label>
+                        <div class="flex items-center gap-4">
+                            @php $signed = $product->image_signed_url ?? null; @endphp
+                            <img src="{{ $signed ?: (isset($product->images[0]) ? $product->images[0]->image_url : 'https://flowbite.com/docs/images/carousel/carousel-1.svg') }}" alt="Current Image" class="w-24 h-24 object-cover rounded border"/>
+                            <input type="file" name="image" accept="image/jpeg,image/png" class="flex-1 border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        @error('image')
+                            <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
+                        @enderror
                     </div>
 
                     <div class="flex w-full gap-5">
@@ -223,6 +239,20 @@
 
         // Variant Logic
         const variantsContainer = document.getElementById('variants-container');
+        const parentStockInput = document.getElementById('parent-stock-input');
+        const parentStockHint  = document.getElementById('parent-stock-hint');
+
+        function updateParentStockState() {
+            const hasVariants = variantsContainer.querySelectorAll('.variant-row').length > 0;
+            if (parentStockInput) {
+                parentStockInput.disabled = hasVariants;
+            }
+            if (parentStockHint) {
+                parentStockHint.classList.toggle('hidden', !hasVariants);
+                parentStockHint.classList.toggle('text-amber-600', hasVariants);
+                parentStockHint.classList.toggle('text-gray-400', !hasVariants);
+            }
+        }
         const baseSkuInput = document.querySelector('input[name="sku"]');
 
         document.getElementById('add-variant').addEventListener('click', function() {
@@ -274,6 +304,7 @@
             // Remove variant
             if (e.target.classList.contains('remove-variant')) {
                 e.target.closest('.variant-row').remove();
+                updateParentStockState();
             }
 
             // Remove attribute
@@ -332,5 +363,10 @@
             const finalSku = [base, ...parts].join('-');
             variantRow.querySelector('.sku-input').value = finalSku;
         }
+
+        // Initialize state on load
+        document.addEventListener('DOMContentLoaded', updateParentStockState);
+        // Also update when clicking Add Variant
+        document.getElementById('add-variant').addEventListener('click', () => setTimeout(updateParentStockState, 0));
     </script>
 @endsection

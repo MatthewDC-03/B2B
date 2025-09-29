@@ -25,15 +25,25 @@ class WalletController extends Controller
         $transactions = WalletTransaction::where('user_id', $user->id)
             ->latest()->paginate(20);
 
-        return view('wallet.index', compact('wallet', 'transactions'));
+        // --- [B2B Wallet] Role-aware landing: render tailored views for buyer/seller (non-destructive) ---
+        $role = (string) ($user->role ?? 'buyer');
+        if (strtolower($role) === 'seller') {
+            return view('wallet.seller.index', compact('wallet', 'transactions'));
+        }
+        // Default to buyer view
+        return view('wallet.buyer.index', compact('wallet', 'transactions'));
     }
 
     // GET /wallet/transactions
     public function transactions(Request $request)
     {
         $userId = $request->user()->id;
+        $perPage = max(5, min(100, (int) $request->input('per_page', 50)));
+        $filters = $request->only(['type','status','from','to','reference']);
         $transactions = WalletTransaction::where('user_id', $userId)
-            ->latest()->paginate(50);
+            ->filter($filters)
+            ->latest()
+            ->paginate($perPage);
         return response()->json([
             'transactions' => $transactions,
         ]);
@@ -71,39 +81,14 @@ class WalletController extends Controller
             abort(401, 'Unauthenticated');
         }
 
-        DB::transaction(function () use ($user, $order) {
-            $wallet = Wallet::where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
-            if (!$wallet) {
-                $wallet = Wallet::create(['user_id' => $user->id, 'balance' => 0]);
-            }
-
-            $total = (float) $order->total_amount;
-            if ($total <= 0) {
-                abort(422, 'Order amount must be greater than zero.');
-            }
-
-            if ($wallet->balance < $total) {
-                abort(422, 'Insufficient Balance');
-            }
-
-            // Deduct
-            $wallet->balance = round($wallet->balance - $total, 2);
-            if ($wallet->balance < 0) {
-                abort(422, 'Insufficient Balance');
-            }
-            $wallet->save();
-
-            // Log transaction
-            WalletTransaction::create([
-                'user_id' => $user->id,
-                'amount' => $total,
-                'type' => WalletTransaction::TYPE_PAYMENT,
-                'status' => WalletTransaction::STATUS_SUCCESS,
-                'order_id' => $order->id,
-            ]);
-        });
+        // Centralize debit with transaction logging
+        app(\App\Services\WalletService::class)->debit(
+            $user,
+            (float) $order->total_amount,
+            meta: ['order_id' => $order->id],
+            orderId: $order->id,
+            type: WalletTransaction::TYPE_PAYMENT
+        );
 
         $wallet = Wallet::where('user_id', $user->id)->first();
         return response()->json([
@@ -131,26 +116,14 @@ class WalletController extends Controller
             abort(401, 'Unauthenticated');
         }
 
-        DB::transaction(function () use ($user, $order, $refundAmount) {
-            $wallet = Wallet::where('user_id', $user->id)
-                ->lockForUpdate()
-                ->first();
-            if (!$wallet) {
-                $wallet = Wallet::create(['user_id' => $user->id, 'balance' => 0]);
-            }
-
-            // Credit back
-            $wallet->balance = round($wallet->balance + $refundAmount, 2);
-            $wallet->save();
-
-            WalletTransaction::create([
-                'user_id' => $user->id,
-                'amount' => $refundAmount,
-                'type' => WalletTransaction::TYPE_REFUND,
-                'status' => WalletTransaction::STATUS_SUCCESS,
-                'order_id' => $order->id,
-            ]);
-        });
+        // Centralize credit with transaction logging
+        app(\App\Services\WalletService::class)->credit(
+            $user,
+            $refundAmount,
+            meta: ['order_id' => $order->id],
+            orderId: $order->id,
+            type: WalletTransaction::TYPE_REFUND
+        );
 
         $wallet = Wallet::where('user_id', $user->id)->first();
         return response()->json([
