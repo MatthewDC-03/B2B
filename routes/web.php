@@ -254,6 +254,15 @@ Route::prefix('user')->group(function () {
     Route::get('/{id}/orders/{order}/messages', [OrderMessageController::class, 'index'])->name('buyer.orders.messages.index');
     // Send a message tied to a specific order
     Route::post('/{id}/orders/{order}/messages', [OrderMessageController::class, 'store'])->name('buyer.orders.messages.store');
+
+    // Legacy fallback: handle GET without {id} in path to avoid 404s from older clients
+    Route::get('/orders/{order}/messages', function (\Illuminate\Http\Request $request, $order) {
+        if (!auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+        return app(\App\Http\Controllers\OrderMessageController::class)
+            ->index($request, auth()->id(), $order);
+    })->name('buyer.orders.messages.index.legacy');
     });
 
 
@@ -282,7 +291,7 @@ Route::prefix('user')->group(function () {
         // --- [End Additions] ---
     });
 
-});
+
 
 
 

@@ -9,8 +9,12 @@ use App\Events\MessageSent;
 
 class OrderMessageController extends Controller
 {
-    public function index(Request $request, $id, Order $order)
+    public function index(Request $request, $id, $order)
     {
+        // Ensure user is authenticated
+        if (!auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
         // Fetch ALL messages between this buyer and seller across all orders
         // If a seller_id is provided via query, use it with the route buyer id; otherwise fallback to the bound order
         $querySellerId = $request->query('seller_id');
@@ -18,8 +22,18 @@ class OrderMessageController extends Controller
             $buyerId = (int) $id;
             $sellerId = (int) $querySellerId;
         } else {
-            $buyerId = $order->buyer_id;
-            $sellerId = $order->seller_id;
+            // Resolve order only if needed
+            $ord = Order::find($order);
+            if (!$ord) {
+                return response()->json(['message' => 'Order not found'], 404);
+            }
+            $buyerId = $ord->buyer_id;
+            $sellerId = $ord->seller_id;
+        }
+
+        // Authorization: authenticated user must be the buyer for this thread
+        if ((int)auth()->id() !== (int)$buyerId) {
+            return response()->json(['message' => 'Forbidden'], 403);
         }
 
         $after = $request->query('after');
@@ -55,22 +69,38 @@ class OrderMessageController extends Controller
         return response()->json($messages);
     }
 
-    public function store(Request $request, $id, Order $order)
+    /**
+     * Store a new message between buyer and seller. If {order} is not provided via route,
+     * resolve the latest order by buyer_id and seller_id from the request input.
+     */
+    public function store(Request $request, $id, $orderId = null)
     {
-        // If order is not bound (when using POST /user/{id}/orders/messages), resolve by seller_id
+        if (!auth()->check()) {
+            return response()->json(['message' => 'Unauthenticated'], 401);
+        }
+        // Prefer resolving by seller_id (consistent with GET behavior)
         $requestedSellerId = $request->input('seller_id') ?? $request->query('seller_id');
-        if (!$order) {
-            if (!$requestedSellerId) {
-                return response()->json(['message' => 'seller_id is required'], 422);
-            }
-            $order = Order::where('buyer_id', $id)
-                ->where('seller_id', (int) $requestedSellerId)
+        $order = null;
+        if ($requestedSellerId) {
+            $order = Order::where('buyer_id', (int)$id)
+                ->where('seller_id', (int)$requestedSellerId)
                 ->latest('id')
                 ->first();
-
             if (!$order) {
                 return response()->json(['message' => 'Order not found for the specified buyer and seller.'], 404);
             }
+        } elseif ($orderId) {
+            $order = Order::find($orderId);
+            if (!$order) {
+                return response()->json(['message' => 'Order not found'], 404);
+            }
+        } else {
+            return response()->json(['message' => 'seller_id is required'], 422);
+        }
+
+        // Authorization: authenticated user must be the buyer for this thread
+        if ((int)auth()->id() !== (int)$order->buyer_id) {
+            return response()->json(['message' => 'Forbidden'], 403);
         }
 
         $validated = $request->validate([
@@ -89,12 +119,16 @@ class OrderMessageController extends Controller
             $receiverId = $order->buyer_id === $senderId ? $order->seller_id : $order->buyer_id;
         }
 
-        $message = OrderMessage::create([
-            'order_id' => $order->id,
-            'sender_id' => $senderId,
-            'receiver_id' => $receiverId,
-            'message' => $validated['message'],
-        ]);
+        try {
+            $message = OrderMessage::create([
+                'order_id' => $order->id,
+                'sender_id' => $senderId,
+                'receiver_id' => $receiverId,
+                'message' => $validated['message'],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json(['message' => 'Failed to save message'], 500);
+        }
 
         // Fire event to trigger a notification to the receiver
         event(new MessageSent($message));

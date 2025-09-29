@@ -16,6 +16,7 @@ use App\Models\Carts;
 use App\Events\OrderAccepted;
 use App\Events\OrderRejected;
 use App\Events\OrderPlaced;
+use App\Events\OrderCancelled;
 
 
 class OrderController extends Controller
@@ -83,7 +84,9 @@ class OrderController extends Controller
      */
     public function store(Request $request)
     {
-        $this->authorize('create', Order::class);
+        if (!auth()->check()) {
+            return redirect()->route('login')->with('error', 'Please login to place an order.');
+        }
 
         $validated = $request->validate([
             // Make these optional to support multi-seller carts
@@ -125,11 +128,6 @@ class OrderController extends Controller
         $products = \App\Models\Products::whereIn('id', $productIds)->get()->keyBy('id');
 
         DB::beginTransaction();
-
-
-        // Fire event so seller receives a notification about the new order
-        event(new OrderPlaced($order));
-
         try {
             // Enrich items with product and seller info
             $items = $incomingItems->map(function ($item) use ($products) {
@@ -200,6 +198,11 @@ class OrderController extends Controller
                             ->whereIn('id', $cartItemIds)
                             ->delete();
                     }
+                    // If cart now empty, delete it to keep DB tidy
+                    $cart->refresh();
+                    if ($cart->items()->count() === 0) {
+                        $cart->delete();
+                    }
                 }
             } catch (\Throwable $e) {
                 // Ignore cart cleanup failure
@@ -207,17 +210,15 @@ class OrderController extends Controller
 
             DB::commit();
 
-            // Redirect: if one order created, go to its show page; else go to index
-            if (count($createdOrders) === 1) {
-                return redirect()
-                    ->route('buyer.orders.show', ['order' => $createdOrders[0]->id])
-                    ->with('success', 'Order created successfully!')
-                    ->with('new_orders', [$createdOrders[0]->id]);
+            // Fire events after commit so notifications are persisted
+            foreach ($createdOrders as $o) {
+                event(new OrderPlaced($o));
             }
 
+            // Always redirect to Orders index as requested
             return redirect()
                 ->route('buyer.orders.index')
-                ->with('success', 'Orders created successfully for each seller.')
+                ->with('success', count($createdOrders) > 1 ? 'Orders created successfully for each seller.' : 'Order created successfully!')
                 ->with('new_orders', collect($createdOrders)->pluck('id')->all());
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -249,6 +250,7 @@ class OrderController extends Controller
             return optional($item->product)->seller_id;
         })->filter(); // remove any null seller groups just in case
 
+        $createdOrders = [];
         foreach ($itemsBySeller as $sellerId => $items) {
             // Calculate total amount for this seller; prefer stored cart item price, fallback to product price
             $totalAmount = $items->sum(function ($item) {
@@ -277,6 +279,9 @@ class OrderController extends Controller
                 ]);
             }
 
+            // Track for post-commit dispatch
+            $createdOrders[] = $order;
+
             // Remove only the purchased items for this seller from the cart
             $itemIds = $items->pluck('id')->all();
             if (!empty($itemIds)) {
@@ -293,6 +298,11 @@ class OrderController extends Controller
         }
 
         DB::commit();
+
+        // Fire events after commit
+        foreach ($createdOrders as $o) {
+            event(new OrderPlaced($o));
+        }
 
         return redirect()->route('buyer.orders.index')
                          ->with('success', 'Checkout successful! Orders have been placed per seller.');
@@ -320,6 +330,9 @@ class OrderController extends Controller
         'status' => 'cancelled',
     ]);
 
+    // Notify the seller that the buyer cancelled this pending order
+    event(new OrderCancelled($order));
+
     return redirect()
         ->route('buyer.orders.index')
         ->with('success', 'Order cancelled successfully.');
@@ -336,8 +349,6 @@ class OrderController extends Controller
 
         $order->update(['status' => 'confirmed']);
 
-        // Dispatch event so buyers get notified
-        event(new OrderAccepted($order));
 
         // Notify buyer
         $buyer = User::find($order->buyer_id);
@@ -359,8 +370,6 @@ class OrderController extends Controller
 
         $order->update(['status' => 'rejected']);
 
-        // Dispatch event so buyers get notified
-        event(new OrderRejected($order));
 
         return response()->json([
             'message' => 'Order rejected successfully',

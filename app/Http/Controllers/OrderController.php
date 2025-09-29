@@ -116,6 +116,9 @@ class OrderController extends Controller
             }
         });
 
+        // Notify buyer that the order was accepted
+        event(new \App\Events\OrderAccepted($order));
+
         return back()->with('success', 'Order approved and invoice generated.');
     }
 
@@ -129,7 +132,10 @@ class OrderController extends Controller
             return back()->with('error', 'Only pending orders can be rejected.');
         }
 
-        $order->update(['status' => 'cancelled']);
+        // Supplier rejection should mark order as REJECTED, not CANCELLED
+        $order->update(['status' => \App\Models\Order::STATUS_REJECTED]);
+        // Notify buyer that the order was rejected
+        event(new \App\Events\OrderRejected($order));
         return back()->with('success', 'Order rejected.');
     }
 
