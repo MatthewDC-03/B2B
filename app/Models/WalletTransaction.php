@@ -15,10 +15,14 @@ class WalletTransaction extends Model
         // --- [B2B Wallet Top-Up] Added fields below (non-destructive) ---
         'wallet_id',
         'amount',
+        'old_balance',
+        'new_balance',
         'type',
         'status',
         'order_id',
         'reference',
+        'remarks',
+        'action_by_admin_id',
         'meta',
         // --- [End Additions] ---
     ];
@@ -52,4 +56,20 @@ class WalletTransaction extends Model
         'meta' => 'array',
     ];
     // --- [End Additions] ---
+
+    public function admin(): BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Admin::class, 'action_by_admin_id');
+    }
+
+    // Simple filter scopes
+    public function scopeFilter($query, array $filters)
+    {
+        return $query
+            ->when(!empty($filters['type']), fn($q) => $q->where('type', $filters['type']))
+            ->when(!empty($filters['status']), fn($q) => $q->where('status', $filters['status']))
+            ->when(!empty($filters['from']), fn($q) => $q->whereDate('created_at', '>=', $filters['from']))
+            ->when(!empty($filters['to']), fn($q) => $q->whereDate('created_at', '<=', $filters['to']))
+            ->when(!empty($filters['reference']), fn($q) => $q->where('reference', 'like', '%'.$filters['reference'].'%'));
+    }
 }

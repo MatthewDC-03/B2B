@@ -95,6 +95,41 @@ class CartController extends Controller
             }
         }
 
+        // Load product and determine if variants exist
+        $product = Products::withCount('variants')->findOrFail($product_id);
+        $hasVariants = $product->variants_count > 0;
+
+        // If product has variants, variant selection is required
+        if ($hasVariants && !$variantId) {
+            return redirect()->back()->with('error', 'Please select a variant before adding to cart.');
+        }
+
+        // Determine applicable MOQ and stock
+        $requestedQty = (int) $validated['quantity'];
+        if ($variantId) {
+            $variant = ProductVariant::findOrFail($variantId);
+            $variantMoq = (int) max(1, (int) ($variant->moq ?? 1));
+            if ($requestedQty < $variantMoq) {
+                return redirect()->back()->with('error', "Minimum order quantity for this variant is {$variantMoq}.");
+            }
+            if ((int)$variant->stock < $requestedQty) {
+                return redirect()->back()->with('error', 'Insufficient stock for the selected variant.');
+            }
+        } else {
+            // No variant scenario (non-variant product)
+            $productMoq = (int) max(1, (int) ($product->moq ?? 1));
+            if ($requestedQty < $productMoq) {
+                return redirect()->back()->with('error', "Minimum order quantity for this product is {$productMoq}.");
+            }
+            // Enforce product stock not null and sufficient when there are no variants
+            if (is_null($product->stock)) {
+                return redirect()->back()->with('error', 'This product requires a variant selection.');
+            }
+            if ((int)$product->stock < $requestedQty) {
+                return redirect()->back()->with('error', 'Insufficient stock for this product.');
+            }
+        }
+
         // Merge logic: same product and same variant (nullable) should merge; different variants should not
         $existingItemQuery = $cart->items()->where('product_id', $product_id);
         if ($variantId) {
@@ -105,8 +140,28 @@ class CartController extends Controller
         $existingItem = $existingItemQuery->first();
 
         if ($existingItem) {
+            $newQty = (int)$existingItem->quantity + $requestedQty;
+            // Re-validate stock and MOQ for merged quantity
+            if ($variantId) {
+                $variant = $variant ?? ProductVariant::findOrFail($variantId);
+                $variantMoq = (int) max(1, (int) ($variant->moq ?? 1));
+                if ($newQty < $variantMoq) {
+                    return redirect()->back()->with('error', "Minimum order quantity for this variant is {$variantMoq}.");
+                }
+                if ((int)$variant->stock < $newQty) {
+                    return redirect()->back()->with('error', 'Insufficient stock for the selected variant.');
+                }
+            } else {
+                $productMoq = (int) max(1, (int) ($product->moq ?? 1));
+                if ($newQty < $productMoq) {
+                    return redirect()->back()->with('error', "Minimum order quantity for this product is {$productMoq}.");
+                }
+                if ((int)$product->stock < $newQty) {
+                    return redirect()->back()->with('error', 'Insufficient stock for this product.');
+                }
+            }
             $existingItem->update([
-                'quantity' => $existingItem->quantity + $validated['quantity'],
+                'quantity' => $newQty,
             ]);
         } else {
             $cart->items()->create([
@@ -203,12 +258,34 @@ class CartController extends Controller
             return response()->json(['message' => 'Cart not found'], 404);
         }
 
-        $item = $cart->items()->where('id', $itemId)->first();
+        $item = $cart->items()->with(['product', 'productVariant'])->where('id', $itemId)->first();
         if (!$item) {
             return response()->json(['message' => 'Item not found'], 404);
         }
 
-        $item->update(['quantity' => $validated['quantity']]);
+        // Validate MOQ and stock on update
+        $newQty = (int)$validated['quantity'];
+        $product = $item->product;
+        $variant = $item->productVariant;
+        if ($variant) {
+            $variantMoq = (int) max(1, (int) ($variant->moq ?? 1));
+            if ($newQty < $variantMoq) {
+                return response()->json(['message' => "Minimum order quantity for this variant is {$variantMoq}."], 422);
+            }
+            if ((int)$variant->stock < $newQty) {
+                return response()->json(['message' => 'Insufficient stock for the selected variant.'], 422);
+            }
+        } else {
+            $productMoq = (int) max(1, (int) ($product->moq ?? 1));
+            if ($newQty < $productMoq) {
+                return response()->json(['message' => "Minimum order quantity for this product is {$productMoq}."], 422);
+            }
+            if (is_null($product->stock) || (int)$product->stock < $newQty) {
+                return response()->json(['message' => 'Insufficient stock for this product.'], 422);
+            }
+        }
+
+        $item->update(['quantity' => $newQty]);
 
         return response()->json([
             'message' => 'Quantity updated',

@@ -97,7 +97,26 @@
                                 @endif
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-sm text-gray-800">{{ $item->product_name }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-800">
+                            <div class="flex flex-col gap-1">
+                                <div>{{ $item->product_name }}</div>
+                                @if($item->productVariant && $item->productVariant->attributes && $item->productVariant->attributes->count())
+                                    <div class="flex flex-wrap gap-1 mt-1">
+                                        @foreach($item->productVariant->attributes as $va)
+                                            @php
+                                                $label = optional($va->attribute)->name;
+                                                $value = optional($va->value)->value;
+                                            @endphp
+                                            @if($label && $value)
+                                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-100 text-indigo-700 border border-indigo-200">
+                                                    {{ $label }}: {{ $value }}
+                                                </span>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
+                        </td>
                         <td class="px-6 py-4 text-center text-sm text-gray-700">{{ $item->quantity }}</td>
                         <td class="px-6 py-4 text-right text-sm text-gray-700">₱{{ number_format($item->unit_price, 2) }}</td>
                         <td class="px-6 py-4 text-right text-sm font-semibold text-gray-800">₱{{ number_format($item->total_price, 2) }}</td>

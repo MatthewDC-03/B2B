@@ -32,6 +32,7 @@
                                 <th class="p-3 border-b border-indigo-400 font-medium">Name</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Price</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Stock</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium">Variants</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Units Sold</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Actions</th>
                             </tr>
@@ -56,6 +57,15 @@
                                         @endif
                                     </td>
                                     <td class="p-3 border-b border-gray-200">{{ $product->stock }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        <button type="button" class="inline-flex items-center gap-2 text-indigo-600 hover:underline toggle-variants" data-product-id="{{ $product->id }}">
+                                            <span class="chev">▸</span>
+                                            <span class="inline-flex items-center gap-1 bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded">
+                                                Variants
+                                                <span class="font-semibold">{{ (int) ($product->variants_count ?? $product->variants?->count() ?? 0) }}</span>
+                                            </span>
+                                        </button>
+                                    </td>
                                     <td class="p-3 border-b border-gray-200">{{ $product->units_sold }}</td>
                                     <td class="p-3 border-b border-gray-200">
                                         <div class="flex flex-wrap gap-3">
@@ -65,6 +75,19 @@
                                                 @method('DELETE')
                                                 <button class="text-red-600 hover:underline" onclick="return confirm('Delete this product?')">Delete</button>
                                             </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                                <tr id="variants-row-{{ $product->id }}" class="hidden">
+                                    <td colspan="8" class="p-0">
+                                        <div class="px-3 py-2 bg-gray-50 border-t">
+                                            <div class="text-sm text-gray-600" id="variants-container-{{ $product->id }}">
+                                                <div class="animate-pulse">
+                                                    <div class="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
+                                                    <div class="h-8 bg-gray-200 rounded mb-2"></div>
+                                                    <div class="h-8 bg-gray-200 rounded mb-2"></div>
+                                                </div>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -111,6 +134,7 @@
             'price' => $p->price,
             'stock' => $p->stock,
             'units_sold' => $p->units_sold,
+            'variants_count' => (int) ($p->variants_count ?? $p->variants?->count() ?? 0),
             'prices' => ($p->prices ?? collect())->map(function($r) {
                 return [
                     'min_qty' => $r->min_qty,
@@ -130,6 +154,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const perPageSel = document.getElementById('per-page');
   const tableInfo = document.getElementById('table-info');
   const indexUrl = `{{ route('seller.products.index') }}`;
+  const variantsUrlTemplate = `{{ route('seller.products.variants.index', ['product' => '__ID__']) }}`;
+  const variantUpdateUrlTemplate = `{{ route('seller.products.variants.update', ['variant' => '__VID__']) }}`;
+  const variantDeleteUrlTemplate = `{{ route('seller.products.variants.destroy', ['variant' => '__VID__']) }}`;
+  const CSRF = `{{ csrf_token() }}`;
 
   let xhr = null;
   let searchTimeout = null;
@@ -145,6 +173,89 @@ document.addEventListener('DOMContentLoaded', () => {
       const price = Number(p.price || 0).toFixed(2);
       return `<li>${p.min_qty} - ${max}: $${price}</li>`;
     }).join('') + '</ul>';
+  }
+
+  // ------- Toast Utilities -------
+  (function ensureToastRoot(){
+    if (document.getElementById('toast-container')) return;
+    const d = document.createElement('div');
+    d.id = 'toast-container';
+    d.className = 'fixed top-4 right-4 z-50 space-y-2';
+    document.body.appendChild(d);
+  })();
+
+  window.showToast = function(message, type = 'info'){
+    const colors = {
+      info: 'bg-gray-900 text-white',
+      success: 'bg-green-600 text-white',
+      error: 'bg-red-600 text-white',
+      warning: 'bg-yellow-500 text-white'
+    };
+    const el = document.createElement('div');
+    el.className = `${colors[type] || colors.info} shadow-lg rounded-lg px-4 py-3 text-sm flex items-start gap-3`; 
+    el.innerHTML = `<div class="flex-1">${message}</div><button class="opacity-80 hover:opacity-100" onclick="this.parentElement.remove()">&times;</button>`;
+    const container = document.getElementById('toast-container');
+    container.appendChild(el);
+    setTimeout(()=>{
+      el.classList.add('opacity-0','transition');
+      setTimeout(()=> el.remove(), 300);
+    }, 2500);
+  }
+
+  // Variants loading and toggle
+  function toggleVariantsRow(productId, buttonEl) {
+    const row = document.getElementById(`variants-row-${productId}`);
+    if (!row) return;
+    const chev = buttonEl?.querySelector?.('.chev');
+    const isHidden = row.classList.contains('hidden');
+    row.classList.toggle('hidden');
+    if (chev) chev.textContent = isHidden ? '▾' : '▸';
+    if (isHidden) {
+      // Load variants on first expand
+      const container = document.getElementById(`variants-container-${productId}`);
+      const url = variantsUrlTemplate.replace('__ID__', productId);
+      fetch(url, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+        .then(r => r.json())
+        .then(json => renderVariants(container, json.data || []))
+        .catch(e => {
+          container.innerHTML = `<p class="text-red-600 text-xs">Failed to load variants: ${e?.message || 'Error'}</p>`;
+        });
+    }
+  }
+
+  function renderVariants(container, items) {
+    if (!Array.isArray(items) || items.length === 0) {
+      container.innerHTML = '<p class="text-sm text-gray-500">No variants for this product.</p>';
+      return;
+    }
+    let html = `
+      <div class="overflow-x-auto max-h-64 overflow-y-auto">
+        <table class="min-w-full divide-y divide-gray-200 text-sm">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-3 py-2 text-left font-medium text-gray-700">SKU</th>
+              <th class="px-3 py-2 text-left font-medium text-gray-700">Attributes</th>
+              <th class="px-3 py-2 text-left font-medium text-gray-700">Stock</th>
+              <th class="px-3 py-2 text-left font-medium text-gray-700">Adj. Price</th>
+              <th class="px-3 py-2 text-left font-medium text-gray-700">Actions</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">`;
+    for (const v of items) {
+      html += `
+        <tr>
+          <td class="px-3 py-2">${v.sku}</td>
+          <td class="px-3 py-2">${v.combination || '-'}</td>
+          <td class="px-3 py-2">${v.stock ?? 0}</td>
+          <td class="px-3 py-2">${Number(v.price_adjustment || 0).toFixed(2)}</td>
+          <td class="px-3 py-2">
+            <button type="button" class="text-indigo-600 hover:underline mr-3" onclick='openVariantModal(${JSON.stringify(v)})'>Edit</button>
+            <button type="button" class="text-red-600 hover:underline" onclick='deleteVariant(${JSON.stringify(v)})'>Delete</button>
+          </td>
+        </tr>`;
+    }
+    html += `</tbody></table></div>`;
+    container.innerHTML = html;
   }
 
   function renderRows(items, meta = null){
@@ -168,6 +279,14 @@ document.addEventListener('DOMContentLoaded', () => {
           <td class="p-3 border-b border-gray-200">${p.name ?? ''}</td>
           <td class="p-3 border-b border-gray-200">${priceHtml}</td>
           <td class="p-3 border-b border-gray-200">${p.stock ?? 0}</td>
+          <td class="p-3 border-b border-gray-200">
+            <button type="button" class="inline-flex items-center gap-2 text-indigo-600 hover:underline toggle-variants" data-product-id="${p.id}">
+              <span class="chev">▸</span>
+              <span class="inline-flex items-center gap-1 bg-indigo-100 text-indigo-700 text-xs px-2 py-0.5 rounded">
+                Variants <span class="font-semibold">${Number(p.variants_count || 0)}</span>
+              </span>
+            </button>
+          </td>
           <td class="p-3 border-b border-gray-200">${p.units_sold ?? 0}</td>
           <td class="p-3 border-b border-gray-200">
   <div class="flex flex-wrap gap-3">
@@ -181,8 +300,28 @@ document.addEventListener('DOMContentLoaded', () => {
 </td>
 
         </tr>`;
+      // Variants hidden row
+      html += `
+        <tr id="variants-row-${p.id}" class="hidden">
+          <td colspan="8" class="p-0">
+            <div class="px-3 py-2 bg-gray-50 border-t">
+              <div class="text-sm text-gray-600" id="variants-container-${p.id}">
+                <div class="animate-pulse">
+                  <div class="h-4 bg-gray-200 rounded w-1/3 mb-2"></div>
+                  <div class="h-8 bg-gray-200 rounded mb-2"></div>
+                  <div class="h-8 bg-gray-200 rounded mb-2"></div>
+                </div>
+              </div>
+            </div>
+          </td>
+        </tr>`;
     });
     tbody.innerHTML = html;
+
+    // Bind expand/collapse after rendering
+    tbody.querySelectorAll('.toggle-variants').forEach(btn => {
+      btn.addEventListener('click', () => toggleVariantsRow(btn.dataset.productId, btn));
+    });
   }
 
   // Smart pagination function - shows for any number of pages
@@ -433,6 +572,141 @@ document.addEventListener('DOMContentLoaded', () => {
   perPageSel.addEventListener('change', () => {
     fetchProducts(input.value.trim(), 1);
   });
+
+  // Bind SSR toggles
+  document.querySelectorAll('.toggle-variants').forEach(btn => {
+    btn.addEventListener('click', () => toggleVariantsRow(btn.dataset.productId, btn));
+  });
+
+  // ------- Variant Quick Edit Modal -------
+  // Inject modal root once
+  (function ensureModalRoot(){
+    if (document.getElementById('variant-modal-overlay')) return;
+    const wrap = document.createElement('div');
+    wrap.innerHTML = `
+    <div id="variant-modal-overlay" class="fixed inset-0 hidden items-center justify-center z-40">
+      <div class="absolute inset-0 bg-black/40" onclick="closeVariantModal()"></div>
+      <div class="relative bg-white rounded-lg shadow-xl w-full max-w-md mx-4 p-5 z-50">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-lg font-semibold">Edit Variant</h3>
+          <button type="button" class="text-gray-500 hover:text-gray-700" onclick="closeVariantModal()">&times;</button>
+        </div>
+        <form id="variant-edit-form" class="space-y-3" onsubmit="return submitVariantUpdate(event)">
+          <input type="hidden" name="_token" value="${CSRF}">
+          <input type="hidden" id="variant-id" />
+          <div>
+            <label class="block text-sm font-medium text-gray-700">SKU</label>
+            <input id="variant-sku" type="text" class="w-full border rounded px-3 py-2 bg-gray-50" readonly />
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Attributes</label>
+            <input id="variant-combination" type="text" class="w-full border rounded px-3 py-2 bg-gray-50" readonly />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Stock</label>
+              <input id="variant-stock" type="number" min="0" class="w-full border rounded px-3 py-2" required />
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700">Price Adjustment</label>
+              <input id="variant-price" type="number" step="0.01" min="0" class="w-full border rounded px-3 py-2" required />
+            </div>
+          </div>
+          <div id="variant-modal-error" class="text-sm text-red-600 hidden"></div>
+          <div class="flex items-center justify-end gap-2">
+            <button type="button" class="px-4 py-2 rounded border" onclick="closeVariantModal()">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded bg-indigo-600 text-white">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>`;
+    document.body.appendChild(wrap);
+  })();
+
+  window.openVariantModal = function(v){
+    document.getElementById('variant-id').value = v.id;
+    document.getElementById('variant-sku').value = v.sku || '';
+    document.getElementById('variant-combination').value = v.combination || '';
+    document.getElementById('variant-stock').value = v.stock ?? 0;
+    document.getElementById('variant-price').value = (Number(v.price_adjustment || 0)).toFixed(2);
+    document.getElementById('variant-modal-error').classList.add('hidden');
+    document.getElementById('variant-modal-overlay').classList.remove('hidden');
+    document.getElementById('variant-modal-overlay').classList.add('flex');
+  }
+
+  window.closeVariantModal = function(){
+    const overlay = document.getElementById('variant-modal-overlay');
+    overlay.classList.add('hidden');
+    overlay.classList.remove('flex');
+  }
+
+  window.submitVariantUpdate = async function(e){
+    e.preventDefault();
+    const id = document.getElementById('variant-id').value;
+    const stock = document.getElementById('variant-stock').value;
+    const price = document.getElementById('variant-price').value;
+    const url = variantUpdateUrlTemplate.replace('__VID__', id);
+    const err = document.getElementById('variant-modal-error');
+    err.classList.add('hidden');
+    try {
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+          'X-CSRF-TOKEN': CSRF
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ stock: Number(stock), price_adjustment: Number(price) })
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        throw new Error(t);
+      }
+      closeVariantModal();
+      showToast('Variant updated successfully', 'success');
+      // Refresh the variants list for the expanded product
+      const expandedBtn = document.querySelector('.toggle-variants .chev')?.closest('.toggle-variants');
+      // safer: find any visible variants-row and refresh that product
+      const visibleRow = Array.from(document.querySelectorAll('[id^="variants-row-"]')).find(r => !r.classList.contains('hidden'));
+      if (visibleRow) {
+        const productId = visibleRow.id.replace('variants-row-','');
+        const container = document.getElementById(`variants-container-${productId}`);
+        const url2 = variantsUrlTemplate.replace('__ID__', productId);
+        const json = await fetch(url2, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }).then(r=>r.json());
+        renderVariants(container, json.data || []);
+      }
+    } catch (e) {
+      err.textContent = (e?.message || 'Update failed').toString().substring(0, 5000);
+      err.classList.remove('hidden');
+    }
+    return false;
+  }
+
+  window.deleteVariant = async function(v){
+    if (!confirm('Delete this variant?')) return;
+    const url = variantDeleteUrlTemplate.replace('__VID__', v.id);
+    // Find current expanded product to refresh after delete
+    const visibleRow = Array.from(document.querySelectorAll('[id^="variants-row-"]')).find(r => !r.classList.contains('hidden'));
+    try {
+      const res = await fetch(url, {
+        method: 'DELETE',
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': CSRF },
+        credentials: 'same-origin'
+      });
+      if (!res.ok) throw new Error(await res.text());
+      showToast('Variant deleted', 'success');
+      if (visibleRow) {
+        const productId = visibleRow.id.replace('variants-row-','');
+        const container = document.getElementById(`variants-container-${productId}`);
+        const url2 = variantsUrlTemplate.replace('__ID__', productId);
+        const json = await fetch(url2, { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' }).then(r=>r.json());
+        renderVariants(container, json.data || []);
+      }
+    } catch (e) {
+      alert((e?.message || 'Delete failed').toString().substring(0, 5000));
+    }
+  }
 });
 </script>
 @endpush

@@ -11,12 +11,16 @@ use App\Models\Attribute;
 use App\Models\AttributeValue;
 use Illuminate\Support\Str;
 use App\Models\ProductVariantAttribute;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\DB;
+use App\Services\SupabaseService;
 
 class ProductController extends Controller
 {
     public function index()
     {
-        $query = Products::where('seller_id', auth()->id());
+        $query = Products::where('seller_id', auth()->id())
+            ->withCount('variants');
 
         // Rows per page (validated against allowed values)
         $allowed = [1,10,20,30,40,50,100];
@@ -41,7 +45,18 @@ if (request()->wantsJson()) {
         ->withQueryString();
 
     return response()->json([
-        'data'  => $paginator->items(),
+        'data'  => array_map(function($p){
+            return [
+                'id' => $p->id,
+                'sku' => $p->sku,
+                'name' => $p->name,
+                'price' => $p->price,
+                'stock' => $p->stock,
+                'units_sold' => $p->units_sold,
+                'prices' => $p->prices?->map(fn($r)=>['min_qty'=>$r->min_qty,'max_qty'=>$r->max_qty,'price'=>$r->price])->values()->all() ?? [],
+                'variants_count' => (int) ($p->variants_count ?? 0),
+            ];
+        }, $paginator->items()),
         // Rendered HTML (optional) — convenient if you want the server's pagination HTML
         'links' => $paginator->links()->render(),
         // Useful pagination meta for client-side construction
@@ -74,71 +89,164 @@ if (request()->wantsJson()) {
 
    public function store(Request $request)
 {
+    // Base rules
     $rules = [
-        'sku' => 'required|unique:products,sku',
-        'name' => 'required|string|max:255',
-        'description' => 'nullable|string',
-        'pricing_type' => 'required|in:base,tiered',
-        'stock' => 'required|integer|min:0',
-        'category_id' => 'required|exists:categories,id',
-        'moq' => 'required|integer|min:1',
-        'unit_of_measure' => 'required|string|max:20',
+        'sku' => ['required','unique:products,sku'],
+        'name' => ['required','string','max:255'],
+        'description' => ['nullable','string'],
+        'pricing_type' => ['required', Rule::in(['base','tiered'])],
+        'category_id' => ['required','exists:categories,id'],
+        'moq' => ['required','integer','min:1'],
+        'unit_of_measure' => ['required','string','max:20'],
 
-        // ✅ Variants validation for multi-attributes
-        'variants' => 'nullable|array',
-        'variants.*.attributes' => 'required|array|min:1',
-        'variants.*.attributes.*.attribute_id' => 'required|exists:attributes,id',
-        'variants.*.attributes.*.attribute_value_id' => 'required|exists:attribute_values,id',
-        'variants.*.stock' => 'nullable|integer|min:0',
-        'variants.*.price_adjustment' => 'nullable|numeric|min:0',
+        // Variants structure
+        'variants' => ['nullable','array'],
+        'variants.*.attributes' => ['required_with:variants','array','min:1'],
+        'variants.*.attributes.*.attribute_id' => ['required','exists:attributes,id'],
+        // attribute_value must belong to attribute via where
+        'variants.*.attributes.*.attribute_value_id' => ['required','integer'],
+        'variants.*.stock' => ['nullable','integer','min:0'],
+        'variants.*.price_adjustment' => ['nullable','numeric','min:0'],
+        // Optional variant-tiered pricing
+        'variants.*.prices' => ['sometimes','array'],
+        'variants.*.prices.*.min_qty' => ['sometimes','integer','min:1'],
+        'variants.*.prices.*.max_qty' => ['nullable','integer'],
+        'variants.*.prices.*.price' => ['sometimes','numeric','min:0.01'],
     ];
 
+    // Stock rule depends on variants presence
+    if ($request->filled('variants')) {
+        $rules['stock'] = ['nullable'];
+    } else {
+        $rules['stock'] = ['required','integer','min:0'];
+    }
+
+    // Pricing rules
     if ($request->pricing_type === 'base') {
-        $rules['price'] = 'required|numeric|min:0';
+        $rules['price'] = ['required','numeric','min:0.01'];
+    } elseif ($request->pricing_type === 'tiered') {
+        $rules['prices'] = ['required','array','min:1'];
+        $rules['prices.*.min_qty'] = ['required','integer','min:1'];
+        $rules['prices.*.max_qty'] = ['nullable','integer'];
+        $rules['prices.*.price'] = ['required','numeric','min:0.01'];
     }
 
-    if ($request->pricing_type === 'tiered') {
-        $rules['prices'] = 'required|array|min:1';
-        $rules['prices.*.min_qty'] = 'required|integer|min:1';
-        $rules['prices.*.max_qty'] = 'nullable|integer|gte:prices.*.min_qty';
-        $rules['prices.*.price'] = 'required|numeric|min:0';
-    }
+    // Image rule (optional)
+    $rules['image'] = ['sometimes','nullable','image','mimes:jpg,jpeg,png','max:2048'];
 
+    // Validate
     $validated = $request->validate($rules);
-    $validated['seller_id'] = auth()->id();
 
-    // Create main product
-    $product = Products::create($validated);
+    // Additional validation: attribute_value belongs to attribute, and duplicate combination prevention
+    if (!empty($validated['variants'])) {
+        $seen = [];
+        foreach ($validated['variants'] as $idx => $variant) {
+            $valueIds = [];
+            foreach ($variant['attributes'] as $pair) {
+                // Ensure attribute_value belongs to attribute
+                $exists = DB::table('attribute_values')
+                    ->where('id', $pair['attribute_value_id'])
+                    ->where('attribute_id', $pair['attribute_id'])
+                    ->exists();
+                if (!$exists) {
+                    abort(422, 'Attribute value does not belong to the specified attribute at variant index '.($idx));
+                }
+                $valueIds[] = (int) $pair['attribute_value_id'];
+            }
+            sort($valueIds);
+            $sig = implode('-', $valueIds);
+            if (isset($seen[$sig])) {
+                abort(422, 'Duplicate variant attribute combinations detected.');
+            }
+            $seen[$sig] = true;
+        }
+    }
 
-    // ✅ Handle variants
-    if ($request->has('variants')) {
-        foreach ($request->variants as $variantData) {
-            // create variant row
-            $variant = $product->variants()->create([
-                'sku' => $this->generateVariantSku($validated['sku'], $variantData),
-                'stock' => $variantData['stock'] ?? 0,
-                'price_adjustment' => $variantData['price_adjustment'] ?? 0,
-            ]);
+    // Persist within a transaction
+    return DB::transaction(function () use ($validated, $request) {
+        $data = $validated;
+        $data['seller_id'] = auth()->id();
+        $product = Products::create($data);
 
-            // attach attributes
-            foreach ($variantData['attributes'] as $attr) {
-                $variant->attributes()->create([
-                    'attribute_id' => $attr['attribute_id'],
-                    'attribute_value_id' => $attr['attribute_value_id'],
+        $createdVariants = 0;
+        if (!empty($validated['variants'])) {
+            foreach ($validated['variants'] as $variantData) {
+                // Build option_key as sorted attribute_value ids
+                $valueIds = array_map(fn($p) => (int) $p['attribute_value_id'], $variantData['attributes']);
+                sort($valueIds);
+                $optionKey = implode('-', $valueIds);
+
+                // SKU: PRD{product_id}-{VALUES}
+                $parts = [];
+                foreach ($variantData['attributes'] as $pair) {
+                    $val = AttributeValue::find($pair['attribute_value_id']);
+                    if ($val) {
+                        $parts[] = strtoupper(Str::slug($val->value, ''));
+                    }
+                }
+                $sku = 'PRD' . $product->id . '-' . implode('-', $parts);
+
+                $variant = $product->variants()->create([
+                    'sku' => $sku,
+                    'option_key' => $optionKey,
+                    'stock' => $variantData['stock'] ?? 0,
+                    'price_adjustment' => $variantData['price_adjustment'] ?? 0,
                 ]);
+
+                foreach ($variantData['attributes'] as $pair) {
+                    $variant->attributes()->create([
+                        'attribute_id' => $pair['attribute_id'],
+                        'attribute_value_id' => $pair['attribute_value_id'],
+                    ]);
+                }
+
+                // Optional variant tiered prices
+                if (!empty($variantData['prices'])) {
+                    foreach ($variantData['prices'] as $vp) {
+                        $variant->prices()->create([
+                            'min_qty' => $vp['min_qty'] ?? 1,
+                            'max_qty' => $vp['max_qty'] ?? null,
+                            'price' => $vp['price'],
+                        ]);
+                    }
+                }
+
+                $createdVariants++;
             }
         }
-    }
 
-    // ✅ Save tiered prices
-    if ($request->pricing_type === 'tiered' && $request->has('prices')) {
-        foreach ($request->prices as $price) {
-            $product->prices()->create($price);
+        // Nullify parent stock if variants exist
+        if ($createdVariants > 0) {
+            $product->stock = null;
+            $product->save();
         }
-    }
 
-    return redirect()->route('seller.products.index')
-        ->with('success', 'Product created successfully.');
+        // Save product-level tiered prices
+        if ($request->pricing_type === 'tiered' && $request->has('prices')) {
+            foreach ($request->prices as $price) {
+                $product->prices()->create($price);
+            }
+        }
+
+        // Handle optional image upload to Supabase
+        try {
+            if ($request->hasFile('image')) {
+                /** @var SupabaseService $supabase */
+                $supabase = app(SupabaseService::class);
+                $path = $supabase->buildProductImagePath($product->id, $request->file('image'));
+                $storedPath = $supabase->uploadImage($request->file('image'), $path);
+                $product->image_path = $storedPath; // store only path
+                $product->save();
+            }
+        } catch (\Throwable $e) {
+            // Log and show friendly error
+            report($e);
+            return redirect()->back()->withErrors(['image' => 'Image upload failed, please try again.'])->withInput();
+        }
+
+        return redirect()->route('seller.products.index')
+            ->with('success', 'Product created successfully.');
+    });
 }
     public function edit(Products $product)
     {
@@ -153,43 +261,79 @@ if (request()->wantsJson()) {
     {
         $this->authorize('update', $product);
 
-        $validated = $request->validate([
-            'sku' => 'required|unique:products,sku,' . $product->id,
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'pricing_type' => 'required|in:base,tiered',
-            'price' => 'required|numeric|min:0',
-            'stock' => 'required|integer|min:0',
-            'category_id' => 'required|exists:categories,id',
-            'moq' => 'required|integer|min:1',
-            'unit_of_measure' => 'required|string|max:20',
-            'prices.*.min_qty' => 'required|integer|min:1',
-            'prices.*.max_qty' => 'nullable|integer|gte:prices.*.min_qty',
-            'prices.*.price' => 'required|numeric|min:0',
-        ]);
+        // Build rules cleanly (fix previous duplication bug)
+        $rules = [
+            'sku' => ['required','unique:products,sku,' . $product->id],
+            'name' => ['required','string','max:255'],
+            'description' => ['nullable','string'],
+            'pricing_type' => ['required', Rule::in(['base','tiered'])],
+            'category_id' => ['required','exists:categories,id'],
+            'moq' => ['required','integer','min:1'],
+            'unit_of_measure' => ['required','string','max:20'],
+            // allow variants in update payload, but we won't mutate variants here (non-destructive)
+            'variants' => ['sometimes','array'],
+        ];
 
-           if ($request->pricing_type === 'base') {
-        $rules['price'] = 'required|numeric|min:0';
+        // Stock rule depends on variants presence in payload
+        if ($request->filled('variants')) {
+            $rules['stock'] = ['nullable'];
+        } else {
+            $rules['stock'] = ['required','integer','min:0'];
         }
 
-        if ($request->pricing_type === 'tiered') {
-            $rules['prices'] = 'required|array|min:1';
-            $rules['prices.*.min_qty'] = 'required|integer|min:1';
-            $rules['prices.*.max_qty'] = 'nullable|integer|gte:prices.*.min_qty';
-            $rules['prices.*.price'] = 'required|numeric|min:0';
+        // Pricing rules
+        if ($request->pricing_type === 'base') {
+            $rules['price'] = ['required','numeric','min:0.01'];
+        } elseif ($request->pricing_type === 'tiered') {
+            $rules['prices'] = ['required','array','min:1'];
+            $rules['prices.*.min_qty'] = ['required','integer','min:1'];
+            $rules['prices.*.max_qty'] = ['nullable','integer'];
+            $rules['prices.*.price'] = ['required','numeric','min:0.01'];
         }
 
-         $validated = $request->validate($rules);
+        // Image rule (optional)
+        $rules['image'] = ['sometimes','nullable','image','mimes:jpg,jpeg,png','max:2048'];
 
-        $product->update($validated);
+        $validated = $request->validate($rules);
 
-      // Handle tiered pricing
-    $product->prices()->delete(); // clear old tiers
-    if ($request->pricing_type === 'tiered' && $request->has('prices')) {
-        foreach ($request->prices as $tier) {
-            $product->prices()->create($tier);
-        }
-    }
+        DB::transaction(function () use ($product, $validated, $request) {
+            $product->update($validated);
+
+            // Reset and save product-level tiered prices
+            $product->prices()->delete();
+            if ($request->pricing_type === 'tiered' && $request->has('prices')) {
+                foreach ($request->prices as $tier) {
+                    $product->prices()->create($tier);
+                }
+            }
+
+            // If variants are present in payload, nullify parent stock (do not modify variants here)
+            if ($request->filled('variants')) {
+                $product->stock = null;
+                $product->save();
+            }
+
+            // Handle optional image replacement
+            try {
+                if ($request->hasFile('image')) {
+                    /** @var SupabaseService $supabase */
+                    $supabase = app(SupabaseService::class);
+                    // Delete old if exists
+                    if (!empty($product->getOriginal('image_path'))) {
+                        $supabase->deleteImage($product->getOriginal('image_path'));
+                    }
+                    $newPath = $supabase->buildProductImagePath($product->id, $request->file('image'));
+                    $storedPath = $supabase->uploadImage($request->file('image'), $newPath);
+                    $product->image_path = $storedPath;
+                    $product->save();
+                }
+            } catch (\Throwable $e) {
+                report($e);
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'image' => 'Image upload failed, please try again.',
+                ]);
+            }
+        });
 
         return redirect()->route('seller.products.index')->with('success', 'Product updated successfully.');
     }
@@ -197,9 +341,75 @@ if (request()->wantsJson()) {
     public function destroy(Products $product)
     {
         $this->authorize('delete', $product);
+        // Attempt to delete image from Supabase first (non-fatal on failure)
+        try {
+            if (!empty($product->image_path)) {
+                app(SupabaseService::class)->deleteImage($product->image_path);
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
         $product->delete();
 
         return redirect()->route('seller.products.index')->with('success', 'Product deleted successfully.');
+    }
+
+    // Return variants for a product with attribute combinations
+    public function variants(Products $product)
+    {
+        $this->authorize('update', $product);
+        $product->load(['variants.attributes.attribute', 'variants.attributes.value']);
+        $variants = $product->variants->map(function($v){
+            // Build human-readable combination
+            $pairs = $v->attributes->map(function($pa){
+                return ($pa->attribute?->name ?? 'Attr') . ':' . ($pa->value?->value ?? '');
+            })->values()->all();
+            return [
+                'id' => $v->id,
+                'sku' => $v->sku,
+                'stock' => $v->stock,
+                'price_adjustment' => $v->price_adjustment,
+                'combination' => implode(', ', $pairs),
+            ];
+        })->values();
+        return response()->json(['data' => $variants]);
+    }
+
+    // Quick inline update of a variant (stock, price_adjustment)
+    public function updateVariant(Request $request, ProductVariant $variant)
+    {
+        // Ensure ownership
+        $product = $variant->product;
+        abort_unless($product && $product->seller_id === auth()->id(), 403);
+
+        $data = $request->validate([
+            'stock' => ['required','integer','min:0'],
+            'price_adjustment' => ['required','numeric','min:0'],
+        ]);
+
+        $variant->update($data);
+
+        return response()->json([
+            'message' => 'Variant updated',
+            'data' => [
+                'id' => $variant->id,
+                'stock' => $variant->stock,
+                'price_adjustment' => $variant->price_adjustment,
+            ],
+        ]);
+    }
+
+    // Quick inline delete of a variant
+    public function destroyVariant(ProductVariant $variant)
+    {
+        // Ensure ownership
+        $product = $variant->product;
+        abort_unless($product && $product->seller_id === auth()->id(), 403);
+
+        $variant->delete();
+
+        return response()->json(['message' => 'Variant deleted']);
     }
 
 private function generateVariantSku($baseSku, $variantData)

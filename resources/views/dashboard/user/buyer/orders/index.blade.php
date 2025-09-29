@@ -1,6 +1,12 @@
 @extends('layouts.main')
+<x-user-navbar :products="$products ?? []"/>
 
 @section('main-content')
+<div class="flex">
+    {{-- Buyer vertical navbar --}}
+    @include('components.buyer-vertical-navbar')
+
+        <div class="flex-1 px-4 md:px-6">
 @if(session('success'))
     <div class="mb-4 px-4 py-3 rounded-lg bg-green-100 text-green-800">
         {{ session('success') }}
@@ -13,92 +19,121 @@
     </div>
 @endif
 
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-    <h2 class="text-2xl font-bold text-indigo-500 mb-6">My Orders</h2>
+<div class="max-w-7xl mx-auto py-8">
+    <h2 class="text-2xl font-bold text-indigo-600 mb-6">My Orders</h2>
 
-    {{-- Filters / Search / Sort --}}
-    <form method="GET" class="mb-4 grid grid-cols-1 md:grid-cols-5 gap-3">
-        <div>
-            <label class="block text-sm text-gray-600 mb-1">Status</label>
-            <select name="status" class="w-full border rounded px-3 py-2">
-                <option value="">All</option>
-                @foreach(['pending','confirmed','rejected','cancelled'] as $s)
-                    <option value="{{ $s }}" {{ request('status')===$s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
-                @endforeach
-            </select>
+    {{-- Advanced Filters Section (collapsible) --}}
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm mb-6">
+        <div class="p-4 border-b border-gray-200">
+            <button id="toggle-order-filters" class="flex items-center gap-2 text-sm font-medium text-gray-700 hover:text-indigo-600">
+                <svg class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                </svg>
+                Advanced Filters
+            </button>
         </div>
-        <div>
-            <label class="block text-sm text-gray-600 mb-1">Date From</label>
-            <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full border rounded px-3 py-2" />
+        <div id="order-filters-content" class="hidden p-4">
+            <form method="GET" class="grid grid-cols-1 md:grid-cols-6 gap-3">
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Status</label>
+                    <select name="status" class="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="">All</option>
+                        @foreach(['pending','confirmed','rejected','cancelled'] as $s)
+                            <option value="{{ $s }}" {{ request('status')===$s ? 'selected' : '' }}>{{ ucfirst($s) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Date From</label>
+                    <input type="date" name="date_from" value="{{ request('date_from') }}" class="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Date To</label>
+                    <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+                </div>
+                <div>
+                    <label class="block text-sm text-gray-600 mb-1">Sort By</label>
+                    <select name="sort" class="w-full border border-gray-300 rounded px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                        <option value="newest" {{ request('sort','newest')==='newest' ? 'selected' : '' }}>Newest First</option>
+                        <option value="oldest" {{ request('sort')==='oldest' ? 'selected' : '' }}>Oldest First</option>
+                        <option value="amount_desc" {{ request('sort')==='amount_desc' ? 'selected' : '' }}>Amount (High → Low)</option>
+                        <option value="amount_asc" {{ request('sort')==='amount_asc' ? 'selected' : '' }}>Amount (Low → High)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 flex items-end gap-2">
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">Apply Filters</button>
+                    <a href="{{ route('buyer.orders.index') }}" class="px-4 py-2 border border-gray-300 text-gray-700 rounded hover:bg-gray-50 transition">Clear</a>
+                </div>
+            </form>
         </div>
-        <div>
-            <label class="block text-sm text-gray-600 mb-1">Date To</label>
-            <input type="date" name="date_to" value="{{ request('date_to') }}" class="w-full border rounded px-3 py-2" />
-        </div>
-        <div class="md:col-span-2">
-            <label class="block text-sm text-gray-600 mb-1">Search (Order # or Seller)</label>
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="e.g., ORD-..., seller company/email" class="w-full border rounded px-3 py-2" />
-        </div>
-        <div>
-            <label class="block text-sm text-gray-600 mb-1">Sort</label>
-            <select name="sort" class="w-full border rounded px-3 py-2">
-                <option value="newest" {{ request('sort','newest')==='newest' ? 'selected' : '' }}>Newest</option>
-                <option value="oldest" {{ request('sort')==='oldest' ? 'selected' : '' }}>Oldest</option>
-                <option value="amount_desc" {{ request('sort')==='amount_desc' ? 'selected' : '' }}>Amount (High → Low)</option>
-                <option value="amount_asc" {{ request('sort')==='amount_asc' ? 'selected' : '' }}>Amount (Low → High)</option>
-            </select>
-        </div>
-        <div class="flex items-end">
-            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700">Apply</button>
-        </div>
-    </form>
+    </div>
 
-    <div class="overflow-x-auto bg-white shadow-md rounded-lg">
-        <table class="min-w-full border border-gray-200 rounded-lg overflow-hidden">
+    {{-- Quick Search Bar + Per Page --}}
+    <div class="flex items-center gap-3 mb-6">
+        <div class="flex-1">
+            <form method="GET">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Quick search by Order #, Seller..."
+                       class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </form>
+        </div>
+        <div class="flex items-center gap-2">
+            <label for="orders-per-page" class="text-sm text-gray-700 whitespace-nowrap">Show:</label>
+            <form method="GET">
+                <select id="orders-per-page" name="per_page" class="px-3 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    @foreach(($allowedPerPage ?? [10,20,30,50,100]) as $n)
+                        <option value="{{ $n }}" {{ (int)request('per_page', 20) === (int)$n ? 'selected' : '' }}>{{ $n }}</option>
+                    @endforeach
+                </select>
+            </form>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-lg border border-gray-200 shadow-sm">
+        <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm">
             <thead class="bg-indigo-500 text-white">
                 <tr>
-                    <th class="px-6 py-3 text-left text-sm font-semibold">Order #</th>
-                    <th class="px-6 py-3 text-left text-sm font-semibold">Seller</th>
-                    <th class="px-6 py-3 text-right text-sm font-semibold">Total</th>
-                    <th class="px-6 py-3 text-center text-sm font-semibold">Status</th>
-                    <th class="px-6 py-3 text-center text-sm font-semibold">Ordered</th>
-                    <th class="px-6 py-3 text-center text-sm font-semibold">Last Updated</th>
-                    <th class="px-6 py-3 text-center text-sm font-semibold">Actions</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium">Order #</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium">Seller</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium text-right">Total</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium text-center">Status</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium text-center">Ordered</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium text-center">Last Updated</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium text-center">Actions</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-gray-200">
                 @forelse($orders as $order)
                 <tr class="hover:bg-indigo-50 transition">
-                    <td class="px-6 py-4 text-sm font-medium text-gray-800">
+                    <td class="p-3 border-b border-gray-200 text-sm font-medium text-gray-800">
                         {{ $order->order_number }}
                         @if(session('new_orders') && in_array($order->id, session('new_orders')))
                             <span class="ml-2 px-2 py-1 text-xs font-semibold bg-green-100 text-green-800 rounded">New</span>
                         @endif
                     </td>
-                    <td class="px-6 py-4 text-sm text-gray-700">
+                    <td class="p-3 border-b border-gray-200 text-sm text-gray-700">
                         {{-- <a href="{{ route('seller.profile', ['id' => $order->seller_id]) }}" class="text-indigo-500 hover:underline">
                             {{ $order->seller->companyname ?? 'N/A' }}
                         </a> --}}
                         {{ $order->seller->companyname ?? 'Seller' }}
                     </td>
-                    <td class="px-6 py-4 text-sm text-right font-semibold text-gray-800">
+                    <td class="p-3 border-b border-gray-200 text-sm text-right font-semibold text-gray-800">
                         ₱{{ number_format($order->total_amount, 2) }}
                     </td>
-                    <td class="px-6 py-4 text-center">
+                    <td class="p-3 border-b border-gray-200 text-center">
                         <x-status-badge :status="$order->status" />
                     </td>
-                    <td class="px-6 py-4 text-sm text-center text-gray-600">
+                    <td class="p-3 border-b border-gray-200 text-sm text-center text-gray-600">
                         {{ $order->created_at->format('M d, Y') }}
                     </td>
-                    <td class="px-6 py-4 text-sm text-center text-gray-600">
+                    <td class="p-3 border-b border-gray-200 text-sm text-center text-gray-600">
                         {{ $order->updated_at->format('M d, Y') }}
                     </td>
-                    <td class="px-6 py-4 text-center space-x-2">
+                    <td class="p-3 border-b border-gray-200 text-center space-x-2">
                         <a href="{{ route('buyer.orders.show', ['order' => $order->id]) }}"
                            class="inline-block px-3 py-1 text-sm font-medium text-indigo-500 border border-indigo-500 rounded-lg hover:bg-indigo-500 hover:text-white transition">
                             View
                         </a>
-
 
                         @if($order->invoice)
                             <a href="{{ route('buyer.invoices.show', $order->invoice) }}" class="inline-block px-3 py-1 text-sm font-medium text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-200 transition">
@@ -171,13 +206,35 @@
                 @endforelse
             </tbody>
         </table>
+        </div>
 
-        {{-- Pagination --}}
-        <div class="px-6 py-4">
-            {{ $orders->links() }}
+        {{-- Table Footer with Info --}}
+        <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 border-t border-gray-200">
+            <div class="text-sm text-gray-700">
+                @if($orders->total() > 0)
+                    Showing {{ $orders->firstItem() }} to {{ $orders->lastItem() }} of {{ $orders->total() }} orders
+                @else
+                    No orders found
+                @endif
+            </div>
+            <div class="mt-2 sm:mt-0">
+                {{ $orders->links() }}
+            </div>
         </div>
     </div>
     <script>
+      // Toggle advanced filters
+      const toggleBtn = document.getElementById('toggle-order-filters');
+      const content = document.getElementById('order-filters-content');
+      toggleBtn?.addEventListener('click', () => {
+        content?.classList.toggle('hidden');
+        const icon = toggleBtn.querySelector('svg');
+        if (icon) icon.classList.toggle('rotate-180');
+      });
+      // Per-page autosubmit
+      document.getElementById('orders-per-page')?.addEventListener('change', function(){
+        this.form?.submit();
+      });
       document.addEventListener('click', function(e){
         const btn = e.target.closest('[data-toggle="order-details"]');
         if (!btn) return;
@@ -188,5 +245,6 @@
         row.classList.toggle('hidden');
       });
     </script>
+    </div>
 </div>
 @endsection

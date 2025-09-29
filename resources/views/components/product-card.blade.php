@@ -4,8 +4,13 @@
             <!-- Product Card Content -->
             <a href="{{ route('products.show', ['id' => $userId, 'product_id' => $product->id]) }}" class="h-fit flex flex-col">
                 <figure>
+                    @php
+                        $signed = $product->image_signed_url ?? null;
+                        $fallback = isset($product->images[0]) ? $product->images[0]->image_url : 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                        $imgSrc = $signed ?: $fallback;
+                    @endphp
                     <img class="h-72 w-full object-cover" 
-                    src="{{ isset($product->images[0]) ? $product->images[0]->image_url : 'https://flowbite.com/docs/images/carousel/carousel-1.svg' }}" 
+                         src="{{ $imgSrc }}" 
                          alt="Item name">
                 </figure>
         

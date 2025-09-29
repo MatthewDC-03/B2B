@@ -40,7 +40,7 @@ use App\Models\City;
 // ADMIN ROUTES
 // ----------------------------
 Route::prefix('dashboard/admin')
-    ->middleware(['is.admin', 'prevent-back-history'])
+    ->middleware(['auth:admin', 'is.admin', 'prevent-back-history'])
     ->name('dashboard.admin.')
     ->group(function () {
         // Admin dashboard routes
@@ -54,6 +54,14 @@ Route::prefix('dashboard/admin')
         Route::resource('categories', CategoryController::class);
         Route::resource('attributes', AttributeController::class);
         Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+        // Transactions history API (admin)
+        Route::get('/transactions', [\App\Http\Controllers\Admin\TransactionController::class, 'index'])
+            ->name('transactions.index');
+        // Admin transactions page
+        Route::get('/transactions/page', function () {
+            return view('admin.transactions.index');
+        })->name('transactions.page');
 
         // --- [B2B Wallet Top-Up] Admin approval routes (non-destructive addition) ---
         // These routes implement the admin approval workflow for wallet top-ups
@@ -156,6 +164,10 @@ Route::middleware(['auth'])->group(function () {
 // USER ROUTES
 // ----------------------------
 Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
+    // --- [Buyer Dashboard] Minimal route to buyer dashboard view ---
+    Route::get('/dashboard/buyer', function () {
+        return view('dashboard.user.buyer.dashboard');
+    })->name('buyer.dashboard');
     // Submit a review
     Route::post('/products/{product}/reviews', [ProductReviewController::class, 'store'])
         ->name('product.reviews.store');
@@ -203,6 +215,14 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         // Seller Dashboard (accepts seller_id)
         Route::get('/dashboard', [SupplierDashboardController::class, 'index'])->name('dashboard');
         Route::resource('/products', controller: App\Http\Controllers\test\seller\ProductController::class);
+        // Fetch variants for a product (AJAX JSON)
+        Route::get('/products/{product}/variants', [App\Http\Controllers\test\seller\ProductController::class, 'variants'])
+            ->name('products.variants.index');
+        // Quick edit/delete for variants (AJAX)
+        Route::patch('/products/variants/{variant}', [App\Http\Controllers\test\seller\ProductController::class, 'updateVariant'])
+            ->name('products.variants.update');
+        Route::delete('/products/variants/{variant}', [App\Http\Controllers\test\seller\ProductController::class, 'destroyVariant'])
+            ->name('products.variants.destroy');
         Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
         Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
 
@@ -243,7 +263,7 @@ Route::prefix('user')->group(function () {
     Route::post('/orders/{order}/cancel', [\App\Http\Controllers\Buyer\OrderController::class, 'cancel'])->name('buyer.orders.cancel');
 
     // Buyer invoices
-    Route::get('/invoices', [\App\Http\Controllers\Buyer\InvoiceController::class, 'index'])->name('buyer.invoices.index');
+    Route::get('/invoices/page', [\App\Http\Controllers\Buyer\InvoiceController::class, 'index'])->name('buyer.invoices.index');
     Route::get('/invoices/{invoice}', [\App\Http\Controllers\Buyer\InvoiceController::class, 'show'])->name('buyer.invoices.show');
     Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Buyer\InvoiceController::class, 'download'])->name('buyer.invoices.download');
 
@@ -262,17 +282,25 @@ Route::prefix('user')->group(function () {
     Route::prefix('wallet')->name('wallet.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WalletController::class, 'index'])->name('index');
         Route::get('/transactions', [\App\Http\Controllers\WalletController::class, 'transactions'])->name('transactions');
-        Route::post('/top-up', [\App\Http\Controllers\WalletController::class, 'topUp'])->name('topup');
+        // Legacy immediate top-up endpoint (feature-flagged)
+        if (!config('wallet.topup.disable_legacy', true)) {
+            Route::post('/top-up', [\App\Http\Controllers\WalletController::class, 'topUp'])->name('topup');
+        }
         Route::post('/pay/{order}', [\App\Http\Controllers\WalletController::class, 'payOrder'])->name('pay');
         Route::post('/refund/{order}', [\App\Http\Controllers\WalletController::class, 'refundOrder'])->name('refund');
 
         // --- [B2B Wallet Top-Up] Non-destructive user endpoints for admin-approved workflow ---
         // New endpoints for creating and viewing top-up requests (pending admin approval)
         Route::get('/topups', [\App\Http\Controllers\WalletTopupController::class, 'index'])->name('topups.index');
-        // Render Blade UI for user top-up form/history (optional view)
+        // Render Blade UI for user top-up form/history, role-aware (buyer/seller)
         // NOTE: define static route BEFORE the dynamic {id} route to avoid capturing 'page' as {id}
         Route::get('/topups/page', function () {
-            return view('wallet.topups.index');
+            $user = auth()->user();
+            $role = strtolower((string) ($user->role ?? 'buyer'));
+            if ($role === 'seller') {
+                return view('wallet.topups.seller');
+            }
+            return view('wallet.topups.buyer');
         })->name('topups.page');
         // Constrain {id} to numbers to avoid accidental captures
         Route::get('/topups/{id}', [\App\Http\Controllers\WalletTopupController::class, 'show'])
@@ -288,10 +316,6 @@ Route::prefix('user')->group(function () {
 
 
 #endregion
-
-
-
-
 
 // ----------------------------
 // PENDING VIEW (WAITING FOR APPROVAL)

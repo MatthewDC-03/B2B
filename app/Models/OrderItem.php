@@ -12,6 +12,7 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'product_variant_id',
         'product_name',
         'unit_price',
         'quantity',
@@ -27,5 +28,10 @@ class OrderItem extends Model
     public function product()
     {
         return $this->belongsTo(Products::class); // corrected class name
+    }
+
+    public function productVariant()
+    {
+        return $this->belongsTo(ProductVariant::class, 'product_variant_id');
     }
 }
