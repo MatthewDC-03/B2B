@@ -2,7 +2,7 @@
 <x-user-navbar :products="$products ?? []"/>
 
 @section('main-content')
-<div class="flex">
+<div class="flex w-full h-screen pt-24 p-4">
     {{-- Buyer vertical navbar --}}
     @include('components.buyer-vertical-navbar')
 

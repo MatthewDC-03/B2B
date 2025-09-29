@@ -310,8 +310,6 @@ Route::prefix('user')->group(function () {
         // --- [End Additions] ---
     });
 
-});
-
 
 
 
