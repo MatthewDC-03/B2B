@@ -203,6 +203,9 @@ class SupplierDashboardController extends Controller
             'message' => $validated['message'],
         ]);
 
+        // Fire event so the receiver (buyer) gets a notification
+        event(new \App\Events\MessageSent($message));
+
         return response()->json([
             'id' => $message->id,
             'order_id' => $message->order_id,

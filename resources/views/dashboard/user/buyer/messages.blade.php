@@ -461,7 +461,8 @@ chatForm?.addEventListener('submit', async (e) => {
     const sendBtn = chatForm.querySelector('button[type="submit"]');
     try {
         if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending…'; }
-        const res = await fetch(`/user/orders/${orderId}/messages`, {
+        // Post to the resilient endpoint that resolves order using seller_id
+        const res = await fetch(`/user/${requestUserId}/orders/messages`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
