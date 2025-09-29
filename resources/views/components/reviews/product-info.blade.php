@@ -50,9 +50,20 @@
 
         // Helpers to safely read variant price/stock regardless of key naming
         function getVariantPrice(v){
-            const p = v?.price_adjustment ?? v?.price ?? null;
-            const n = Number(p);
-            return Number.isFinite(n) ? n : basePrice;
+            // Prefer additive adjustment over absolute replacement
+            // If variant provides price_adjustment, add/subtract it relative to basePrice
+            const adjRaw = v?.price_adjustment;
+            const adj = Number(adjRaw);
+            if (Number.isFinite(adj)) {
+                return basePrice + adj;
+            }
+            // Fallback: if an absolute price is provided and no adjustment, use it
+            const abs = Number(v?.price);
+            if (Number.isFinite(abs)) {
+                return abs;
+            }
+            // Default: base product price
+            return basePrice;
         }
         function getVariantStock(v){
             const s = v?.stock ?? v?.quantity ?? null;

@@ -17,7 +17,6 @@
         </nav>
 
         <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold">Wallet Top-Up</h1>
             <a href="{{ route('wallet.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-100 text-gray-800 rounded-lg shadow hover:bg-gray-200">Back to Wallet</a>
         </div>
 
