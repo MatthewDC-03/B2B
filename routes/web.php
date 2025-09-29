@@ -306,7 +306,7 @@ Route::prefix('user')->group(function () {
         Route::get('/topups/page', function () {
             $user = auth()->user();
             $role = strtolower((string) ($user->role ?? 'buyer'));
-            if ($role === 'seller') {
+            if ($role === 'supplier') {
                 return view('wallet.topups.seller');
             }
             return view('wallet.topups.buyer');

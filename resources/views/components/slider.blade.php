@@ -1,13 +1,13 @@
 <div class="w-full p-3 lg:p-10 mx-auto relative">
   <div class="relative w-full h-96 overflow-hidden rounded-lg bg-[#F1F5F9]">
     <!-- Slider container (row with gap) -->
-    <div id="slider" class="flex w-full h-full items-stretch gap-10 will-change-transform">
+    <div id="slider" class="flex w-full h-full gap-10 will-change-transform">
       {{-- SLIDER 1 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
-                before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
+        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
+                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
+               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
           " >
         <div class="flex items-center gap-5">
           
@@ -24,9 +24,9 @@
       {{-- SLIDER 2 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-2.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
-                before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
+        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
+                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
+               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
           " >
         <div class="flex items-center gap-5">
           
@@ -43,9 +43,9 @@
       {{-- SLIDER 3 --}}
       <div class="relative slide w-full h-full flex-shrink-0">
         <img src="https://flowbite.com/docs/images/carousel/carousel-3.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="absolute flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-50 h-18 lg:h-20 w-fit px-3 lg:px-5 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] after:w-[1rem]
-                before:aspect-square before:content-[''] before:bottom-0 before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,white_1rem)] before:w-[1rem]
+        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
+                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
+               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
           " >
         <div class="flex items-center gap-5">
           

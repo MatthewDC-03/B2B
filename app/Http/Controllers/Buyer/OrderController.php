@@ -110,24 +110,10 @@ class OrderController extends Controller
             'items.*.cart_item_id' => 'nullable|integer',
         ]);
 
-        // If no items were posted, fall back to all items in the user's cart
+        // Require at least one selected item from the client
         $incomingItems = collect($validated['items'] ?? []);
         if ($incomingItems->isEmpty()) {
-            $cart = \App\Models\Carts::with('items.product')->where('user_id', auth()->id())->first();
-            if (!$cart || $cart->items->isEmpty()) {
-                return back()->with('error', 'Your cart is empty or no items were selected.');
-            }
-            $incomingItems = $cart->items->map(function($ci){
-                return [
-                    'product_id' => $ci->product_id,
-                    'quantity' => (int)$ci->quantity,
-                    'unit_price' => (float)($ci->price ?? optional($ci->product)->price ?? 0),
-                    'total_price' => (int)$ci->quantity * (float)($ci->price ?? optional($ci->product)->price ?? 0),
-                    'product_name' => optional($ci->product)->name,
-                    'product_variant_id' => $ci->product_variant_id,
-                    'cart_item_id' => $ci->id,
-                ];
-            });
+            return back()->with('error', 'Please select at least one item to request an order.');
         }
 
         // Lookup products to determine sellers and names
@@ -139,9 +125,30 @@ class OrderController extends Controller
             // Enrich items with product and seller info
             $items = $incomingItems->map(function ($item) use ($products) {
                 $product = $products->get($item['product_id']);
-                $unit = isset($item['unit_price']) ? (float)$item['unit_price'] : (float)optional($product)->price;
                 $qty = (int)$item['quantity'];
-                $total = isset($item['total_price']) ? (float)$item['total_price'] : $qty * $unit;
+
+                // Server-side authoritative price computation
+                // unit_price = base product price + variant price_adjustment (if provided),
+                // else variant absolute price (fallback), else base product price
+                $computedUnit = (float) optional($product)->price;
+                $variantId = $item['product_variant_id'] ?? null;
+                if (!empty($variantId)) {
+                    $variant = \App\Models\ProductVariant::where('id', $variantId)
+                        ->where('product_id', optional($product)->id)
+                        ->first();
+                    if ($variant) {
+                        if (!is_null($variant->price_adjustment)) {
+                            $computedUnit = ((float) optional($product)->price) + ((float) $variant->price_adjustment);
+                        } elseif (!is_null($variant->price)) {
+                            $computedUnit = (float) $variant->price;
+                        } else {
+                            $computedUnit = (float) optional($product)->price;
+                        }
+                    }
+                }
+
+                $unit = $computedUnit;
+                $total = $qty * $unit;
 
                 return [
                     'product_id' => $item['product_id'],
@@ -150,7 +157,7 @@ class OrderController extends Controller
                     'quantity' => $qty,
                     'unit_price' => $unit,
                     'total_price' => $total,
-                    'product_variant_id' => $item['product_variant_id'] ?? null,
+                    'product_variant_id' => $variantId ?? null,
                     'cart_item_id' => $item['cart_item_id'] ?? null,
                 ];
             })->filter(fn($it) => !is_null($it['seller_id']));
