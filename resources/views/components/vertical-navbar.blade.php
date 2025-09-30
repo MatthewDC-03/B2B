@@ -43,12 +43,6 @@
                             Logs
                         </a>
 
-                        <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
-                            <svg class="flex-shrink-0 w-5 h-5 mr-4" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                            </svg>
-                            Agents
-                        </a>
 
                         {{-- [B2B Wallet] Admin Wallet dropdown: Top-ups + Transaction History --}}
                         @php
@@ -75,25 +69,18 @@
                     <hr class="border-gray-200" />
 
                     <nav class="flex-1 space-y-2">
-                        <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
+                        <a href="{{ route('dashboard.admin.products.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->routeIs('dashboard.admin.products.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
                             <svg class="flex-shrink-0 w-5 h-5 mr-4" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
                             </svg>
                             Products
                         </a>
 
-                        <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
+                        <a href="{{ route('dashboard.admin.orders.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->routeIs('dashboard.admin.orders.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
                             <svg class="flex-shrink-0 w-5 h-5 mr-4" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                             </svg>
                             Orders
-                        </a>
-                        {{-- TEST ROUTES ADD THIS TO PRODUCTS LATER ON --}}
-                         <a href="{{ route('dashboard.admin.attributes.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
-                            <svg class="flex-shrink-0 w-5 h-5 mr-4" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                            Attributes
                         </a>
 
                          <a href="{{ route('dashboard.admin.categories.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
@@ -108,7 +95,7 @@
                     <hr class="border-gray-200" />
 
                     <nav class="flex-1 space-y-2">
-                        <a href="#" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
+                        <a href="{{ route('dashboard.admin.settings.page') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->routeIs('dashboard.admin.settings.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
                             <svg class="flex-shrink-0 w-5 h-5 mr-4" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path
                                     stroke-linecap="round"

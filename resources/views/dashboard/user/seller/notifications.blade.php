@@ -9,12 +9,7 @@
 
             @include('notifications._list', ['notifications' => $notifications])
 
-            <div class="mb-4">
-                <a href="{{ route('seller.dashboard', ['seller_id' => auth()->id()]) }}"
-                   class="inline-block px-4 py-2 my-4 bg-indigo-500 text-white rounded-lg shadow hover:bg-indigo-600 transition">
-                    ← Back to Dashboard
-                </a>
-            </div>
+            
         </div>
     </div>
 </div>

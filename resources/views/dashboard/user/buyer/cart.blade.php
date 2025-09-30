@@ -23,9 +23,16 @@
                         @foreach ($items as $item)
                             @php
                                 $variant = $item->productVariant ?? null;
-                                $unitPrice = $variant && !is_null($variant->price_adjustment)
-                                    ? $variant->price_adjustment
-                                    : $item->product->price;
+                                // Compute unit price as base product price plus variant adjustment when provided.
+                                if ($variant && !is_null($variant->price_adjustment)) {
+                                    $unitPrice = ($item->product->price ?? 0) + ($variant->price_adjustment ?? 0);
+                                } elseif ($variant && !is_null($variant->price)) {
+                                    // Fallback: if variant has absolute price and no adjustment
+                                    $unitPrice = $variant->price;
+                                } else {
+                                    // Default to base product price
+                                    $unitPrice = $item->product->price;
+                                }
                                 $subTotal = $unitPrice * $item->quantity;
                                 $sku = $variant->sku ?? null;
                             @endphp

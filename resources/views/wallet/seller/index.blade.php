@@ -15,7 +15,7 @@
         </nav>
 
         <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold">Seller Wallet</h1>
+            <h1 class="text-2xl text-indigo-500 font-bold">Seller Wallet</h1>
             <a href="{{ route('wallet.topups.page') }}" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg shadow hover:bg-indigo-700">Submit Top-Up Request</a>
         </div>
 

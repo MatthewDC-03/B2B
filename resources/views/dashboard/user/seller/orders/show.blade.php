@@ -1,7 +1,10 @@
 @extends('layouts.main')
 
 @section('main-content')
-<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="w-full flex flex-row" >
+<x-supplier-vertical-navbar />
+<div class="flex-1 px-4 sm:px-6 lg:px-8 py-8">
+    
     <div class="flex items-center justify-between mb-6">
         <a href="{{ route('seller.orders.index') }}"
            class="inline-block px-4 py-2 text-sm font-medium text-indigo-600 border border-indigo-500 rounded-lg hover:bg-indigo-50">
@@ -116,5 +119,6 @@
             </table>
         </div>
     </div>
+</div>
 </div>
 @endsection

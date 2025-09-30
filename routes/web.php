@@ -1,5 +1,5 @@
 <?php
-
+ 
 use App\Http\Controllers\test\seller\SupplierDashboardController;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -14,7 +14,6 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Admin\AttributeController;
 use App\Http\Controllers\Admin\AttributeValueController;
 use App\Http\Controllers\Admin\CategoryController;
-
 
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
@@ -31,9 +30,12 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
-
 use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
 
+
+
+// Settings redirect from /settings to the authenticated user's settings page
+Route::middleware(['auth'])->get('/settings', [UserController::class, 'settingsRedirect'])->name('settings.redirect');
 
 
 #region Admin
@@ -79,6 +81,17 @@ Route::prefix('dashboard/admin')
             })->name('page');
         });
         // --- [End Additions] ---
+
+        // Admin tables
+        Route::get('/products', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('products.index');
+        Route::get('/orders', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('orders.index');
+
+        // Admin Settings
+        Route::get('/settings', [AdminController::class, 'settingsPage'])->name('settings.page');
+        // Admin Settings - Change Password only
+        Route::get('/settings/change-password', [AdminController::class, 'changePasswordForm'])->name('settings.password.form');
+        Route::post('/settings/change-password', [AdminController::class, 'changePassword'])->name('settings.password.update');
+        Route::post('/settings/check-current-password', [AdminController::class, 'checkCurrentPassword'])->name('settings.password.check');
     });
 
 
@@ -206,7 +219,19 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/messages', [UserController::class, 'messages'])
         ->name('buyer.messages.index');
 
-          // Company Profile (legacy, role-agnostic)
+          
+
+    // Settings
+    Route::get('/user/{id}/settings', [UserController::class, 'settings'])->name('user.settings.show');
+    Route::get('/user/{id}/settings/change-password', [UserController::class, 'changePasswordForm'])->name('user.settings.password.form');
+    Route::post('/user/{id}/settings/change-password', [UserController::class, 'changePassword'])->middleware('throttle:5,1')->name('user.settings.password.update');
+    Route::post('/user/{id}/settings/check-current-password', [UserController::class, 'checkCurrentPassword'])->middleware('throttle:10,1')->name('user.settings.password.check');
+    Route::get('/user/{id}/settings/policy/{policy}', [UserController::class, 'policyPage'])->name('user.settings.policy');
+    Route::get('/user/{id}/settings/policies/{policy}', [UserController::class, 'policyStatic'])->name('user.settings.policies.show');
+
+    // Company Profile (legacy, role-agnostic)
+     // Company Profile
+
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
         Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
@@ -249,6 +274,13 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         Route::get('/invoices', [\App\Http\Controllers\Supplier\InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/{invoice}', [\App\Http\Controllers\Supplier\InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Supplier\InvoiceController::class, 'download'])->name('invoices.download');
+
+        
+
+        // Seller Settings
+        Route::get('/{id}/settings', [UserController::class, 'sellerSettings'])->name('settings.show');
+        Route::get('/{id}/settings/change-password', [UserController::class, 'sellerChangePasswordForm'])->name('settings.password.form');
+        Route::get('/{id}/settings/policies/{policy}', [UserController::class, 'policyStaticSeller'])->name('settings.policies.show');
     });
 
     // Supplier-specific Company Profile routes (outside seller prefix for clean path)
@@ -335,8 +367,6 @@ Route::prefix('user')->group(function () {
         Route::post('/topups', [\App\Http\Controllers\WalletTopupController::class, 'store'])->name('topups.store');
         // --- [End Additions] ---
     });
-
-
 
 
 

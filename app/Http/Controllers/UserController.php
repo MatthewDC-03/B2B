@@ -9,6 +9,7 @@ use App\Models\orders;
 use App\Models\OrderMessage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
@@ -168,4 +169,236 @@ class UserController extends Controller
     }
 
     // Note: Removed messagesThreads() endpoint per latest requirement; route also removed.
+
+    /**
+     * Redirect /settings to the authenticated user's settings page.
+     */
+    public function settingsRedirect()
+    {
+        if (!Auth::check()) {
+            return redirect('/')->withErrors(['login' => 'You must login first.']);
+        }
+        return redirect()->route('user.settings.show', ['id' => Auth::id()]);
+    }
+
+    /**
+     * Show Settings page with dropdown sections.
+     */
+    public function settings(int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $user = User::findOrFail($id);
+        // Provide products for navbar search
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+
+        return view('dashboard.user.settings', compact('user','products'));
+    }
+
+    /**
+     * Seller Settings page (renders seller view with supplier navbar)
+     */
+    public function sellerSettings(int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+        return view('dashboard.seller.settings', compact('user','products'));
+    }
+
+    /**
+     * Show Change Password form.
+     */
+    public function changePasswordForm(int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+
+        return view('dashboard.user.settings_change_password', compact('user','products'));
+    }
+
+    /**
+     * Seller Change Password form page
+     */
+    public function sellerChangePasswordForm(int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+        return view('dashboard.seller.settings_change_password', compact('user','products'));
+    }
+
+    /**
+     * Handle Change Password POST.
+     */
+    public function changePassword(Request $request, int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $request->validate([
+            'current_password' => ['required'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                'regex:/[A-Z]/', // at least one uppercase
+                'regex:/[a-z]/', // at least one lowercase
+            ],
+        ], [
+            'password.min' => 'New password must be at least 8 characters.',
+            'password.regex' => 'New password must contain at least one uppercase and one lowercase letter.',
+            'password.confirmed' => 'New password and confirmation do not match.',
+        ]);
+
+        /** @var User $user */
+        $user = User::findOrFail($id);
+
+        if (!Hash::check($request->input('current_password'), $user->password)) {
+            if ($request->wantsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Current password is incorrect.',
+                    'errors' => ['current_password' => ['Current password is incorrect.']]
+                ], 422);
+            }
+            return redirect()
+                ->route('user.settings.password.form', ['id' => $id])
+                ->withErrors(['current_password' => 'Current password is incorrect.'])
+                ->withInput();
+        }
+
+        $user->password = Hash::make($request->input('password'));
+        $user->save();
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Password changed successfully.']);
+        }
+        return redirect()->route('user.settings.show', ['id' => $id])
+            ->with('status', 'Password changed successfully.');
+    }
+
+    /**
+     * Show a dedicated policy page with breadcrumb and back button.
+     */
+    public function policyPage(int $id, string $policy)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+
+        $titleMap = [
+            'terms' => 'Terms & Conditions',
+            'privacy' => 'Privacy Policy',
+            'shipping' => 'Shipping Policy',
+            'payment' => 'Payment Policy',
+            'security' => 'Data Security & Compliance',
+        ];
+        $title = $titleMap[$policy] ?? 'Policy';
+
+        // Dummy content per policy
+        $content = match ($policy) {
+            'terms' => 'Dummy: This section outlines the platform usage, responsibilities of buyers and sellers, acceptable use, order process, dispute resolution, and termination clauses.',
+            'privacy' => 'Dummy: We describe how customer/company data is collected, stored, processed, shared, and retained, including purposes, lawful bases, and user rights.',
+            'shipping' => 'Dummy: Details shipping timelines, carriers, international shipping rules, tracking, and liability for delays or lost packages.',
+            'payment' => 'Dummy: Accepted payment methods (bank transfer, invoice terms, credit card), due dates, late payment handling, and refund procedures.',
+            'security' => 'Dummy: Brief note on security controls, data encryption, access policies, incident response, and compliance (e.g., GDPR, local data laws).',
+            default => 'Dummy: Policy information placeholder.',
+        };
+
+        return view('dashboard.user.policy', compact('user','products','title','content','policy'));
+    }
+
+    /**
+     * Render static policy pages from resources/views/dashboard/user/policies/{policy}.blade.php
+     */
+    public function policyStatic(int $id, string $policy)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $allowed = ['terms','privacy','shipping','payment','security'];
+        if (!in_array($policy, $allowed, true)) {
+            abort(404);
+        }
+
+        $titleMap = [
+            'terms' => 'Terms & Conditions',
+            'privacy' => 'Privacy Policy',
+            'shipping' => 'Shipping Policy',
+            'payment' => 'Payment Policy',
+            'security' => 'Data Security & Compliance',
+        ];
+        $title = $titleMap[$policy] ?? 'Policy';
+
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+
+        return view('dashboard.user.policies.' . $policy, compact('user','products','title'));
+    }
+
+    /**
+     * Seller policy static pages
+     */
+    public function policyStaticSeller(int $id, string $policy)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            abort(403, 'Unauthorized access.');
+        }
+
+        $allowed = ['terms','privacy','shipping','payment','security'];
+        if (!in_array($policy, $allowed, true)) {
+            abort(404);
+        }
+
+        $titleMap = [
+            'terms' => 'Terms & Conditions',
+            'privacy' => 'Privacy Policy',
+            'shipping' => 'Shipping Policy',
+            'payment' => 'Payment Policy',
+            'security' => 'Data Security & Compliance',
+        ];
+        $title = $titleMap[$policy] ?? 'Policy';
+
+        $user = User::findOrFail($id);
+        $products = Products::select(['id','name','price'])->orderBy('name')->get();
+        return view('dashboard.seller.policies.' . $policy, compact('user','products','title'));
+    }
+
+    /**
+     * AJAX: Check if provided current_password matches the authenticated user's password.
+     */
+    public function checkCurrentPassword(Request $request, int $id)
+    {
+        if (!Auth::check() || Auth::id() != $id) {
+            return response()->json(['valid' => false], 401);
+        }
+
+        $request->validate([
+            'current_password' => ['required','string']
+        ]);
+
+        /** @var User $user */
+        $user = User::findOrFail($id);
+        $ok = Hash::check($request->input('current_password'), $user->password);
+
+        return response()->json(['valid' => $ok]);
+    }
 }

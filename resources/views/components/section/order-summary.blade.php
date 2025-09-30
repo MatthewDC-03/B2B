@@ -45,6 +45,24 @@
       const content = document.getElementById('summary-content');
       const iconWrap = document.getElementById('summary-toggle-icon');
       if (!btn || !content) return;
+      // Minimal toast utility
+      function showToast(message){
+        try {
+          let toast = document.getElementById('__order_toast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = '__order_toast';
+            toast.className = 'fixed z-50 bottom-6 left-1/2 -translate-x-1/2 bg-red-400 text-white text-sm px-4 py-2 rounded shadow';
+            document.body.appendChild(toast);
+          }
+          toast.textContent = message || 'Please select at least one item.';
+          toast.style.opacity = '1';
+          toast.style.display = 'block';
+          setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+          setTimeout(() => { toast.style.display = 'none'; }, 2600);
+        } catch(_) { alert(message); }
+      }
+
       // Helper to set icon markup
       function setIcon(down){
         if (!iconWrap) return;
@@ -110,10 +128,11 @@
           }
           // Build payload
           const payload = window.buildOrderPayload ? window.buildOrderPayload() : null;
-          // If no payload (no checked items), let the submit proceed.
-          // The server will fallback to the entire cart per the new logic.
-          if (!payload) {
-            console.debug('[Order] proceeding without explicit payload; server will fallback to cart');
+          // Require at least one selected item
+          if (!payload || !Array.isArray(payload.items) || payload.items.length === 0) {
+            e.preventDefault();
+            showToast('Please select at least one item to request an order.');
+            return;
           }
 
           // Disable selected items in cart and summary to prevent further interaction

@@ -37,7 +37,7 @@ class AdminAuthService
 
             return [
                 'success' => true,
-                'redirect' => route('admin.page'),
+                'redirect' => route('dashboard.admin.page'),
             ];
         }
 

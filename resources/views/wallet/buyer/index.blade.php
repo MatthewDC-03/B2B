@@ -3,7 +3,7 @@
 
 
 @section('main-content')
-<div class="flex">
+<div class="flex h-screen pt-24 p-4 ">
 
     {{-- Buyer vertical navbar --}}
     @include('components.buyer-vertical-navbar')

@@ -2,14 +2,15 @@
 <x-user-navbar :products="$products"/>
 
 <div class="flex">
+
+    <div class="flex-1 w-full min-h-screen bg-[#F1F5F9] pt-24 max-lg:pb-24">
+    <div class="p-4 w-full">
+        <div class="w-full flex flex-row gap-4 h-[85vh]">
+                
     {{-- Buyer vertical navbar --}}
     @include('components.buyer-vertical-navbar')
-
-    <div class="flex-1 w-full overflow-hidden min-h-screen bg-[#F1F5F9] pt-24 max-lg:pb-24">
-    <div class="p-4">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-y-hidden h-[85vh]">
             <!-- Sellers (left) -->
-            <aside class="lg:col-span-4 bg-white rounded-lg shadow-md overflow-hidden">
+            <aside class="lg:col-span-4 flex-1 bg-white rounded-lg shadow-md overflow-hidden">
                 <div class="px-4 py-3 bg-white border-b-2 border-gray-300">
                     <div class="flex items-start flex-col justify-center">
                         <h1 class="text-2xl font-semibold text-[#1E1E1E]">Messages</h1>
@@ -84,7 +85,7 @@
             </aside>
 
             <!-- Conversation (right) -->
-            <section class="lg:col-span-8 bg-white rounded-lg shadow-md flex flex-col overflow-hidden h-full">
+            <section class="lg:col-span-8 flex-2 bg-white rounded-lg shadow-md flex flex-col overflow-hidden h-full">
                 <div class="flex items-center justify-between px-4 py-3 border-b-2 border-gray-300 bg-white">
                     <div class="font-medium text-lg text-[#1E1E1E]" id="chat-title">Select a supplier to view messages</div>
                 </div>
@@ -263,6 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
             data.sort((a,b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
 
             const container = document.getElementById('seller-list');
+
             // Preserve existing non-placeholder logos before re-render
             const existingLogos = {};
             container.querySelectorAll('.seller-card').forEach(card => {
@@ -272,6 +274,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     existingLogos[String(id)] = img.src;
                 }
             });
+
+            // If no threads, show the empty-state placeholder consistently
+            if (data.length === 0) {
+                container.innerHTML = '<div class="p-6 text-center text-gray-500 text-sm">No orders yet. Place an order to start messaging a seller.</div>';
+                // Reset selection and right pane to defaults
+                selectedOrderId = null;
+                selectedSellerId = null;
+                selectedButton = null;
+                chatTitle.textContent = 'Select a seller to view messages';
+                chatMessages.innerHTML = '';
+                return;
+            }
+
             const frag = document.createDocumentFragment();
             data.forEach(t => {
                 const sid = t.seller_id;
