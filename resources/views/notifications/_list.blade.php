@@ -6,11 +6,11 @@
     </div>
 @endif
 
-<!-- Bulk Delete Toolbar: separate form to avoid nested forms issue -->
-<form id="bulkDeleteForm" method="POST" action="{{ route('notifications.bulkDelete', ['id' => auth()->id()]) }}" class="mb-4">
-    @csrf
-    @method('DELETE')
-    <div class="flex items-center gap-4">
+<!-- Toolbar: Bulk Delete and Mark-all-as-read (no nested forms) -->
+<div class="mb-4 flex items-center gap-4 flex-wrap">
+    <form id="bulkDeleteForm" method="POST" action="{{ route('notifications.bulkDelete', ['id' => auth()->id()]) }}" class="flex items-center gap-4">
+        @csrf
+        @method('DELETE')
         <label class="inline-flex items-center gap-2 text-sm">
             <input id="selectAll" type="checkbox" class="rounded">
             <span>Select All</span>
@@ -20,8 +20,17 @@
                 onclick="return confirm('Are you sure you want to delete the selected notifications?');">
             Delete Selected
         </button>
-    </div>
-</form>
+    </form>
+
+    <form id="markAllReadForm" method="POST" action="{{ route('notifications.markAllRead', ['id' => auth()->id()]) }}">
+        @csrf
+        @method('PATCH')
+        <button type="submit"
+                class="px-4 py-2 bg-slate-200 text-slate-800 rounded-lg shadow hover:bg-slate-300 transition">
+            Mark all as read
+        </button>
+    </form>
+</div>
 
 <div class="bg-white shadow-lg rounded-lg divide-y">
     @forelse($notifications as $notification)
@@ -142,8 +151,8 @@
 
 <!-- Pagination -->
 <div class="mt-6">
-    {{ $notifications->links() }}
-</div>
+    {{ $notifications->withQueryString()->links() }}
+    </div>
 
 @push('scripts')
 <script>

@@ -80,9 +80,26 @@
             @endphp
 
             @forelse ($latestNotifications as $notification)
+                @php
+                    $user = auth()->user();
+                    $role = strtolower((string)($user->role ?? 'buyer'));
+                    $targetUrl = route('notifications.index', ['id' => $user->id]);
+                    // For order-related notifications, deep link to the order show page
+                    if (($notification->type === 'order') && !empty($notification->data['order_id'])) {
+                        $orderId = $notification->data['order_id'];
+                        if ($role === 'seller') {
+                            $targetUrl = route('seller.orders.show', ['order' => $orderId]);
+                        } else {
+                            $targetUrl = route('buyer.orders.show', ['order' => $orderId]);
+                        }
+                    } elseif (!empty($notification->data['url'])) {
+                        // Optional generic URL in payload
+                        $targetUrl = $notification->data['url'];
+                    }
+                @endphp
                 <li class="px-4 py-2 hover:bg-gray-100 {{ $notification->is_read ? '' : 'font-bold' }}">
-                    <a href="{{ url('/orders/' . ($notification->data['order_id'] ?? '')) }}"
-                       onclick="markAsRead({{ $notification->id }})">
+                    <a href="{{ $targetUrl }}"
+                       onclick="return markAndGo('{{ $notification->id }}', '{{ $targetUrl }}')">
                         {{ $notification->message }}
                         <small class="block text-gray-500">
                             {{ $notification->created_at->diffForHumans() }}
@@ -268,22 +285,20 @@ document.getElementById('notificationDropdown').addEventListener('click', functi
     document.getElementById('notificationMenu').classList.toggle('hidden');
 });
 
-// Mark as read when a notification is clicked
-function markAsRead(notificationId) {
-    fetch(`/user/{{ auth()->id() }}/notifications/${notificationId}/read`, {
-        method: 'PATCH',
-        headers: {
-            'X-CSRF-TOKEN': '{{ csrf_token() }}',
-            'Accept': 'application/json',
-            'Content-Type': 'application/json'
-        }
-    }).then(res => res.json())
-      .then(data => {
-          if (data.success) {
-              // Refresh page to update badge count + styles
-              location.reload();
-          }
-      });
+// Mark as read and navigate to the target resource (CTA behavior)
+function markAndGo(notificationId, targetUrl) {
+    try {
+        fetch(`/user/{{ auth()->id() }}/notifications/${notificationId}/read`, {
+            method: 'PATCH',
+            headers: {
+                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                'Accept': 'text/html',
+            }
+        }).catch(() => {/* ignore */});
+    } catch (e) { /* ignore */ }
+    // Navigate immediately; do not block on the response
+    window.location.href = targetUrl;
+    return false; // prevent default anchor navigation (we already redirected)
 }
 
 </script>

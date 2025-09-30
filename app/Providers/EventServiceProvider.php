@@ -26,6 +26,7 @@ class EventServiceProvider extends ServiceProvider
         \App\Events\OrderRejected::class => [ \App\Listeners\SendOrderRejectedNotification::class ],
         \App\Events\OrderCancelled::class => [ \App\Listeners\SendOrderCancelledNotification::class ],
         \App\Events\MessageSent::class   => [ \App\Listeners\SendMessageNotification::class ],
+        \App\Events\InvoicePaid::class   => [ \App\Listeners\SendInvoicePaidNotification::class ],
     ];
 
     /**
