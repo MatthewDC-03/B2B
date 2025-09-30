@@ -1,63 +1,68 @@
+@props(['products' => null, 'userId' => null])
+
+@php
+  $resolvedUserId = $userId ?? (auth()->check() ? auth()->id() : null);
+  // Resolve slider items: either use provided products or fetch top 3 popular products
+  $sliderItems = $products;
+  if ($sliderItems === null) {
+      $sliderItems = \App\Models\Products::withCount('reviews')
+          ->orderByRaw('(COALESCE(units_sold, 0) + COALESCE(reviews_count, 0)) DESC')
+          ->take(3)
+          ->get();
+  } else {
+      // If we were given a collection, prefer the top 3 by popularity locally
+      $sliderItems = collect($products)
+          ->map(function ($p) {
+              $p->reviews_count = method_exists($p, 'reviews') ? $p->reviews()->count() : ($p->reviews_count ?? 0);
+              $p->units_sold = $p->units_sold ?? 0;
+              $p->popularity_score = (int) $p->units_sold + (int) $p->reviews_count;
+              return $p;
+          })
+          ->sortByDesc('popularity_score')
+          ->take(3);
+  }
+@endphp
+
 <div class="w-full p-3 lg:p-10 mx-auto relative">
   <div class="relative w-full h-96 overflow-hidden rounded-lg bg-[#F1F5F9]">
     <!-- Slider container (row with gap) -->
     <div id="slider" class="flex w-full h-full gap-10 will-change-transform">
-      {{-- SLIDER 1 --}}
-      <div class="relative slide w-full h-full flex-shrink-0">
-        <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
-               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
-          " >
-        <div class="flex items-center gap-5">
-          
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="" > View Details</span>
-            </button>
-          </form>
-        </div>
+      @forelse($sliderItems as $product)
+        @php
+          $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+          $candidates = [
+            $product->image_signed_url ?? null,
+            $product->primary_image_url ?? null,
+            $product->image_path ?? null,
+          ];
+          $img = $placeholder;
+          foreach ($candidates as $c) {
+            if (!empty($c)) { $img = $c; break; }
+          }
+          $detailsUrl = $resolvedUserId ? route('products.show', ['id' => $resolvedUserId, 'product_id' => $product->id]) : '#';
+        @endphp
+        <div class="relative slide w-full h-full flex-shrink-0">
+          <img src="{{ $img }}" class="w-full h-full object-cover rounded-lg" alt="{{ $product->name }}" onerror="this.onerror=null;this.src='{{ $placeholder }}';">
+          <!-- Product name header overlay -->
+          <div class="absolute bottom-24 left-4 bg-black/50 text-white px-3 py-1 rounded-md max-w-[80%]">
+            <span class="font-semibold text-sm lg:text-3xl line-clamp-1">{{ $product->name }}</span>
+          </div>
+          <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
+                   after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
+                 before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]">
+            <div class="flex items-center gap-5">
+              <a href="{{ $detailsUrl }}" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white">
+                <span>View Details</span>
+              </a>
+            </div>
 
+          </div>
         </div>
-      </div>
-
-      {{-- SLIDER 2 --}}
-      <div class="relative slide w-full h-full flex-shrink-0">
-        <img src="https://flowbite.com/docs/images/carousel/carousel-2.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
-               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
-          " >
-        <div class="flex items-center gap-5">
-          
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="" > View Details</span>
-            </button>
-          </form>
+      @empty
+        <div class="relative slide w-full h-full flex-shrink-0">
+          <img src="https://placehold.co/1200x400?text=No+Products" class="w-full h-full object-cover rounded-lg" alt="No products">
         </div>
-
-        </div>
-      </div>
-
-      {{-- SLIDER 3 --}}
-      <div class="relative slide w-full h-full flex-shrink-0">
-        <img src="https://flowbite.com/docs/images/carousel/carousel-3.svg" class="w-full h-full object-cover rounded-lg">
-        <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
-                 after:aspect-square after:content-[''] after:-top-4 after:right-0 after:absolute after:rotate-180 after:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1rem)] after:w-[1rem]
-               before:aspect-square before:content-[''] before:-bottom-[0.50px] before:-left-4 before:absolute before:rotate-180 before:bg-[radial-gradient(circle_at_100%_100%,transparent_0.95rem,#F1F5F9_1.07rem)] before:w-[1.07rem]
-          " >
-        <div class="flex items-center gap-5">
-          
-          <form action="" method="POST">
-            <button type="submit" class="bg-indigo-500 font-medium lg:text-lg px-4 py-2 text-base lg:px-10 lg:py-3 rounded-lg cursor-pointer text-white" >
-              <span class="" > View Details</span>
-            </button>
-          </form>
-        </div>
-
-        </div>
-      </div>
+      @endforelse
     </div>
 
     <!-- Bullets -->
@@ -91,10 +96,10 @@
   </button>
 </div>
 
-<style>
-  .progress.running { animation: fill 5s linear forwards; }
-  @keyframes fill { from { width: 0%; } to { width: 100%; } }
-</style>
+  <style>
+    .progress.running { animation: fill 5s linear forwards; }
+    @keyframes fill { from { width: 0%; } to { width: 100%; } }
+  </style>
 
 <script>
   const slider = document.getElementById("slider");

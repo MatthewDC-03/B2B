@@ -98,6 +98,13 @@
                             $supplierUnreadNotifs = $supplierUnreadNotifs ?? 0;
                             $supplierUnreadMessages = $supplierUnreadMessages ?? 0;
                         @endphp
+                        <a href="{{ route('seller.settings.show', ['id' => auth()->id()]) }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg group {{ request()->routeIs('seller.settings.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }}">
+                            <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 8a4 4 0 100 8 4 4 0 000-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M2 12a10 10 0 1020 0 10 10 0 10-20 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Settings
+                        </a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 text-white hover:text-indigo-500 rounded-lg hover:bg-white/80 group">
