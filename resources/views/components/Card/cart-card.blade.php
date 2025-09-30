@@ -27,7 +27,24 @@
         </label>
 
         <div class="w-fit flex justify-center items-center h-fit lg:h-26 flex gap-1 lg:gap-4">
-            <img class="h-16 w-16 lg:h-26 lg:w-26 rounded-md " src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="">
+            @php
+                $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                $imgSrc = $placeholder;
+                if ($product) {
+                    // Prefer variant image if productVariantId is provided and relation is loaded
+                    if (!empty($productVariantId) && method_exists($product, 'relationLoaded') && $product->relationLoaded('variants')) {
+                        $variant = $product->variants->firstWhere('id', $productVariantId);
+                        if ($variant && !empty($variant->image_signed_url)) {
+                            $imgSrc = $variant->image_signed_url;
+                        }
+                    }
+                    // Fallback to product image
+                    if ($imgSrc === $placeholder && !empty($product->image_signed_url)) {
+                        $imgSrc = $product->image_signed_url;
+                    }
+                }
+            @endphp
+            <img class="h-16 w-16 lg:h-26 lg:w-26 rounded-md " src="{{ $imgSrc }}" alt="" loading="lazy" decoding="async">
             <div class="flex flex-col justify-between h-fit">
                 <h1 class="text-base lg:text-xl font-base text-[#1E1E1E]">{{ $productName }}</h1>
                 @if(!empty($sku))

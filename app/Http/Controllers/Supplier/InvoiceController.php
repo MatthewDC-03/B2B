@@ -60,7 +60,7 @@ class InvoiceController extends Controller
     public function show(Invoice $invoice)
     {
         $this->authorize('view', $invoice);
-        $invoice->load(['items', 'order.buyer']);
+        $invoice->load(['items.product', 'items.product.images', 'order.buyer']);
         return view('dashboard.user.seller.invoices.show', compact('invoice'));
     }
 

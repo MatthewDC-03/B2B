@@ -15,8 +15,12 @@
 
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
     <div class="bg-white rounded shadow p-4">
-      <h2 class="text-lg font-semibold mb-3">From (Seller)</h2>
-      <p class="text-gray-700"><span class="font-medium">Company:</span> {{ $invoice->order->seller->companyname ?? 'N/A' }}</p>
+      <h2 class="text-lg font-semibold mb-3">From (Supplier)</h2>
+      <div class="flex items-center gap-2 mb-2">
+        @php $sLogo = $invoice->order?->seller?->logo_url; @endphp
+        <img src="{{ $sLogo ?? asset('images/b2b.jpg') }}" alt="Supplier Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+        <p class="text-gray-700 truncate"><span class="font-medium">Company:</span> {{ $invoice->order->seller->companyname ?? 'N/A' }}</p>
+      </div>
       <p class="text-gray-700"><span class="font-medium">Email:</span> {{ $invoice->order->seller->email ?? 'N/A' }}</p>
     </div>
     <div class="bg-white rounded shadow p-4">
@@ -35,6 +39,7 @@
       <table class="min-w-full divide-y divide-gray-200">
         <thead class="bg-indigo-500 text-white">
           <tr>
+            <th class="px-6 py-3 text-left text-sm font-semibold">Photo</th>
             <th class="px-6 py-3 text-left text-sm font-semibold">Description</th>
             <th class="px-6 py-3 text-center text-sm font-semibold">Qty</th>
             <th class="px-6 py-3 text-right text-sm font-semibold">Unit Price</th>
@@ -44,6 +49,23 @@
         <tbody class="divide-y divide-gray-200">
           @foreach($invoice->items as $item)
             <tr>
+              @php
+                $img = null;
+                if (!empty($item->product?->image_signed_url)) {
+                  $img = $item->product->image_signed_url;
+                } elseif (!empty($item->product) && !empty($item->product->images) && $item->product->images->count()) {
+                  $img = $item->product->images->first()->image_url;
+                }
+              @endphp
+              <td class="px-6 py-4">
+                <div class="w-12 h-12 rounded overflow-hidden bg-white border border-gray-200 flex items-center justify-center">
+                  @if($img)
+                    <img src="{{ $img }}" alt="{{ $item->description }}" class="w-full h-full object-cover" loading="lazy" decoding="async"/>
+                  @else
+                    <img src="{{ asset('svg/bag.svg') }}" alt="No Image" class="w-6 h-6 opacity-50"/>
+                  @endif
+                </div>
+              </td>
               <td class="px-6 py-4 text-sm text-gray-800">{{ $item->description }}</td>
               <td class="px-6 py-4 text-center text-sm text-gray-700">{{ $item->quantity }}</td>
               <td class="px-6 py-4 text-right text-sm text-gray-700">₱{{ number_format($item->unit_price, 2) }}</td>

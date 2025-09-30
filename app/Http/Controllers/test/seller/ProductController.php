@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use App\Models\ProductVariantAttribute;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
-use App\Services\SupabaseService;
+use App\Services\ImageService;
 
 class ProductController extends Controller
 {
@@ -53,6 +53,8 @@ if (request()->wantsJson()) {
                 'price' => $p->price,
                 'stock' => $p->stock,
                 'units_sold' => $p->units_sold,
+                // Signed URL computed server-side for private bucket
+                'image_url' => $p->image_signed_url,
                 'prices' => $p->prices?->map(fn($r)=>['min_qty'=>$r->min_qty,'max_qty'=>$r->max_qty,'price'=>$r->price])->values()->all() ?? [],
                 'variants_count' => (int) ($p->variants_count ?? 0),
             ];
@@ -228,18 +230,17 @@ if (request()->wantsJson()) {
             }
         }
 
-        // Handle optional image upload to Supabase
+        // Handle optional image upload to Supabase via ImageService
         try {
             if ($request->hasFile('image')) {
-                /** @var SupabaseService $supabase */
-                $supabase = app(SupabaseService::class);
-                $path = $supabase->buildProductImagePath($product->id, $request->file('image'));
-                $storedPath = $supabase->uploadImage($request->file('image'), $path);
+                /** @var ImageService $images */
+                $images = app(ImageService::class);
+                $path = $images->buildProductPath($product->id, $request->file('image'));
+                $storedPath = $images->upload($request->file('image'), $path);
                 $product->image_path = $storedPath; // store only path
                 $product->save();
             }
         } catch (\Throwable $e) {
-            // Log and show friendly error
             report($e);
             return redirect()->back()->withErrors(['image' => 'Image upload failed, please try again.'])->withInput();
         }
@@ -291,8 +292,9 @@ if (request()->wantsJson()) {
             $rules['prices.*.price'] = ['required','numeric','min:0.01'];
         }
 
-        // Image rule (optional)
+        // Image rules (optional)
         $rules['image'] = ['sometimes','nullable','image','mimes:jpg,jpeg,png','max:2048'];
+        $rules['delete_image'] = ['sometimes','boolean'];
 
         $validated = $request->validate($rules);
 
@@ -313,17 +315,25 @@ if (request()->wantsJson()) {
                 $product->save();
             }
 
-            // Handle optional image replacement
+            // Handle optional image replacement or deletion via ImageService
             try {
-                if ($request->hasFile('image')) {
-                    /** @var SupabaseService $supabase */
-                    $supabase = app(SupabaseService::class);
+                if ($request->boolean('delete_image')) {
+                    /** @var ImageService $images */
+                    $images = app(ImageService::class);
+                    if (!empty($product->image_path)) {
+                        $images->delete($product->image_path);
+                    }
+                    $product->image_path = null;
+                    $product->save();
+                } elseif ($request->hasFile('image')) {
+                    /** @var ImageService $images */
+                    $images = app(ImageService::class);
                     // Delete old if exists
                     if (!empty($product->getOriginal('image_path'))) {
-                        $supabase->deleteImage($product->getOriginal('image_path'));
+                        $images->delete($product->getOriginal('image_path'));
                     }
-                    $newPath = $supabase->buildProductImagePath($product->id, $request->file('image'));
-                    $storedPath = $supabase->uploadImage($request->file('image'), $newPath);
+                    $newPath = $images->buildProductPath($product->id, $request->file('image'));
+                    $storedPath = $images->upload($request->file('image'), $newPath);
                     $product->image_path = $storedPath;
                     $product->save();
                 }
@@ -341,10 +351,19 @@ if (request()->wantsJson()) {
     public function destroy(Products $product)
     {
         $this->authorize('delete', $product);
-        // Attempt to delete image from Supabase first (non-fatal on failure)
+        // Attempt to delete product and variant images from Supabase (non-fatal on failure)
         try {
+            /** @var ImageService $images */
+            $images = app(ImageService::class);
             if (!empty($product->image_path)) {
-                app(SupabaseService::class)->deleteImage($product->image_path);
+                $images->delete($product->image_path);
+            }
+            // Clean up variant images
+            $product->loadMissing('variants');
+            foreach ($product->variants as $variant) {
+                if (!empty($variant->image_path)) {
+                    $images->delete($variant->image_path);
+                }
             }
         } catch (\Throwable $e) {
             report($e);
@@ -386,9 +405,43 @@ if (request()->wantsJson()) {
         $data = $request->validate([
             'stock' => ['required','integer','min:0'],
             'price_adjustment' => ['required','numeric','min:0'],
+            // Optional image update
+            'image' => ['sometimes','nullable','image','mimes:jpg,jpeg,png','max:2048'],
+            // Optional explicit delete of existing image
+            'delete_image' => ['sometimes','boolean'],
         ]);
 
-        $variant->update($data);
+        $variant->update([
+            'stock' => $data['stock'],
+            'price_adjustment' => $data['price_adjustment'],
+        ]);
+
+        // Handle image replacement/deletion
+        try {
+            /** @var ImageService $images */
+            $images = app(ImageService::class);
+            if (!empty($data['delete_image'])) {
+                if (!empty($variant->image_path)) {
+                    $images->delete($variant->image_path);
+                }
+                $variant->image_path = null;
+                $variant->save();
+            } elseif ($request->hasFile('image')) {
+                // Replace existing image
+                if (!empty($variant->getOriginal('image_path'))) {
+                    $images->delete($variant->getOriginal('image_path'));
+                }
+                $newPath = $images->buildVariantPath($variant->id, $request->file('image'));
+                $storedPath = $images->upload($request->file('image'), $newPath);
+                $variant->image_path = $storedPath;
+                $variant->save();
+            }
+        } catch (\Throwable $e) {
+            report($e);
+            return response()->json([
+                'message' => 'Variant image update failed.'
+            ], 422);
+        }
 
         return response()->json([
             'message' => 'Variant updated',
@@ -396,6 +449,8 @@ if (request()->wantsJson()) {
                 'id' => $variant->id,
                 'stock' => $variant->stock,
                 'price_adjustment' => $variant->price_adjustment,
+                'image_path' => $variant->image_path,
+                'image_signed_url' => $variant->image_signed_url,
             ],
         ]);
     }

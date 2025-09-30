@@ -68,7 +68,7 @@ class CartService
         $cartItems = CartItem::where('cart_id', $cart->id)
             ->with([
                 'product.seller' => function ($query) {
-                    $query->select('id', 'companyname'); // Fetch only the seller's company name
+                    $query->select('id', 'companyname', 'logo_path'); // Include logo_path for signed URL accessor
                 },
                 'productVariant.attributes.attribute',
                 'productVariant.attributes.value',

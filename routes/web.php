@@ -30,9 +30,13 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+
+
 
 // Settings redirect from /settings to the authenticated user's settings page
 Route::middleware(['auth'])->get('/settings', [UserController::class, 'settingsRedirect'])->name('settings.redirect');
+
 
 #region Admin
 //NOTES: add auth or is_admin middleware for security
@@ -215,6 +219,8 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/messages', [UserController::class, 'messages'])
         ->name('buyer.messages.index');
 
+          
+
     // Settings
     Route::get('/user/{id}/settings', [UserController::class, 'settings'])->name('user.settings.show');
     Route::get('/user/{id}/settings/change-password', [UserController::class, 'changePasswordForm'])->name('user.settings.password.form');
@@ -223,11 +229,20 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/settings/policy/{policy}', [UserController::class, 'policyPage'])->name('user.settings.policy');
     Route::get('/user/{id}/settings/policies/{policy}', [UserController::class, 'policyStatic'])->name('user.settings.policies.show');
 
-          // Company Profile
+    // Company Profile (legacy, role-agnostic)
+     // Company Profile
+
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
         Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
         Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+
+    // Buyer-specific Company Profile routes
+    Route::prefix('buyer/profile')->name('buyer.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'showBuyer'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'editBuyer'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'updateBuyer'])->name('update');
     });
 
      // Seller Dashboard
@@ -266,6 +281,13 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         Route::get('/{id}/settings', [UserController::class, 'sellerSettings'])->name('settings.show');
         Route::get('/{id}/settings/change-password', [UserController::class, 'sellerChangePasswordForm'])->name('settings.password.form');
         Route::get('/{id}/settings/policies/{policy}', [UserController::class, 'policyStaticSeller'])->name('settings.policies.show');
+    });
+
+    // Supplier-specific Company Profile routes (outside seller prefix for clean path)
+    Route::prefix('supplier/profile')->name('supplier.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'showSupplier'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'editSupplier'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'updateSupplier'])->name('update');
     });
 
     // Seller Messages routes (outside seller prefix to match controller expectations)
@@ -376,4 +398,25 @@ Route::get('Api/cities/{state_id}', function ($state_id) {
 //LOGOUT
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout.admin');
+#endregion
+
+
+
+#region Test
+Route::get('/cloudinary-test', function () {
+    return view('cloudinary-test');
+});
+
+Route::post('/cloudinary-test', function (Request $request) {
+    $request->validate([
+        'image' => 'required|image|mimes:jpg,jpeg,png|max:5120',
+    ]);
+
+    $uploadedFileUrl = Cloudinary::upload(
+        $request->file('image')->getRealPath(),
+        ['folder' => 'b2b-test']
+    )->getSecurePath();
+
+    return back()->with('success', 'Uploaded!')->with('url', $uploadedFileUrl);
+});
 #endregion

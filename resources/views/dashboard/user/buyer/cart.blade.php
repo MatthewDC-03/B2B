@@ -13,11 +13,13 @@
             <div class="w-full lg:w-4/6 h-fit max-lg:p-2">
                 @foreach ($groupedItems as $sellerId => $items)
                     @php
-                        $companyName = $items->first()->product->seller->companyname ?? 'Unknown Seller';
+                        $seller = $items->first()->product->seller ?? null;
+                        $companyName = $seller->companyname ?? 'Unknown Seller';
+                        $sellerLogo = $seller?->logo_url;
                     @endphp
 
                     {{-- Company Cart Card --}}
-                    <x-card.company-cart-card :companyName="$companyName" :sellerId="$sellerId">
+                    <x-card.company-cart-card :companyName="$companyName" :sellerId="$sellerId" :sellerLogo="$sellerLogo">
                         @foreach ($items as $item)
                             @php
                                 $variant = $item->productVariant ?? null;

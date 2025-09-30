@@ -25,6 +25,7 @@
                         <thead class="bg-indigo-500 text-white sticky top-0">
                             <tr>
                                 <th class="p-3 border-b border-indigo-400 font-medium w-16">#</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium w-20">Image</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Order ID</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Buyer</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Status</th>
@@ -36,8 +37,29 @@
                             @forelse($orders as $order)
                                 <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
                                     <td class="p-3 border-b border-gray-200">{{ ($orders->firstItem() ?? 0) + $loop->index }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        @php
+                                            $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                                            $firstItem = $order->items->first() ?? null;
+                                            $img = $placeholder;
+                                            if ($firstItem) {
+                                                if (!empty($firstItem->productVariant?->image_signed_url)) {
+                                                    $img = $firstItem->productVariant->image_signed_url;
+                                                } elseif (!empty($firstItem->product?->image_signed_url)) {
+                                                    $img = $firstItem->product->image_signed_url;
+                                                }
+                                            }
+                                        @endphp
+                                        <img src="{{ $img }}" class="w-12 h-12 object-cover rounded border" alt="" loading="lazy" decoding="async" />
+                                    </td>
                                     <td class="p-3 border-b border-gray-200">{{ $order->id }}</td>
-                                    <td class="p-3 border-b border-gray-200">{{ $order->buyer->companyname ?? 'N/A' }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            @php $bLogo = $order->buyer?->logo_url; @endphp
+                                            <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                                            <span class="truncate">{{ $order->buyer->companyname ?? 'N/A' }}</span>
+                                        </div>
+                                    </td>
                                     <td class="p-3 border-b border-gray-200">{{ ucfirst($order->status ?? 'pending') }}</td>
                                     <td class="p-3 border-b border-gray-200">{{ $order->created_at->format('Y-m-d H:i') }}</td>
                                     <td class="p-3 border-b border-gray-200">
@@ -80,11 +102,24 @@
  </div>
 @php
     $ssrSeed = ($orders ?? collect())->map(function($o) {
+        $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+        $img = $placeholder;
+        try {
+            $first = $o->items->first() ?? null;
+            if ($first) {
+                if (!empty($first->productVariant?->image_signed_url)) {
+                    $img = $first->productVariant->image_signed_url;
+                } elseif (!empty($first->product?->image_signed_url)) {
+                    $img = $first->product->image_signed_url;
+                }
+            }
+        } catch (\Throwable $e) {}
         return [
             'id' => $o->id,
             'companyname' => $o->buyer->companyname ?? 'N/A',
             'status' => $o->status ?? 'pending',
             'created_at' => $o->created_at->format('Y-m-d H:i'),
+            'image_url' => $img,
         ];
     })->values()->all();
 @endphp
@@ -116,9 +151,13 @@ document.addEventListener('DOMContentLoaded', () => {
     items.forEach((o, idx) => {
       const zebra = idx % 2 === 0 ? 'bg-white' : 'bg-gray-50';
       const number = ((currentPage - 1) * perPage) + idx + 1;
+      const placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
       html += `
         <tr class="${zebra} hover:bg-gray-100">
           <td class="p-3 border-b border-gray-200">${number}</td>
+          <td class="p-3 border-b border-gray-200">
+            <img src="${o.image_url || placeholder}" class="w-12 h-12 object-cover rounded border" alt="" loading="lazy" decoding="async" />
+          </td>
           <td class="p-3 border-b border-gray-200">${o.id ?? ''}</td>
           <td class="p-3 border-b border-gray-200">${o.companyname ?? 'N/A'}</td>
           <td class="p-3 border-b border-gray-200">${o.status ?? 'pending'}</td>

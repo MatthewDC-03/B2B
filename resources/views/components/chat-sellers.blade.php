@@ -32,7 +32,10 @@
                         data-order-id="{{ $order->id }}"
                         data-companyname="{{ $companyForButton }}"
                         title="{{ $companyForButton }}">
-                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="{{ $companyForButton }}" class="h-full w-full object-cover"/>
+                    @php
+                        $logo = $isBuyerView ? ($seller?->logo_url) : ($buyer?->logo_url);
+                    @endphp
+                    <img src="{{ $logo ?? asset('images/b2b.jpg') }}" alt="{{ $companyForButton }}" class="h-full w-full object-cover"/>
                 </button>
             @endif
         @endforeach

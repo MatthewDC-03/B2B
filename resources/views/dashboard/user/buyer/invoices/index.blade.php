@@ -60,7 +60,7 @@
   <div class="flex items-center gap-3 mb-6">
     <div class="flex-1">
       <form method="GET">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Quick search by Invoice #, Order #, Seller..."
+        <input type="text" name="search" value="{{ request('search') }}" placeholder="Quick search by Invoice #, Order #, Supplier..."
                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
       </form>
     </div>
@@ -83,7 +83,7 @@
       <thead class="bg-indigo-500 text-white">
         <tr>
           <th class="p-3 border-b border-indigo-400 font-medium">Invoice #</th>
-          <th class="p-3 border-b border-indigo-400 font-medium">Seller</th>
+          <th class="p-3 border-b border-indigo-400 font-medium">Supplier</th>
           <th class="p-3 border-b border-indigo-400 font-medium text-right">Total</th>
           <th class="p-3 border-b border-indigo-400 font-medium text-center">Status</th>
           <th class="p-3 border-b border-indigo-400 font-medium text-center">Date</th>
@@ -94,7 +94,13 @@
         @forelse($invoices as $invoice)
         <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-indigo-50 transition-colors">
           <td class="p-3 border-b border-gray-200 font-medium"><span class="font-mono">{{ $invoice->invoice_number }}</span></td>
-          <td class="p-3 border-b border-gray-200">{{ $invoice->order->seller->companyname ?? $invoice->order->seller->email ?? 'N/A' }}</td>
+          <td class="p-3 border-b border-gray-200">
+            <div class="flex items-center gap-2 min-w-0">
+              @php $sLogo = $invoice->order?->seller?->logo_url; @endphp
+              <img src="{{ $sLogo ?? asset('images/b2b.jpg') }}" alt="Supplier Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+              <span class="truncate">{{ $invoice->order->seller->companyname ?? $invoice->order->seller->email ?? 'N/A' }}</span>
+            </div>
+          </td>
           <td class="p-3 border-b border-gray-200 text-right font-semibold">₱{{ number_format($invoice->total_amount, 2) }}</td>
           <td class="p-3 border-b border-gray-200 text-center"><x-status-badge :status="$invoice->status" /></td>
           <td class="p-3 border-b border-gray-200 text-center">{{ $invoice->created_at->format('Y-m-d') }}</td>

@@ -110,7 +110,13 @@
                                             <span class="font-mono">{{ $invoice->invoice_number }}</span>
                                             <button type="button" class="ml-2 text-xs text-gray-500 hover:text-gray-700 underline" data-copy="{{ $invoice->invoice_number }}">Copy</button>
                                         </td>
-                                        <td class="p-3 border-b border-gray-200">{{ $invoice->order->buyer->companyname ?? $invoice->order->buyer->email ?? 'N/A' }}</td>
+                                        <td class="p-3 border-b border-gray-200">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                @php $bLogo = $invoice->order?->buyer?->logo_url; @endphp
+                                                <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                                                <span class="truncate">{{ $invoice->order->buyer->companyname ?? $invoice->order->buyer->email ?? 'N/A' }}</span>
+                                            </div>
+                                        </td>
                                         <td class="p-3 border-b border-gray-200">{{ $invoice->created_at->format('Y-m-d H:i') }}</td>
                                         <td class="p-3 border-b border-gray-200 text-right font-semibold">₱{{ number_format($invoice->total_amount ?? 0, 2) }}</td>
                                         <td class="p-3 border-b border-gray-200 text-center">

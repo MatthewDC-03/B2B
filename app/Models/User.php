@@ -10,6 +10,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 
 class User extends Authenticatable
@@ -59,6 +60,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'address_json' => 'array',
         ];
     }
 
@@ -138,23 +140,14 @@ public function getFullAddressAttribute()
 
     return implode(', ', $parts);
 }
-
     public function buyerOrders()
 {
     return $this->hasMany(Order::class, 'buyer_id');
 }
 
-public function sellerOrders()
-{
-    return $this->hasMany(Order::class, 'seller_id');
-}
-
-    /**
-     * Wallet relationship
-     */
-    public function wallet(): HasOne
+    public function sellerOrders()
     {
-        return $this->hasOne(Wallet::class);
+        return $this->hasMany(Order::class, 'seller_id');
     }
 
     /**
@@ -163,5 +156,26 @@ public function sellerOrders()
     public function walletTransactions()
     {
         return $this->hasMany(WalletTransaction::class);
+    }
+
+    /**
+     * Accessor: Temporary signed URL for the user's company logo (6 hours).
+     */
+    public function getLogoUrlAttribute(): ?string
+    {
+        try {
+            $path = $this->logo_path;
+            if (empty($path)) return null;
+            $ttl = now()->addMinutes(10); // cache short-lived to avoid stale URLs
+            $cacheKey = 'user_logo_url:' . sha1((string) $path);
+            return Cache::remember($cacheKey, $ttl, function () use ($path) {
+                /** @var \App\Services\ImageService $images */
+                $images = app(\App\Services\ImageService::class);
+                return $images->getSignedUrlByStoredPath($path, 21600); // 6 hours expiry URL
+            });
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
     }
 }

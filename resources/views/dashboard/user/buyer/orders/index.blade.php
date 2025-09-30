@@ -72,7 +72,7 @@
     <div class="flex items-center gap-3 mb-6">
         <div class="flex-1">
             <form method="GET">
-                <input type="text" name="search" value="{{ request('search') }}" placeholder="Quick search by Order #, Seller..."
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="Quick search by Order #, Supplier..."
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
             </form>
         </div>
@@ -94,7 +94,7 @@
             <thead class="bg-indigo-500 text-white">
                 <tr>
                     <th class="p-3 border-b border-indigo-400 font-medium">Order #</th>
-                    <th class="p-3 border-b border-indigo-400 font-medium">Seller</th>
+                    <th class="p-3 border-b border-indigo-400 font-medium">Supplier</th>
                     <th class="p-3 border-b border-indigo-400 font-medium text-right">Total</th>
                     <th class="p-3 border-b border-indigo-400 font-medium text-center">Status</th>
                     <th class="p-3 border-b border-indigo-400 font-medium text-center">Ordered</th>
@@ -105,6 +105,7 @@
             <tbody class="divide-y divide-gray-200">
                 @forelse($orders as $order)
                 <tr class="hover:bg-indigo-50 transition">
+            
                     <td class="p-3 border-b border-gray-200 text-sm font-medium text-gray-800">
                         {{ $order->order_number }}
                         @if(session('new_orders') && in_array($order->id, session('new_orders')))
@@ -112,10 +113,11 @@
                         @endif
                     </td>
                     <td class="p-3 border-b border-gray-200 text-sm text-gray-700">
-                        {{-- <a href="{{ route('seller.profile', ['id' => $order->seller_id]) }}" class="text-indigo-500 hover:underline">
-                            {{ $order->seller->companyname ?? 'N/A' }}
-                        </a> --}}
-                        {{ $order->seller->companyname ?? 'Seller' }}
+                        <div class="flex items-center gap-2 min-w-0">
+                            @php $sLogo = $order->seller?->logo_url; @endphp
+                            <img src="{{ $sLogo ?? asset('images/b2b.jpg') }}" alt="Supplier Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                            <span class="truncate">{{ $order->seller->companyname ?? 'Supplier' }}</span>
+                        </div>
                     </td>
                     <td class="p-3 border-b border-gray-200 text-sm text-right font-semibold text-gray-800">
                         ₱{{ number_format($order->total_amount, 2) }}
@@ -167,20 +169,22 @@
                 </tr>
                 {{-- Dropdown details row --}}
                 <tr id="order-details-{{ $order->id }}" class="hidden">
-                    <td colspan="7" class="bg-gray-50 px-6 py-4">
+                    <td colspan="8" class="bg-gray-50 px-6 py-4">
                         <div class="space-y-3">
                             @forelse($order->items as $item)
                                 @php
-                                    $image = optional($item->product->images->first())->image_url ?? null;
+                                    $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                                    $image = $placeholder;
+                                    if (!empty($item->productVariant) && !empty($item->productVariant->image_signed_url)) {
+                                        $image = $item->productVariant->image_signed_url;
+                                    } elseif (!empty($item->product) && !empty($item->product->image_signed_url)) {
+                                        $image = $item->product->image_signed_url;
+                                    }
                                 @endphp
                                 <div class="flex items-center justify-between gap-4">
                                     <div class="flex items-center gap-4 min-w-0">
                                         <div class="w-12 h-12 rounded overflow-hidden bg-white border border-gray-200 flex items-center justify-center">
-                                            @if($image)
-                                                <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover"/>
-                                            @else
-                                                <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">No Image</div>
-                                            @endif
+                                            <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover" loading="lazy" decoding="async"/>
                                         </div>
                                         <div class="min-w-0">
                                             <div class="text-sm font-medium text-gray-800 truncate">{{ $item->product_name }}</div>

@@ -13,7 +13,11 @@
   <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
     <div class="bg-white rounded shadow p-4">
       <h2 class="text-lg font-semibold mb-3">Bill To (Buyer)</h2>
-      <p class="text-gray-700"><span class="font-medium">Company:</span> {{ $invoice->order->buyer->companyname ?? 'N/A' }}</p>
+      <div class="flex items-center gap-2 mb-2">
+        @php $bLogo = $invoice->order?->buyer?->logo_url; @endphp
+        <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+        <p class="text-gray-700 truncate"><span class="font-medium">Company:</span> {{ $invoice->order->buyer->companyname ?? 'N/A' }}</p>
+      </div>
       <p class="text-gray-700"><span class="font-medium">Email:</span> {{ $invoice->order->buyer->email ?? 'N/A' }}</p>
     </div>
     <div class="bg-white rounded shadow p-4">

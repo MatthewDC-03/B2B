@@ -47,7 +47,8 @@
                         >
                             <div class="flex items-center gap-3">
                                 <div class="relative">
-                                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-14 w-14 rounded-full object-cover" alt="{{ $bname }}">
+                                    @php $bLogo = $t['buyer_logo_url'] ?? ($t->buyer_logo_url ?? null); @endphp
+                                    <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" class="h-14 w-14 rounded-full object-cover" alt="{{ $bname }}">
                                     <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white {{ $active ? 'bg-green-500' : 'bg-gray-300' }}" title="{{ $active ? 'Active' : 'Inactive' }}"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
@@ -285,7 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.innerHTML = `
                     <div class="flex items-center py-1 gap-3">
                         <div class="relative">
-                            <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-16 w-16 rounded-full object-cover" alt="${t.buyer_name}">
+                            <img src="${t.buyer_logo_url || `{{ asset('images/b2b.jpg') }}`}" class="h-16 w-16 rounded-full object-cover" alt="${t.buyer_name}">
                             <span class="absolute bottom-0 right-1 h-4 w-4 rounded-full border border-white ${activeDot}" title="${t.active ? 'Active' : 'Inactive'}"></span>
                         </div>
                         <div class="min-w-0 flex-1">

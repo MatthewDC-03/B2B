@@ -72,6 +72,10 @@
                             <img src="{{ $signed ?: (isset($product->images[0]) ? $product->images[0]->image_url : 'https://flowbite.com/docs/images/carousel/carousel-1.svg') }}" alt="Current Image" class="w-24 h-24 object-cover rounded border"/>
                             <input type="file" name="image" accept="image/jpeg,image/png" class="flex-1 border border-gray-300 p-2 rounded focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         </div>
+                        <label class="inline-flex items-center gap-2 mt-2">
+                            <input type="checkbox" name="delete_image" value="1" class="rounded">
+                            <span class="text-sm text-gray-700">Remove existing image</span>
+                        </label>
                         @error('image')
                             <p class="text-red-600 text-sm mt-1">{{ $message }}</p>
                         @enderror

@@ -6,9 +6,17 @@
 
     {{-- Order summary --}}
     <div class="bg-white shadow-md rounded-lg p-6 mb-6 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-            <p class="text-gray-700"><span class="font-semibold">Buyer:</span> {{ $order->buyer->companyname ?? 'N/A' }}</p>
-            <p class="text-gray-700"><span class="font-semibold">Seller:</span> {{ $order->seller->companyname ?? 'N/A' }}</p>
+        <div class="space-y-2">
+            <div class="flex items-center gap-2">
+                @php $bLogo = $order->buyer?->logo_url; @endphp
+                <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                <p class="text-gray-700 truncate"><span class="font-semibold">Buyer:</span> {{ $order->buyer->companyname ?? 'N/A' }}</p>
+            </div>
+            <div class="flex items-center gap-2">
+                @php $sLogo = $order->seller?->logo_url; @endphp
+                <img src="{{ $sLogo ?? asset('images/b2b.jpg') }}" alt="Supplier Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                <p class="text-gray-700 truncate"><span class="font-semibold">Supplier:</span> {{ $order->seller->companyname ?? 'N/A' }}</p>
+            </div>
             <p class="text-gray-700"><span class="font-semibold">Status:</span>
                 <x-status-badge :status="$order->status" class="ml-2" />
             </p>
@@ -85,16 +93,18 @@
             <tbody class="divide-y divide-gray-200">
                 @foreach($order->items as $item)
                     @php
-                        $image = optional(optional($item->product)->images->first())->image_url ?? null;
+                        $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                        $src = $placeholder;
+                        if (!empty($item->productVariant) && !empty($item->productVariant->image_signed_url)) {
+                            $src = $item->productVariant->image_signed_url;
+                        } elseif (!empty($item->product) && !empty($item->product->image_signed_url)) {
+                            $src = $item->product->image_signed_url;
+                        }
                     @endphp
                     <tr class="hover:bg-indigo-50 transition">
                         <td class="px-6 py-4">
                             <div class="w-12 h-12 rounded overflow-hidden bg-white border border-gray-200 flex items-center justify-center">
-                                @if($image)
-                                    <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover"/>
-                                @else
-                                    <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">No Image</div>
-                                @endif
+                                <img src="{{ $src }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover" loading="lazy" decoding="async"/>
                             </div>
                         </td>
                         <td class="px-6 py-4 text-sm text-gray-800">

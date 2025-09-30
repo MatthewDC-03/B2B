@@ -29,7 +29,13 @@ class OrderController extends Controller
         $this->authorize('viewAny', Order::class);
 
         $query = auth()->user()->buyerOrders()
-            ->with(['items.product.seller', 'seller', 'invoice']);
+            ->with([
+                'items.product.seller' => function ($q) {
+                    $q->select('id', 'companyname', 'logo_path');
+                },
+                'seller:id,companyname,logo_path',
+                'invoice'
+            ]);
 
         // Filters
         if ($status = $request->input('status')) {
@@ -75,12 +81,12 @@ class OrderController extends Controller
          $this->authorize('view', $order);
 
         $order->load([
-            'items.product.seller',
+            'items.product.seller' => function ($q) { $q->select('id', 'companyname', 'logo_path'); },
             'items.product.images',
             'items.productVariant.attributes.attribute',
             'items.productVariant.attributes.value',
-            'buyer',
-            'seller'
+            'buyer:id,companyname,logo_path',
+            'seller:id,companyname,logo_path'
         ]);
 
         return view('dashboard.user.buyer.orders.show', compact('order'));
