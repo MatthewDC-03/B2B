@@ -9,9 +9,9 @@ use App\Services\AdminAuthService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Hash;
 use App\Models\Log;
 use App\Services\LoggerService;
+use Illuminate\Support\Facades\Hash;
 
 
 class AdminController extends Controller
@@ -24,6 +24,83 @@ class AdminController extends Controller
         $this->adminAuthService = $adminAuthService;
     }
 #endregion
+
+    /**
+     * AJAX: verify current admin password
+     */
+    public function checkCurrentPassword(Request $request)
+    {
+        if (!Auth::guard('admin')->check()) {
+            return response()->json(['valid' => false], 401);
+        }
+        $request->validate([
+            'current_password' => ['required','string']
+        ]);
+        $admin = Auth::guard('admin')->user();
+        $ok = Hash::check($request->input('current_password'), $admin->password);
+        return response()->json(['valid' => $ok]);
+    }
+
+    /**
+     * Admin Settings landing page (Account & Security)
+     */
+    public function settingsPage()
+    {
+        if (!Auth::guard('admin')->check()) {
+            abort(403);
+        }
+        return view('dashboard.admin.settings');
+    }
+
+    /**
+     * Show Admin Change Password form
+     */
+    public function changePasswordForm()
+    {
+        if (!Auth::guard('admin')->check()) {
+            abort(403);
+        }
+        return view('dashboard.admin.settings_change_password');
+    }
+
+    /**
+     * Update Admin password
+     */
+    public function changePassword(Request $request)
+    {
+        if (!Auth::guard('admin')->check()) {
+            abort(403);
+        }
+
+        $request->validate([
+            'current_password' => ['required'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'confirmed',
+                'regex:/[A-Z]/', // at least one uppercase
+                'regex:/[a-z]/', // at least one lowercase
+            ],
+        ], [
+            'password.min' => 'New password must be at least 8 characters.',
+            'password.regex' => 'New password must contain at least one uppercase and one lowercase letter.',
+            'password.confirmed' => 'New password and confirmation do not match.',
+        ]);
+
+        $admin = Auth::guard('admin')->user();
+        if (!Hash::check($request->input('current_password'), $admin->password)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.'])->withInput();
+        }
+
+        $admin->password = Hash::make($request->input('password'));
+        $admin->save();
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'message' => 'Password changed successfully.']);
+        }
+        return redirect()->route('dashboard.admin.page')->with('success', 'Password changed successfully.');
+    }
 
 #region Web-Routes
     public function adminpage()
@@ -128,7 +205,7 @@ public function disapproveUser($id)
     return back()->with('success', 'User disapproved successfully.');
 }
 
-public function logout(Request $request)
+    public function logout(Request $request)
     {
         // Log out the user
         Auth::guard('admin')->logout();

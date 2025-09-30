@@ -1,7 +1,7 @@
 @extends('layouts.main')
 
 <div class="h-full bg-[#F1F5F9] flex flex-col items-center justify-center" >
-    <x-slider/>
+    <x-slider :userId="$user->id"/>
 
     <div class="p-6">
         <h1 class="text-2xl font-bold">Welcome, {{ $user->name }} 👋</h1>
