@@ -29,10 +29,4 @@
     </div>
 </div>
 
-{{-- Seller-side chat component (uses order-based chat). --}}
-    <x-chat-sellers
-        :sellers="\App\Models\Order::with(['seller','buyer'])->where('seller_id', auth()->id())->latest()->get()"
-        :buyer-id="auth()->id()"
-    />
-
 @endsection

@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Log;
 
 class WalletController extends Controller
 {
@@ -27,9 +28,10 @@ class WalletController extends Controller
 
         // --- [B2B Wallet] Role-aware landing: render tailored views for buyer/seller (non-destructive) ---
         $role = (string) ($user->role ?? 'buyer');
-        if (strtolower($role) === 'seller') {
+        if (strtolower($role) === 'supplier') {
             return view('wallet.seller.index', compact('wallet', 'transactions'));
         }
+        Log::info('User role: ' . $role);
         // Default to buyer view
         return view('wallet.buyer.index', compact('wallet', 'transactions'));
     }

@@ -41,7 +41,10 @@
 
                 <div>
                     @php
-                        $ctx = $context ?? 'buyer';
+                        // Determine context: prefer explicit $context; otherwise infer from user role
+                        $role = strtolower((string) (optional(auth()->user())->role ?? ''));
+                        $inferredCtx = in_array($role, ['seller','supplier']) ? 'seller' : 'buyer';
+                        $ctx = $context ?? $inferredCtx;
                         $data = is_array($notification->data) ? $notification->data : [];
                         $orderId = $data['order_id'] ?? null;
                         $senderId = $data['sender_id'] ?? null; // for message notifications this is the counterpart id
@@ -81,6 +84,7 @@
                                 <a href="{{ route('seller.orders.show', ['order' => $orderId]) }}"
                                    class="px-3 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition"
                                    data-mark-read="1"
+                                   data-notification-id="{{ $notification->id }}"
                                    data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
                                    data-target-url="{{ route('seller.orders.show', ['order' => $orderId]) }}">
                                     View Order
@@ -89,6 +93,7 @@
                                 <a href="{{ route('buyer.orders.show', ['order' => $orderId]) }}"
                                    class="px-3 py-1 text-xs bg-indigo-100 text-indigo-700 rounded-full hover:bg-indigo-200 transition"
                                    data-mark-read="1"
+                                   data-notification-id="{{ $notification->id }}"
                                    data-read-url="{{ route('notifications.markAsRead', ['id' => auth()->id(), 'notificationId' => $notification->id]) }}"
                                    data-target-url="{{ route('buyer.orders.show', ['order' => $orderId]) }}">
                                     View Order
@@ -160,6 +165,22 @@
       });
     });
   }
+
+  // Debug: log rendered CTAs safely (no inline script JSON pitfalls)
+  try {
+    document.querySelectorAll('a[data-notification-id][data-target-url]').forEach(a => {
+      console.log('[Notifications][CTA rendered]', {
+        notificationId: a.getAttribute('data-notification-id'),
+        targetUrl: a.getAttribute('data-target-url'),
+        readUrl: a.getAttribute('data-read-url')
+      });
+    });
+    // Also log current user role and view context (if provided)
+    console.log('[Notifications][context]', {
+      role: @json(optional(auth()->user())->role),
+      ctx: @json($context ?? 'buyer')
+    });
+  } catch(_) {}
 
   // Mark-as-read before redirecting when clicking notification message links
   document.addEventListener('click', function(e) {
