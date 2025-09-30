@@ -77,6 +77,17 @@ Route::prefix('dashboard/admin')
             })->name('page');
         });
         // --- [End Additions] ---
+
+        // Admin tables
+        Route::get('/products', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('products.index');
+        Route::get('/orders', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('orders.index');
+
+        // Admin Settings
+        Route::get('/settings', [AdminController::class, 'settingsPage'])->name('settings.page');
+        // Admin Settings - Change Password only
+        Route::get('/settings/change-password', [AdminController::class, 'changePasswordForm'])->name('settings.password.form');
+        Route::post('/settings/change-password', [AdminController::class, 'changePassword'])->name('settings.password.update');
+        Route::post('/settings/check-current-password', [AdminController::class, 'checkCurrentPassword'])->name('settings.password.check');
     });
 
 
@@ -248,6 +259,8 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         Route::get('/invoices', [\App\Http\Controllers\Supplier\InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/{invoice}', [\App\Http\Controllers\Supplier\InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Supplier\InvoiceController::class, 'download'])->name('invoices.download');
+
+        
 
         // Seller Settings
         Route::get('/{id}/settings', [UserController::class, 'sellerSettings'])->name('settings.show');
