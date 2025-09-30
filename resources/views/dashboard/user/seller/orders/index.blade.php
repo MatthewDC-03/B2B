@@ -154,15 +154,22 @@
                                                     <h4 class="text-sm font-medium text-gray-800 mb-2">Order Items:</h4>
                                                     @forelse($order->items ?? [] as $item)
                                                         @php
-                                                            $image = optional(optional($item->product)->images->first())->image_url ?? null;
+                                                            $image = null;
+                                                            if (!empty($item->productVariant) && !empty($item->productVariant->image_signed_url)) {
+                                                                $image = $item->productVariant->image_signed_url;
+                                                            } elseif (!empty($item->product) && !empty($item->product->image_signed_url)) {
+                                                                $image = $item->product->image_signed_url;
+                                                            } else {
+                                                                $image = optional(optional($item->product)->images->first())->image_url ?? null;
+                                                            }
                                                         @endphp
                                                         <div class="flex items-center justify-between gap-4 py-2 border-b border-gray-200 last:border-b-0">
                                                             <div class="flex items-center gap-3 min-w-0">
                                                                 <div class="w-10 h-10 rounded overflow-hidden bg-white border border-gray-200 flex items-center justify-center flex-shrink-0">
                                                                     @if($image)
-                                                                        <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover"/>
+                                                                        <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover" loading="lazy" decoding="async"/>
                                                                     @else
-                                                                        <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">No Img</div>
+                                                                        <img src="{{ asset('svg/bag.svg') }}" alt="No Image" class="w-6 h-6 opacity-50"/>
                                                                     @endif
                                                                 </div>
                                                                 <div class="min-w-0">

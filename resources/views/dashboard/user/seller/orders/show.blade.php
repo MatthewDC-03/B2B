@@ -51,7 +51,11 @@
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         <div class="bg-white rounded shadow p-4">
             <h2 class="text-lg font-semibold mb-3">Buyer Details</h2>
-            <p class="text-gray-700"><span class="font-medium">Company:</span> {{ $order->buyer->companyname ?? 'N/A' }}</p>
+            <div class="flex items-center gap-2 mb-2">
+                @php $bLogo = $order->buyer?->logo_url; @endphp
+                <img src="{{ $bLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" class="w-8 h-8 rounded-full object-cover border border-gray-200" loading="lazy" decoding="async" width="32" height="32">
+                <p class="text-gray-700 truncate"><span class="font-medium">Company:</span> {{ $order->buyer->companyname ?? 'N/A' }}</p>
+            </div>
             <p class="text-gray-700"><span class="font-medium">Email:</span> {{ $order->buyer->email ?? 'N/A' }}</p>
         </div>
         <div class="bg-white rounded shadow p-4">
@@ -88,16 +92,18 @@
                 <tbody class="divide-y divide-gray-200">
                     @foreach($order->items as $item)
                         @php
-                            $image = optional(optional($item->product)->images->first())->image_url ?? null;
+                            $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                            $src = $placeholder;
+                            if (!empty($item->productVariant) && !empty($item->productVariant->image_signed_url)) {
+                                $src = $item->productVariant->image_signed_url;
+                            } elseif (!empty($item->product) && !empty($item->product->image_signed_url)) {
+                                $src = $item->product->image_signed_url;
+                            }
                         @endphp
                         <tr>
                             <td class="px-6 py-4">
                                 <div class="w-12 h-12 rounded overflow-hidden bg-white border border-gray-200 flex items-center justify-center">
-                                    @if($image)
-                                        <img src="{{ $image }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover"/>
-                                    @else
-                                        <div class="w-full h-full flex items-center justify-center text-gray-400 text-xs">No Image</div>
-                                    @endif
+                                    <img src="{{ $src }}" alt="{{ $item->product_name }}" class="w-full h-full object-cover" loading="lazy" decoding="async"/>
                                 </div>
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-800">{{ $item->product_name }}</td>

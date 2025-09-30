@@ -43,12 +43,20 @@
   <div class="grid">
     <div class="card">
       <div style="font-weight:600; margin-bottom:6px;">From (Seller)</div>
-      <div><span class="muted">Company:</span> {{ $invoice->order->seller->companyname ?? 'N/A' }}</div>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        @php $sellerLogo = $invoice->order->seller?->logo_url; @endphp
+        <img src="{{ $sellerLogo ?? asset('images/b2b.jpg') }}" alt="Seller Logo" style="width:36px;height:36px;border-radius:9999px;object-fit:cover;border:1px solid #e5e7eb;"/>
+        <div style="font-weight:600;">{{ $invoice->order->seller->companyname ?? 'N/A' }}</div>
+      </div>
       <div><span class="muted">Email:</span> {{ $invoice->order->seller->email ?? 'N/A' }}</div>
     </div>
     <div class="card">
       <div style="font-weight:600; margin-bottom:6px;">Bill To (Buyer)</div>
-      <div><span class="muted">Company:</span> {{ $invoice->order->buyer->companyname ?? 'N/A' }}</div>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        @php $buyerLogo = $invoice->order->buyer?->logo_url; @endphp
+        <img src="{{ $buyerLogo ?? asset('images/b2b.jpg') }}" alt="Buyer Logo" style="width:36px;height:36px;border-radius:9999px;object-fit:cover;border:1px solid #e5e7eb;"/>
+        <div style="font-weight:600;">{{ $invoice->order->buyer->companyname ?? 'N/A' }}</div>
+      </div>
       <div><span class="muted">Email:</span> {{ $invoice->order->buyer->email ?? 'N/A' }}</div>
     </div>
   </div>

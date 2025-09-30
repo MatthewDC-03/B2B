@@ -22,4 +22,13 @@ class InvoiceItem extends Model
     {
         return $this->belongsTo(Invoice::class);
     }
+
+    /**
+     * Related product (if present) for showing thumbnails on invoice lines.
+     */
+    public function product()
+    {
+        // Note: product model is named Products in this codebase
+        return $this->belongsTo(\App\Models\Products::class, 'product_id');
+    }
 }

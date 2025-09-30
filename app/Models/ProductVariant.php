@@ -14,6 +14,7 @@ class ProductVariant extends Model
         'product_id',
         'sku',
         'option_key',
+        'image_path',
         'attribute_id',
         'attribute_value_id',
         'price_adjustment',
@@ -48,5 +49,20 @@ class ProductVariant extends Model
     public function images()
     {
         return $this->hasMany(ProductVariantImage::class, 'product_variant_id');
+    }
+
+    // Generate a temporary signed URL for the variant's image_path via Supabase
+    public function getImageSignedUrlAttribute(): ?string
+    {
+        if (empty($this->image_path)) {
+            return null;
+        }
+        try {
+            /** @var \App\Services\SupabaseService $svc */
+            $svc = app(\App\Services\SupabaseService::class);
+            return $svc->getSignedUrl($this->image_path, 3600);
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 }

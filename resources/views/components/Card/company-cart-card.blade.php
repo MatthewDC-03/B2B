@@ -1,4 +1,4 @@
-@props(['companyName' => 'Unknown Seller', 'items' => [], 'sellerId' => null])
+@props(['companyName' => 'Unknown Seller', 'items' => [], 'sellerId' => null, 'sellerLogo' => null])
 
 <div class="rounded-lg h-fit flex flex-col gap-4 mb-8 bg-white p-2 lg:p-4" data-company-name="{{ $companyName }}" @if($sellerId) data-seller-id="{{ $sellerId }}" @endif>
     {{-- Company Name --}}
@@ -18,7 +18,7 @@
             </div>
           </label>
           
-        <img class="w-12 h-12 lg:w-16 lg:h-16 rounded-full roudned-full" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="">
+        <img class="w-12 h-12 lg:w-16 lg:h-16 rounded-full roudned-full object-cover" src="{{ $sellerLogo ?? asset('images/b2b.jpg') }}" alt="{{ $companyName }}">
         <h2 id="company-name" class=" text-lg lg:text-2xl font-semibold text-[#1E1E1E]">{{ $companyName }}</h2>
     </div>
 

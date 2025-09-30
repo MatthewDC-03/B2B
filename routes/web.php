@@ -32,6 +32,9 @@ use App\Http\Controllers\ProductReviewController;
 use App\Models\State;
 use App\Models\City;
 
+use CloudinaryLabs\CloudinaryLaravel\Facades\Cloudinary;
+
+
 
 #region Admin
 //NOTES: add auth or is_admin middleware for security
@@ -203,11 +206,18 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
     Route::get('/user/{id}/messages', [UserController::class, 'messages'])
         ->name('buyer.messages.index');
 
-          // Company Profile
+          // Company Profile (legacy, role-agnostic)
     Route::prefix('company/profile')->name('company.profile.')->group(function () {
         Route::get('/', [CompanyProfileController::class, 'show'])->name('show');
         Route::get('/edit', [CompanyProfileController::class, 'edit'])->name('edit');
         Route::put('/update', [CompanyProfileController::class, 'update'])->name('update');
+    });
+
+    // Buyer-specific Company Profile routes
+    Route::prefix('buyer/profile')->name('buyer.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'showBuyer'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'editBuyer'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'updateBuyer'])->name('update');
     });
 
      // Seller Dashboard
@@ -239,6 +249,13 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
         Route::get('/invoices', [\App\Http\Controllers\Supplier\InvoiceController::class, 'index'])->name('invoices.index');
         Route::get('/invoices/{invoice}', [\App\Http\Controllers\Supplier\InvoiceController::class, 'show'])->name('invoices.show');
         Route::get('/invoices/{invoice}/download', [\App\Http\Controllers\Supplier\InvoiceController::class, 'download'])->name('invoices.download');
+    });
+
+    // Supplier-specific Company Profile routes (outside seller prefix for clean path)
+    Route::prefix('supplier/profile')->name('supplier.profile.')->group(function () {
+        Route::get('/', [CompanyProfileController::class, 'showSupplier'])->name('show');
+        Route::get('/edit', [CompanyProfileController::class, 'editSupplier'])->name('edit');
+        Route::put('/update', [CompanyProfileController::class, 'updateSupplier'])->name('update');
     });
 
     // Seller Messages routes (outside seller prefix to match controller expectations)
@@ -306,7 +323,7 @@ Route::prefix('user')->group(function () {
         Route::get('/topups/page', function () {
             $user = auth()->user();
             $role = strtolower((string) ($user->role ?? 'buyer'));
-            if ($role === 'seller') {
+            if ($role === 'supplier') {
                 return view('wallet.topups.seller');
             }
             return view('wallet.topups.buyer');
@@ -351,4 +368,25 @@ Route::get('Api/cities/{state_id}', function ($state_id) {
 //LOGOUT
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 Route::post('/logout-admin', [AdminController::class, 'logout'])->name('logout.admin');
+#endregion
+
+
+
+#region Test
+Route::get('/cloudinary-test', function () {
+    return view('cloudinary-test');
+});
+
+Route::post('/cloudinary-test', function (Request $request) {
+    $request->validate([
+        'image' => 'required|image|mimes:jpg,jpeg,png|max:5120',
+    ]);
+
+    $uploadedFileUrl = Cloudinary::upload(
+        $request->file('image')->getRealPath(),
+        ['folder' => 'b2b-test']
+    )->getSecurePath();
+
+    return back()->with('success', 'Uploaded!')->with('url', $uploadedFileUrl);
+});
 #endregion

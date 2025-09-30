@@ -15,6 +15,7 @@
                 <table class="w-full text-sm">
                     <thead>
                         <tr class="text-left text-gray-500">
+                            <th class="py-1 w-14">Image</th>
                             <th class="py-1">Product</th>
                             <th class="py-1">Qty</th>
                             <th class="py-1">Unit Price</th>
@@ -24,6 +25,19 @@
                     <tbody>
                         @foreach($order->items as $it)
                             <tr class="border-t">
+                                <td class="py-1">
+                                    @php
+                                        $placeholder = 'https://flowbite.com/docs/images/carousel/carousel-1.svg';
+                                        $src = $placeholder;
+                                        // Prefer variant image if relation loaded
+                                        if (!empty($it->productVariant) && !empty($it->productVariant->image_signed_url)) {
+                                            $src = $it->productVariant->image_signed_url;
+                                        } elseif (!empty($it->product) && !empty($it->product->image_signed_url)) {
+                                            $src = $it->product->image_signed_url;
+                                        }
+                                    @endphp
+                                    <img src="{{ $src }}" class="w-10 h-10 object-cover rounded border" alt="" loading="lazy" decoding="async">
+                                </td>
                                 <td class="py-1">{{ $it->product_name ?? ($it->product->name ?? 'N/A') }}</td>
                                 <td class="py-1">{{ $it->quantity }}</td>
                                 <td class="py-1">₱{{ number_format($it->unit_price, 2) }}</td>
@@ -39,5 +53,6 @@
         @endforelse
     </div>
 </div>
+
 
 

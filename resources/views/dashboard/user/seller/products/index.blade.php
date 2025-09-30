@@ -28,6 +28,7 @@
                         <thead class="bg-indigo-500 text-white sticky top-0">
                             <tr>
                                 <th class="p-3 border-b border-indigo-400 font-medium w-16">#</th>
+                                <th class="p-3 border-b border-indigo-400 font-medium w-20">Image</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">SKU</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Name</th>
                                 <th class="p-3 border-b border-indigo-400 font-medium">Price</th>
@@ -41,6 +42,10 @@
                             @forelse($products as $product)
                                 <tr class="{{ $loop->even ? 'bg-gray-50' : 'bg-white' }} hover:bg-gray-100">
                                     <td class="p-3 border-b border-gray-200">{{ ($products->firstItem() ?? 0) + $loop->index }}</td>
+                                    <td class="p-3 border-b border-gray-200">
+                                        @php $thumb = $product->image_signed_url ?? null; @endphp
+                                        <img src="{{ $thumb ?: 'https://flowbite.com/docs/images/carousel/carousel-1.svg' }}" class="w-12 h-12 object-cover rounded border" alt="" loading="lazy" decoding="async"/>
+                                    </td>
                                     <td class="p-3 border-b border-gray-200">{{ $product->sku }}</td>
                                     <td class="p-3 border-b border-gray-200">{{ $product->name }}</td>
                                     <td class="p-3 border-b border-gray-200">
@@ -79,7 +84,7 @@
                                     </td>
                                 </tr>
                                 <tr id="variants-row-{{ $product->id }}" class="hidden">
-                                    <td colspan="8" class="p-0">
+                                    <td colspan="9" class="p-0">
                                         <div class="px-3 py-2 bg-gray-50 border-t">
                                             <div class="text-sm text-gray-600" id="variants-container-{{ $product->id }}">
                                                 <div class="animate-pulse">
@@ -275,6 +280,9 @@ document.addEventListener('DOMContentLoaded', () => {
       html += `
         <tr class="${zebra} hover:bg-gray-100">
           <td class="p-3 border-b border-gray-200">${number}</td>
+          <td class="p-3 border-b border-gray-200">
+            <img src="${p.image_url || 'https://flowbite.com/docs/images/carousel/carousel-1.svg'}" class="w-12 h-12 object-cover rounded border" alt="" loading="lazy" decoding="async" />
+          </td>
           <td class="p-3 border-b border-gray-200">${p.sku ?? ''}</td>
           <td class="p-3 border-b border-gray-200">${p.name ?? ''}</td>
           <td class="p-3 border-b border-gray-200">${priceHtml}</td>
@@ -303,7 +311,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Variants hidden row
       html += `
         <tr id="variants-row-${p.id}" class="hidden">
-          <td colspan="8" class="p-0">
+          <td colspan="9" class="p-0">
             <div class="px-3 py-2 bg-gray-50 border-t">
               <div class="text-sm text-gray-600" id="variants-container-${p.id}">
                 <div class="animate-pulse">
@@ -612,6 +620,14 @@ document.addEventListener('DOMContentLoaded', () => {
               <input id="variant-price" type="number" step="0.01" min="0" class="w-full border rounded px-3 py-2" required />
             </div>
           </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700">Variant Image (JPG/PNG, max 2MB)</label>
+            <input id="variant-image" type="file" accept="image/jpeg,image/png" class="w-full border rounded px-3 py-2" />
+            <label class="inline-flex items-center gap-2 mt-2">
+              <input id="variant-delete-image" type="checkbox" class="rounded" />
+              <span class="text-sm text-gray-700">Remove existing image</span>
+            </label>
+          </div>
           <div id="variant-modal-error" class="text-sm text-red-600 hidden"></div>
           <div class="flex items-center justify-end gap-2">
             <button type="button" class="px-4 py-2 rounded border" onclick="closeVariantModal()">Cancel</button>
@@ -645,19 +661,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const id = document.getElementById('variant-id').value;
     const stock = document.getElementById('variant-stock').value;
     const price = document.getElementById('variant-price').value;
+    const imageInput = document.getElementById('variant-image');
+    const deleteImage = document.getElementById('variant-delete-image').checked;
     const url = variantUpdateUrlTemplate.replace('__VID__', id);
     const err = document.getElementById('variant-modal-error');
     err.classList.add('hidden');
     try {
+      const form = new FormData();
+      form.append('stock', Number(stock));
+      form.append('price_adjustment', Number(price));
+      if (deleteImage) { form.append('delete_image', '1'); }
+      if (imageInput && imageInput.files && imageInput.files[0]) {
+        form.append('image', imageInput.files[0]);
+      }
       const res = await fetch(url, {
-        method: 'PATCH',
+        method: 'POST', // method spoofing for PATCH
         headers: {
           'Accept': 'application/json',
-          'Content-Type': 'application/json',
-          'X-CSRF-TOKEN': CSRF
+          'X-CSRF-TOKEN': CSRF,
+          'X-HTTP-Method-Override': 'PATCH'
         },
         credentials: 'same-origin',
-        body: JSON.stringify({ stock: Number(stock), price_adjustment: Number(price) })
+        body: form
       });
       if (!res.ok) {
         const t = await res.text();

@@ -124,12 +124,14 @@
 
      class="hidden lg:flex border-4 border-white/20 cursor-pointer text-sm rounded-full focus:ring-4 focus:ring-gray-300" id="user-menu-button" aria-expanded="false" data-dropdown-toggle="user-dropdown" data-dropdown-placement="bottom">
         <span class="sr-only">Open user menu</span>
-        <img class="w-10 h-10 rounded-full object-cover object-center" src="https://flowbite.com/docs/images/carousel/carousel-1.svg" alt="user photo">
+        @php $authLogo = auth()->user()?->logo_url; @endphp
+        <img class="w-10 h-10 rounded-full object-cover object-center" src="{{ $authLogo ?? asset('images/b2b.jpg') }}" alt="user photo">
       </button>
 
       {{-- DROPDOWN MENU --}}
       <div id="user-dropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg overflow-hidden hidden">
-        <a href="{{route ('company.profile.show')}}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
+        @php $role = strtolower((string) (auth()->user()->role ?? '')); @endphp
+        <a href="{{ $role === 'supplier' ? route('supplier.profile.show') : ($role === 'buyer' ? route('buyer.profile.show') : route('company.profile.show')) }}" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Profile</a>
         <a href="/settings" class="block px-4 py-2 text-gray-700 hover:bg-gray-100">Settings</a>
         <form method="POST" action="{{route('logout')}}">
           @csrf

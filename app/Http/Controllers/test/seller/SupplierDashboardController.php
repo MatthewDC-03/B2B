@@ -53,6 +53,7 @@ class SupplierDashboardController extends Controller
                     'orders.created_at',
                     'orders.buyer_id',
                     'u.companyname',
+                    'u.logo_path',
                     'u.is_online',
                     'u.last_seen_at',
                 ]);
@@ -87,6 +88,16 @@ class SupplierDashboardController extends Controller
                     $active = $o->last_seen_at >= now()->subMinutes(2);
                 }
 
+                // Compute signed logo URL for buyer if available
+                $buyerLogoUrl = null;
+                try {
+                    if (!empty($o->logo_path)) {
+                        /** @var \App\Services\ImageService $images */
+                        $images = app(\App\Services\ImageService::class);
+                        $buyerLogoUrl = $images->getSignedUrlByStoredPath($o->logo_path, 21600);
+                    }
+                } catch (\Throwable $e) { /* ignore signing failure */ }
+
                 return [
                     'buyer_id' => $buyerId,
                     'buyer_name' => $o->companyname ?? ('Buyer #'.$buyerId),
@@ -96,6 +107,7 @@ class SupplierDashboardController extends Controller
                     'last_message_at' => optional($last?->created_at)->toIso8601String(),
                     'unread_count' => $unread,
                     'active' => $active,
+                    'buyer_logo_url' => $buyerLogoUrl,
                 ];
             })->values();
 

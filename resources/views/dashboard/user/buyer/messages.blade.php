@@ -18,7 +18,7 @@
                         </p>
                     </div>
                 </div>
-                <div class="px-4 py-2 text-lg text-gray-500">Sellers</div>
+                <div class="px-4 py-2 text-lg text-gray-500">Suppliers</div>
                 <div id="seller-list" class="divide-y divide-gray-100 overflow-y-auto">
                     @php
                         $threadsCol = collect($threads ?? []);
@@ -49,7 +49,13 @@
                         >
                             <div class="flex items-center gap-3">
                                 <div class="relative">
-                                    <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-14 w-14 rounded-full object-cover" alt="{{ $sname }}">
+                                    @php
+                                        $sLogo = $t['seller_logo_url'] ?? ($t->seller_logo_url ?? null);
+                                        if (empty($sLogo) && isset($sid)) {
+                                            $sLogo = optional(\App\Models\User::find($sid))->logo_url;
+                                        }
+                                    @endphp
+                                    <img src="{{ $sLogo ?? asset('images/b2b.jpg') }}" class="h-14 w-14 rounded-full object-cover" alt="{{ $sname }}">
                                     <span class="absolute -bottom-1 -right-1 h-3 w-3 rounded-full border border-white {{ $active ? 'bg-green-500' : 'bg-gray-300' }}" title="{{ $active ? 'Active' : 'Inactive' }}"></span>
                                 </div>
                                 <div class="min-w-0 flex-1">
@@ -72,7 +78,7 @@
                             </div>
                         </button>
                     @empty
-                        <div class="p-6 text-center text-gray-500 text-sm">No orders yet. Place an order to start messaging a seller.</div>
+                        <div class="p-6 text-center text-gray-500 text-sm">No orders yet. Place an order to start messaging a supplier.</div>
                     @endforelse
                 </div>
             </aside>
@@ -80,7 +86,7 @@
             <!-- Conversation (right) -->
             <section class="lg:col-span-8 bg-white rounded-lg shadow-md flex flex-col overflow-hidden h-full">
                 <div class="flex items-center justify-between px-4 py-3 border-b-2 border-gray-300 bg-white">
-                    <div class="font-medium text-lg text-[#1E1E1E]" id="chat-title">Select a seller to view messages</div>
+                    <div class="font-medium text-lg text-[#1E1E1E]" id="chat-title">Select a supplier to view messages</div>
                 </div>
                 <div id="chat-messages" class="flex-1 overflow-y-auto p-4 space-y-1 text-base bg-white"></div>
                 <form id="chat-form" class="flex items-center gap-2 p-3 border-t-2 border-gray-300 bg-white" action="#" method="post">
@@ -257,6 +263,15 @@ document.addEventListener('DOMContentLoaded', () => {
             data.sort((a,b) => new Date(b.last_message_at || b.created_at) - new Date(a.last_message_at || a.created_at));
 
             const container = document.getElementById('seller-list');
+            // Preserve existing non-placeholder logos before re-render
+            const existingLogos = {};
+            container.querySelectorAll('.seller-card').forEach(card => {
+                const id = card.getAttribute('data-thread-id');
+                const img = card.querySelector('img');
+                if (id && img && img.src && !img.src.includes('/images/b2b.jpg')) {
+                    existingLogos[String(id)] = img.src;
+                }
+            });
             const frag = document.createDocumentFragment();
             data.forEach(t => {
                 const sid = t.seller_id;
@@ -265,7 +280,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 btn.type = 'button';
                 btn.className = 'w-full text-left px-4 py-3 hover:bg-gray-50 focus:bg-gray-50 focus:outline-none seller-card';
                 btn.setAttribute('data-thread-id', sid);
-                btn.setAttribute('data-seller-name', t.seller_name || `Seller #${sid}`);
+                btn.setAttribute('data-seller-name', t.seller_name || `Supplier #${sid}`);
                 btn.setAttribute('data-buyer-id', String(requestUserId));
                 btn.setAttribute('data-buyer-name', '');
                 btn.setAttribute('data-order-id', t.order_id);
@@ -293,10 +308,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     : '';
                 const lastMsg = (t.last_message || '').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
+                // Choose a logo source: API-provided, then previously seen, then placeholder
+                const logoSrc = t.seller_logo_url || existingLogos[String(sid)] || `{{ asset('images/b2b.jpg') }}`;
+
                 btn.innerHTML = `
                     <div class="flex items-center py-1 gap-3">
                         <div class="relative">
-                            <img src="https://flowbite.com/docs/images/carousel/carousel-1.svg" class="h-16 w-16 rounded-full object-cover" alt="${t.seller_name}">
+                            <img src="${logoSrc}" class="h-16 w-16 rounded-full object-cover" alt="${t.seller_name}">
                             <span class="absolute bottom-0 right-1 h-4 w-4 rounded-full border border-white ${activeDot}" title="${t.active ? 'Active' : 'Inactive'}"></span>
                         </div>
                         <div class="min-w-0 flex-1">

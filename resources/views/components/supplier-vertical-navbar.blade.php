@@ -45,6 +45,14 @@
                             Manage Orders
                         </a>
 
+                        <a href="{{ route('supplier.profile.show') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg {{ request()->routeIs('supplier.profile.*') ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }} group">
+                            <!-- Building icon -->
+                            <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M3 21V7a2 2 0 012-2h6V3h2v2h6a2 2 0 012 2v14H3zM7 9h2v2H7V9zm0 4h2v2H7v-2zm4-4h2v2h-2V9zm0 4h2v2h-2v-2zm4-4h2v2h-2V9zm0 4h2v2h-2v-2z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Company Profile
+                        </a>
+
                         {{-- [B2B Wallet] Seller Wallet link to wallet index page (non-destructive) --}}
                         <a href="{{ route('wallet.index') }}" class="flex items-center px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg text-white hover:text-indigo-500 hover:bg-white/80 group">
                             <svg class="flex-shrink-0 w-5 h-5 mr-4" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

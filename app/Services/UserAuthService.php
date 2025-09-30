@@ -69,7 +69,8 @@ class UserAuthService
         if (isset($user->role)) { $role = $user->role; }
 
         $roleNorm = is_string($role) ? strtolower($role) : null;
-        $isBuyer = in_array($roleNorm, ['buyer','seller']);
+        // Treat only 'buyer' as buyer; 'supplier' (and legacy 'seller') go to seller dashboard
+        $isBuyer = ($roleNorm === 'buyer');
 
         $redirect = $isBuyer
             ? route('user.show', $user->id)

@@ -11,7 +11,12 @@ class SupplierOrderController extends Controller
     {
         $this->authorize('viewAny', Order::class); // seller access handled in policy viewAny? We'll filter by auth seller
 
-        $query = Order::with(['buyer', 'items.product', 'items.product.images'])
+        $query = Order::with([
+                'buyer:id,companyname,email,logo_path',
+                'items.product',
+                'items.product.images',
+                'items.productVariant'
+            ])
             ->where('seller_id', auth()->id());
 
         // Filters
@@ -58,7 +63,13 @@ class SupplierOrderController extends Controller
     {
         $this->authorize('view', $order);
 
-        $order->load(['buyer', 'items.product', 'items.product.images', 'invoice.items']);
+        $order->load([
+            'buyer:id,companyname,email,logo_path',
+            'items.product',
+            'items.product.images',
+            'items.productVariant',
+            'invoice.items'
+        ]);
 
         return view('dashboard.user.seller.orders.show', compact('order'));
     }
