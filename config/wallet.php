@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // Commission rates (decimal fractions). Keep small defaults for safety.
+    'buyer_fee_rate' => env('WALLET_BUYER_FEE_RATE', 0.00), // e.g., 0.02 for 2%
+    'supplier_fee_rate' => env('WALLET_SUPPLIER_FEE_RATE', 0.00), // e.g., 0.02 for 2%
+
     // Maximum allowed amount for a single top-up request
     'topup' => [
         'max_amount' => env('WALLET_TOPUP_MAX_AMOUNT', 100000),

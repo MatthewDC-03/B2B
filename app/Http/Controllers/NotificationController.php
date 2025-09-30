@@ -31,6 +31,25 @@ class NotificationController extends Controller
         return view('notifications.index', compact('notifications'));
     }
 
+    // Mark all notifications as read for the given user
+    public function markAllAsRead(Request $request, $id)
+    {
+        // Ensure user can only update their own notifications
+        if ($request->user()->id != $id && !$request->user()->is_admin) {
+            abort(403, 'Unauthorized');
+        }
+
+        UserNotification::where('user_id', $id)
+            ->where('is_read', false)
+            ->update(['is_read' => true]);
+
+        if ($request->expectsJson() || $request->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+
+        return back()->with('success', 'All notifications marked as read.');
+    }
+
     // Mark a notification as read for a given user
     public function markAsRead(Request $request, $id, $notificationId)
     {

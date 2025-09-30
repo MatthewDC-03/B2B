@@ -99,7 +99,15 @@
           <td class="p-3 border-b border-gray-200 text-center"><x-status-badge :status="$invoice->status" /></td>
           <td class="p-3 border-b border-gray-200 text-center">{{ $invoice->created_at->format('Y-m-d') }}</td>
           <td class="p-3 border-b border-gray-200 text-center">
-            <div class="flex items-center justify-center gap-1">
+            <div class="flex items-center justify-center gap-2">
+              @if($invoice->status === 'unpaid')
+                <form method="POST" action="{{ route('wallet.pay', ['order' => $invoice->order->id]) }}" class="inline-flex pay-invoice-form">
+                  @csrf
+                  <button type="submit" class="px-2 py-1 text-xs font-medium text-white bg-green-600 rounded hover:bg-green-700">
+                    Pay
+                  </button>
+                </form>
+              @endif
               <a href="{{ route('buyer.invoices.show', $invoice) }}" class="px-2 py-1 text-xs font-medium text-indigo-600 hover:text-indigo-800 hover:underline">View</a>
               <a href="{{ route('buyer.invoices.download', $invoice) }}" class="px-2 py-1 text-xs font-medium text-gray-600 hover:text-gray-800 hover:underline">Download</a>
             </div>
@@ -144,6 +152,36 @@
   // Per-page autosubmit
   document.getElementById('invoices-per-page')?.addEventListener('change', function(){
     this.form?.submit();
+  });
+
+  // Handle inline Pay buttons asynchronously
+  document.addEventListener('submit', async function(e){
+    const form = e.target.closest('form.pay-invoice-form');
+    if (!form) return;
+    e.preventDefault();
+    if (!confirm('Proceed to pay this invoice from your wallet?')) return;
+    const btn = form.querySelector('button[type="submit"]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Processing...'; }
+    try {
+      const res = await fetch(form.action, {
+        method: 'POST',
+        headers: {
+          'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+          'Accept': 'application/json'
+        }
+      });
+      if (!res.ok) {
+        const t = await res.text();
+        alert('Payment failed: ' + t);
+        if (btn) { btn.disabled = false; btn.textContent = 'Pay'; }
+        return;
+      }
+      // Success: reload list to reflect new status
+      window.location.reload();
+    } catch(err) {
+      alert('Payment error: ' + (err?.message || err));
+      if (btn) { btn.disabled = false; btn.textContent = 'Pay'; }
+    }
   });
 </script>
 @endpush

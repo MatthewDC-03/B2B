@@ -7,7 +7,12 @@
     <h1 class="text-2xl font-bold text-indigo-600">Invoice #{{ $invoice->invoice_number }}</h1>
     <div class="space-x-2">
       @if($invoice->status === 'unpaid')
-        <a href="#" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded hover:bg-green-700">Pay Invoice</a>
+        <form id="pay-invoice-form" method="POST" action="{{ route('wallet.pay', ['order' => $invoice->order->id]) }}" class="inline-block">
+          @csrf
+          <button type="submit" id="pay-invoice-btn" class="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded hover:bg-green-700">
+            Pay Invoice
+          </button>
+        </form>
       @endif
       <a href="{{ route('buyer.invoices.download', $invoice) }}" class="px-4 py-2 text-sm font-medium text-gray-700 border border-gray-300 rounded hover:bg-gray-100">Download PDF</a>
     </div>
@@ -75,4 +80,40 @@
     </div>
   </div>
 </div>
+
+@push('scripts')
+<script>
+  (function(){
+    const form = document.getElementById('pay-invoice-form');
+    if (!form) return;
+    const btn = document.getElementById('pay-invoice-btn');
+    form.addEventListener('submit', async function(e){
+      e.preventDefault();
+      if (!confirm('Proceed to pay this invoice from your wallet?')) return;
+      btn.disabled = true; btn.textContent = 'Processing...';
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          headers: {
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+            'Accept': 'application/json'
+          }
+        });
+        if (!res.ok) {
+          const t = await res.text();
+          alert('Payment failed: ' + t);
+          btn.disabled = false; btn.textContent = 'Pay Invoice';
+          return;
+        }
+        // Success — reload to show updated status
+        window.location.reload();
+      } catch (err) {
+        alert('Payment error: ' + (err?.message || err));
+        btn.disabled = false; btn.textContent = 'Pay Invoice';
+      }
+    });
+  })();
+</script>
+@endpush
+
 @endsection

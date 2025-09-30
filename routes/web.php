@@ -149,6 +149,10 @@ Route::middleware(['auth'])->group(function () {
         ->whereUuid('notificationId')
         ->name('notifications.markAsRead');
 
+    // Mark all notifications as read
+    Route::patch('/user/{id}/notifications/mark-all-read', [NotificationController::class, 'markAllAsRead'])
+        ->name('notifications.markAllRead');
+
     // Delete multiple notifications (bulk delete) - define BEFORE parameterized route to avoid conflicts
     Route::delete('/user/{id}/notifications/bulk-delete', [NotificationController::class, 'bulkDelete'])
         ->name('notifications.bulkDelete');

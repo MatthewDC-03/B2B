@@ -81,18 +81,17 @@ class WalletController extends Controller
             abort(401, 'Unauthenticated');
         }
 
-        // Centralize debit with transaction logging
-        app(\App\Services\WalletService::class)->debit(
-            $user,
-            (float) $order->total_amount,
-            meta: ['order_id' => $order->id],
-            orderId: $order->id,
-            type: WalletTransaction::TYPE_PAYMENT
-        );
+        // Enhanced payment flow with detailed breakdown (Option A)
+        $result = app(\App\Services\WalletService::class)->payInvoice($order);
 
         $wallet = Wallet::where('user_id', $user->id)->first();
         return response()->json([
             'message' => 'Payment successful',
+            'reference' => $result['reference'] ?? null,
+            'buyer_payment_tx' => $result['buyer_payment_tx'] ?? null,
+            'buyer_fee_tx' => $result['buyer_fee_tx'] ?? null,
+            'supplier_credit_tx' => $result['supplier_credit_tx'] ?? null,
+            'supplier_fee_tx' => $result['supplier_fee_tx'] ?? null,
             'balance' => $wallet?->balance ?? 0,
         ]);
     }
