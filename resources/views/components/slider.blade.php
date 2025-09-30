@@ -44,7 +44,7 @@
         <div class="relative slide w-full h-full flex-shrink-0">
           <img src="{{ $img }}" class="w-full h-full object-cover rounded-lg" alt="{{ $product->name }}" onerror="this.onerror=null;this.src='{{ $placeholder }}';">
           <!-- Product name header overlay -->
-          <div class="absolute bottom-24 left-4 bg-black/50 text-white px-3 py-1 rounded-md max-w-[80%]">
+          <div class="absolute bottom-24 left-4 text-white px-3 py-1 rounded-md max-w-[80%]">
             <span class="font-semibold text-sm lg:text-3xl line-clamp-1">{{ $product->name }}</span>
           </div>
           <div class="hidden absolute lg:flex items-center justify-center bg-[#F1F5F9] rounded-tl-xl z-40 h-16 w-fit px-2 right-0 bottom-0
