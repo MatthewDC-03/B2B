@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     const buttons = document.querySelectorAll('button[data-id]');
-    const hiddenInput = document.getElementById('ratingInput'); // 👈 single hidden inputdocument.addEventListener('DOMContentLoaded', () => {
+    const hiddenInput = document.getElementById('ratingInput'); // single hidden input
 
     buttons.forEach(button => {
         const stars = button.querySelectorAll('.star-span svg path');
@@ -23,32 +23,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Update single hidden input value
             hiddenInput.value = index;
-            console.log("Selected rating:", index); // 👈 debug
+            console.log("Selected rating:", index); // debug
         });
     });
 });
 
-document.getElementById('reviewForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const data = new FormData(form);
-
-    const response = await fetch(form.action, {
-        method: 'POST',
-        body: data,
-        headers: {
-            'X-CSRF-TOKEN': data.get('_token'),
-            'Accept': 'application/json' // 👈 forces JSON
-        }
-    });
-
-    const result = await response.json();
-    console.log("Server response:", result); // 👈 debug JSON
-});
+let reviewSubmitting = false;
 
 document.getElementById('reviewForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const form = e.target;
+    if (reviewSubmitting) return;
+    reviewSubmitting = true;
+
+    const submitBtn = form.querySelector('button[type="submit"], [type="submit"]');
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
+        submitBtn.setAttribute('aria-busy', 'true');
+        submitBtn.dataset.originalText = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white inline-block align-middle" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">\
+  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>\
+  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>\
+</svg><span class="align-middle">Sending...</span>';
+    }
+
     const data = new FormData(form);
 
     try {
@@ -89,5 +88,16 @@ document.getElementById('reviewForm').addEventListener('submit', async (e) => {
 
     } catch (error) {
         console.error('Error submitting review:', error);
+    } finally {
+        // Restore button UI and allow future submissions
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
+            submitBtn.removeAttribute('aria-busy');
+            if (submitBtn.dataset.originalText) {
+                submitBtn.innerHTML = submitBtn.dataset.originalText;
+            }
+        }
+        reviewSubmitting = false;
     }
 });
