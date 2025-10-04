@@ -151,6 +151,14 @@ public function getFullAddressAttribute()
     }
 
     /**
+     * Wallet relationship
+     */
+    public function wallet()
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    /**
      * Wallet transactions relationship
      */
     public function walletTransactions()

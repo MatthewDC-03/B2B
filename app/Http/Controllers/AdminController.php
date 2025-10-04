@@ -9,8 +9,6 @@ use App\Services\AdminAuthService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
-use App\Models\Log;
-use App\Services\LoggerService;
 use Illuminate\Support\Facades\Hash;
 
 
@@ -120,14 +118,12 @@ class AdminController extends Controller
 
 #region Admin-Login
 
-  public function showLogs()
-    {
-    $logs = Log::with('user')->orderBy('created_at', 'desc')->paginate(50); // Adjust as needed
-    return view('dashboard.admin.logs', compact('logs'));
-    }
+// DEPRECATED: showLogs() removed - use /dashboard/admin/audit-logs instead
 
 public function login(Request $request)
 {
+    \Log::info('AdminController@login called - THIS SHOULD NOT BE USED ANYMORE');
+    
     $request->validate([
         'email' => 'required|email',
         'password' => 'required',
@@ -139,6 +135,14 @@ public function login(Request $request)
         'email' => $request->email,
         'password' => $request->password
     ])) {
+        $admin = Auth::guard('admin')->user();
+        
+        // Update last login timestamp
+        $admin->last_login_at = now();
+        $admin->save();
+
+        // Logging handled by LogSuccessfulLogin listener
+
         $request->session()->regenerate();
         return redirect()->route('dashboard.admin.page');
     }
@@ -174,18 +178,11 @@ public function login(Request $request)
     $user->is_approved  = true; // make sure your users table has 'approved' column
     $user->company_id = $companyId;
 
-     LoggerService::log(
-        'approve_user',
-        'Approved user ID '.$user->id,
-        Auth::id(),
-        'admin',
-        'web'
-    );
-
+    // Logging handled by UserObserver
     $user->save();
 
+    // Send approval email (no need to save again)
     Mail::to($user->email)->send(new ApprovedMail($user->email,$companyId));
-    $user->save();
 
    return response()->json([
     'success' => true,
@@ -207,6 +204,10 @@ public function disapproveUser($id)
 
     public function logout(Request $request)
     {
+        $admin = Auth::guard('admin')->user();
+        
+        // Logging handled by LogLogout listener
+
         // Log out the user
         Auth::guard('admin')->logout();
 

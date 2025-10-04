@@ -9,6 +9,10 @@ use App\Models\User;
 use App\Observers\UserObserver;
 use App\Models\Products;
 use App\Observers\ProductObserver;
+use App\Models\SystemSetting;
+use App\Observers\SystemSettingObserver;
+use App\Models\Invoice;
+use App\Observers\InvoiceObserver;
 use App\Models\UserNotification;
 use App\Models\OrderMessage;
 class AppServiceProvider extends ServiceProvider
@@ -26,8 +30,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Register model observers for automatic audit logging
         User::observe(UserObserver::class);
         Products::observe(ProductObserver::class);
+        SystemSetting::observe(SystemSettingObserver::class);
+        Invoice::observe(InvoiceObserver::class);
 
         // Share unread counts with the supplier navbar component
         View::composer('components.supplier-vertical-navbar', function ($view) {

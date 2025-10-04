@@ -48,17 +48,71 @@ Route::prefix('dashboard/admin')
     ->middleware(['auth:admin', 'is.admin', 'prevent-back-history'])
     ->name('dashboard.admin.')
     ->group(function () {
-        // Admin dashboard routes
-        Route::get('/', [AdminController::class, 'adminPage'])->name('page');
-        Route::get('/logs', [AdminController::class, 'showLogs'])->name('logs');
+        // Admin dashboard
+        Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('page');
+        Route::get('/dashboard/chart-data', [\App\Http\Controllers\Admin\DashboardController::class, 'getChartData'])->name('dashboard.chart-data');
+        Route::post('/dashboard/clear-cache', [\App\Http\Controllers\Admin\DashboardController::class, 'clearCache'])->name('dashboard.clear-cache');
+
+        // Legacy routes (backward compatibility)
+        // Route::get('/logs', [AdminController::class, 'showLogs'])->name('logs'); // DEPRECATED: Use audit-logs instead
         Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('user.table');
         Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('user.approve');
         Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('user.disapprove');
 
-        // Resource routes
+        // User Management
+        Route::prefix('users')->name('users.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\UserAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\UserAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [\App\Http\Controllers\Admin\UserAdminController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [\App\Http\Controllers\Admin\UserAdminController::class, 'reject'])->name('reject');
+            Route::post('/{id}/activate', [\App\Http\Controllers\Admin\UserAdminController::class, 'activate'])->name('activate');
+            Route::post('/{id}/deactivate', [\App\Http\Controllers\Admin\UserAdminController::class, 'deactivate'])->name('deactivate');
+            Route::post('/{id}/suspend', [\App\Http\Controllers\Admin\UserAdminController::class, 'suspend'])->name('suspend');
+            Route::post('/{id}/reset-password', [\App\Http\Controllers\Admin\UserAdminController::class, 'resetPassword'])->name('reset-password');
+        });
+
+        // Product Management
+        Route::prefix('products')->name('products.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\ProductAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [\App\Http\Controllers\Admin\ProductAdminController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [\App\Http\Controllers\Admin\ProductAdminController::class, 'reject'])->name('reject');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\ProductAdminController::class, 'destroy'])->name('destroy');
+        });
+
+        // Order Management
+        Route::prefix('orders')->name('orders.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\OrderAdminController::class, 'show'])->name('show');
+        });
+
+        // Invoice Management
+        Route::prefix('invoices')->name('invoices.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/mark-paid', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'markAsPaid'])->name('mark-paid');
+            Route::post('/{id}/void', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'void'])->name('void');
+            Route::post('/{id}/regenerate', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'regenerate'])->name('regenerate');
+        });
+
+        // Catalog Management (Categories & Attributes)
         Route::resource('categories', CategoryController::class);
         Route::resource('attributes', AttributeController::class);
         Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+        // System Settings
+        Route::prefix('system-settings')->name('system-settings.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'store'])->name('store');
+            Route::put('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'destroy'])->name('destroy');
+        });
+
+        // Audit Logs
+        Route::prefix('audit-logs')->name('audit-logs.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\AuditLogController::class, 'show'])->name('show');
+        });
 
         // Transactions history API (admin)
         Route::get('/transactions', [\App\Http\Controllers\Admin\TransactionController::class, 'index'])
@@ -82,11 +136,7 @@ Route::prefix('dashboard/admin')
         });
         // --- [End Additions] ---
 
-        // Admin tables
-        Route::get('/products', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('products.index');
-        Route::get('/orders', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('orders.index');
-
-        // Admin Settings
+        // Admin Account Settings
         Route::get('/settings', [AdminController::class, 'settingsPage'])->name('settings.page');
         // Admin Settings - Change Password only
         Route::get('/settings/change-password', [AdminController::class, 'changePasswordForm'])->name('settings.password.form');
