@@ -156,8 +156,8 @@
                                                                 $image = $item->productVariant->image_signed_url;
                                                             } elseif (!empty($item->product) && !empty($item->product->image_signed_url)) {
                                                                 $image = $item->product->image_signed_url;
-                                                            } else {
-                                                                $image = optional(optional($item->product)->images->first())->image_url ?? null;
+                                                            } elseif (!empty($item->product)) {
+                                                                $image = optional($item->product->images->first())->image_url ?? null;
                                                             }
                                                         @endphp
                                                         <div class="flex items-center justify-between gap-4 py-2 border-b border-gray-200 last:border-b-0">

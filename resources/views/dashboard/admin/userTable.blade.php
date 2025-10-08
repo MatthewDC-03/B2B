@@ -69,7 +69,7 @@
                                 </button>
                             </li>
                             <li>
-                                <form action="{{ route('dashboard.admin.user.disapprove', $user->id) }}" method="POST">
+                                <form action="{{ route('dashboard.admin.users.reject', $user->id) }}" method="POST">
                                     @csrf
                                     <button type="submit"
                                         class="cursor-pointer rounded-lg px-4 py-2 text-red-800 bg-red-400 hover:bg-red-500 hover:text-red-900 whitespace-nowrap">
@@ -89,11 +89,11 @@
 </div>
 
 <script>
-    // Approve user via AJAX
+    // Approve user via AJAX (Updated to use new route)
     function approveUser(userId) {
         console.log("approveUser called with ID:", userId);
 
-        fetch(`/dashboard/admin/user/${userId}/approve`, {
+        fetch(`/dashboard/admin/users/${userId}/approve`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

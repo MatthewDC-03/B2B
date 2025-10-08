@@ -76,7 +76,8 @@
             <table class="min-w-full divide-y divide-gray-200 text-sm">
                 <thead class="bg-gray-50">
                     <tr>
-                        <th class="px-4 py-2 text-left font-medium text-gray-700">Reference</th>
+                        <th class="px-4 py-2 text-left font-medium text-gray-700">Payment Reference</th>
+                        <th class="px-4 py-2 text-left font-medium text-gray-700">Tracking ID</th>
                         <th class="px-4 py-2 text-left font-medium text-gray-700">Amount</th>
                         <th class="px-4 py-2 text-left font-medium text-gray-700">Status</th>
                         <th class="px-4 py-2 text-left font-medium text-gray-700">Requested At</th>
@@ -95,13 +96,14 @@
 
             html += `
                 <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-2">${t.reference || '-'}</td>
+                    <td class="px-4 py-2 font-medium">${t.reference_number || '-'}</td>
+                    <td class="px-4 py-2 text-xs text-gray-500">${t.reference || '-'}</td>
                     <td class="px-4 py-2 font-semibold text-green-600">PHP ${Number(t.amount).toFixed(2)}</td>
                     <td class="px-4 py-2"><span class="px-2 py-1 rounded-full text-xs font-medium ${statusClass}">${t.status}</span></td>
                     <td class="px-4 py-2">${t.requested_at ?? '-'}</td>
                     <td class="px-4 py-2">${t.processed_at ?? '-'}</td>
                     <td class="px-4 py-2">${t.notes ?? '-'}</td>
-                    <td class="px-4 py-2">${t.receipt_path ? `<a href="/storage/${t.receipt_path}" target="_blank" class="text-indigo-600 hover:underline">View</a>` : '-'}</td>
+                    <td class="px-4 py-2">${t.receipt_path ? `<a href="/wallet/topups/${t.id}/receipt" target="_blank" class="text-indigo-600 hover:underline">View</a>` : '-'}</td>
                 </tr>`;
         }
 

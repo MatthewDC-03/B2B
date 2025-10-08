@@ -151,6 +151,14 @@ public function getFullAddressAttribute()
     }
 
     /**
+     * Wallet relationship
+     */
+    public function wallet()
+    {
+        return $this->hasOne(Wallet::class);
+    }
+
+    /**
      * Wallet transactions relationship
      */
     public function walletTransactions()
@@ -177,5 +185,19 @@ public function getFullAddressAttribute()
             report($e);
             return null;
         }
+    }
+
+    /**
+     * Check if user is an admin (for receipt authorization).
+     * Note: This is a simple check. Adjust based on your admin system.
+     */
+    public function isAdmin(): bool
+    {
+        // Adjust this logic based on your admin system
+        // Option 1: Check if user has admin role
+        // return $this->role === 'admin';
+        
+        // Option 2: Check if user exists in admins table (current system)
+        return \App\Models\Admin::where('email', $this->email)->exists();
     }
 }

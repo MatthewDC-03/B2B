@@ -151,24 +151,26 @@
                     {{-- Variants (Attributes & Values) --}}
                     <div class="mt-6">
                         <h2 class="text-lg font-semibold mb-2">Variants</h2>
+                        <div id="deleted-variants-container"></div>
                         <div id="variants-container" class="space-y-3">
                             @foreach ($product->variants as $vi => $variant)
-                                <div class="variant-row border p-3 rounded bg-gray-50">
+                                <div class="variant-row border p-3 rounded bg-gray-50" data-variant-id="{{ $variant->id }}">
+                                    <input type="hidden" name="existing_variants[{{ $vi }}][id]" value="{{ $variant->id }}">
                                     <div class="flex gap-2 mb-2">
-                                        <input type="text" name="variants[{{ $vi }}][sku]"
+                                        <input type="text" name="existing_variants[{{ $vi }}][sku]"
                                             value="{{ $variant->sku }}" class="sku-input border p-2 rounded flex-1"
                                             readonly>
-                                        <input type="number" name="variants[{{ $vi }}][stock]"
+                                        <input type="number" name="existing_variants[{{ $vi }}][stock]"
                                             value="{{ $variant->stock }}" class="border p-2 rounded w-1/4"
                                             placeholder="Stock">
                                         <input type="number" step="0.01"
-                                            name="variants[{{ $vi }}][price_adjustment]"
+                                            name="existing_variants[{{ $vi }}][price_adjustment]"
                                             value="{{ $variant->price_adjustment }}" class="border p-2 rounded w-1/4"
                                             placeholder="Adj. Price">
                                         <button type="button"
                                             class="add-attribute bg-green-500 text-white px-2 rounded">+ Attr</button>
                                         <button type="button"
-                                            class="remove-variant bg-red-500 text-white px-2 rounded">✕</button>
+                                            class="remove-variant bg-red-500 text-white px-2 rounded" data-existing="true">✕</button>
                                     </div>
                                     <div class="attributes-container space-y-2">
                                         @foreach ($variant->attributes as $ai => $attr)
@@ -307,7 +309,21 @@
 
             // Remove variant
             if (e.target.classList.contains('remove-variant')) {
-                e.target.closest('.variant-row').remove();
+                const variantRow = e.target.closest('.variant-row');
+                const variantId = variantRow.dataset.variantId;
+                const isExisting = e.target.dataset.existing === 'true';
+                
+                if (isExisting && variantId) {
+                    // Add to deleted variants list
+                    const deletedContainer = document.getElementById('deleted-variants-container');
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = 'deleted_variant_ids[]';
+                    input.value = variantId;
+                    deletedContainer.appendChild(input);
+                }
+                
+                variantRow.remove();
                 updateParentStockState();
             }
 

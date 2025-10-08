@@ -178,7 +178,7 @@ if (request()->wantsJson()) {
                 sort($valueIds);
                 $optionKey = implode('-', $valueIds);
 
-                // SKU: PRD{product_id}-{VALUES}
+                // SKU: {PARENT_SKU}-{VALUES}
                 $parts = [];
                 foreach ($variantData['attributes'] as $pair) {
                     $val = AttributeValue::find($pair['attribute_value_id']);
@@ -186,7 +186,7 @@ if (request()->wantsJson()) {
                         $parts[] = strtoupper(Str::slug($val->value, ''));
                     }
                 }
-                $sku = 'PRD' . $product->id . '-' . implode('-', $parts);
+                $sku = $product->sku . '-' . implode('-', $parts);
 
                 $variant = $product->variants()->create([
                     'sku' => $sku,
@@ -271,12 +271,26 @@ if (request()->wantsJson()) {
             'category_id' => ['required','exists:categories,id'],
             'moq' => ['required','integer','min:1'],
             'unit_of_measure' => ['required','string','max:20'],
-            // allow variants in update payload, but we won't mutate variants here (non-destructive)
+            // Existing variants (to update)
+            'existing_variants' => ['sometimes','array'],
+            'existing_variants.*.id' => ['required','exists:product_variants,id'],
+            'existing_variants.*.stock' => ['nullable','integer','min:0'],
+            'existing_variants.*.price_adjustment' => ['nullable','numeric','min:0'],
+            // New variants (to create)
             'variants' => ['sometimes','array'],
+            'variants.*.attributes' => ['required_with:variants','array','min:1'],
+            'variants.*.attributes.*.attribute_id' => ['required','exists:attributes,id'],
+            'variants.*.attributes.*.attribute_value_id' => ['required','integer'],
+            'variants.*.stock' => ['nullable','integer','min:0'],
+            'variants.*.price_adjustment' => ['nullable','numeric','min:0'],
+            // Deleted variant IDs
+            'deleted_variant_ids' => ['sometimes','array'],
+            'deleted_variant_ids.*' => ['integer','exists:product_variants,id'],
         ];
 
-        // Stock rule depends on variants presence in payload
-        if ($request->filled('variants')) {
+        // Stock rule depends on variants presence in payload or existing variants
+        $hasVariants = $request->filled('variants') || $request->filled('existing_variants') || $product->variants()->count() > 0;
+        if ($hasVariants) {
             $rules['stock'] = ['nullable'];
         } else {
             $rules['stock'] = ['required','integer','min:0'];
@@ -309,10 +323,92 @@ if (request()->wantsJson()) {
                 }
             }
 
-            // If variants are present in payload, nullify parent stock (do not modify variants here)
+            // Delete variants marked for deletion
+            if ($request->filled('deleted_variant_ids')) {
+                foreach ($validated['deleted_variant_ids'] as $variantId) {
+                    $variant = ProductVariant::where('id', $variantId)
+                        ->where('product_id', $product->id)
+                        ->first();
+                    if ($variant) {
+                        $variant->delete();
+                    }
+                }
+            }
+
+            // Update existing variants
+            if ($request->filled('existing_variants')) {
+                foreach ($validated['existing_variants'] as $existingVariant) {
+                    $variant = ProductVariant::where('id', $existingVariant['id'])
+                        ->where('product_id', $product->id)
+                        ->first();
+                    if ($variant) {
+                        $variant->update([
+                            'stock' => $existingVariant['stock'] ?? 0,
+                            'price_adjustment' => $existingVariant['price_adjustment'] ?? 0,
+                        ]);
+                    }
+                }
+            }
+
+            // Process new variants if present in payload
             if ($request->filled('variants')) {
-                $product->stock = null;
-                $product->save();
+                // Get existing option keys to prevent duplicates
+                $existingOptionKeys = $product->variants()->pluck('option_key')->toArray();
+                
+                foreach ($validated['variants'] as $idx => $variantData) {
+                    // Validate attribute_value belongs to attribute
+                    $valueIds = [];
+                    foreach ($variantData['attributes'] as $pair) {
+                        $exists = DB::table('attribute_values')
+                            ->where('id', $pair['attribute_value_id'])
+                            ->where('attribute_id', $pair['attribute_id'])
+                            ->exists();
+                        if (!$exists) {
+                            throw new \Exception('Attribute value does not belong to the specified attribute at variant index ' . $idx);
+                        }
+                        $valueIds[] = (int) $pair['attribute_value_id'];
+                    }
+                    sort($valueIds);
+                    $optionKey = implode('-', $valueIds);
+                    
+                    // Skip if this combination already exists
+                    if (in_array($optionKey, $existingOptionKeys)) {
+                        continue;
+                    }
+
+                    // Build SKU: {PARENT_SKU}-{VALUES}
+                    $parts = [];
+                    foreach ($variantData['attributes'] as $pair) {
+                        $val = AttributeValue::find($pair['attribute_value_id']);
+                        if ($val) {
+                            $parts[] = strtoupper(Str::slug($val->value, ''));
+                        }
+                    }
+                    $sku = $product->sku . '-' . implode('-', $parts);
+
+                    $variant = $product->variants()->create([
+                        'sku' => $sku,
+                        'option_key' => $optionKey,
+                        'stock' => $variantData['stock'] ?? 0,
+                        'price_adjustment' => $variantData['price_adjustment'] ?? 0,
+                    ]);
+
+                    foreach ($variantData['attributes'] as $pair) {
+                        $variant->attributes()->create([
+                            'attribute_id' => $pair['attribute_id'],
+                            'attribute_value_id' => $pair['attribute_value_id'],
+                        ]);
+                    }
+                    
+                    // Add to existing keys to prevent duplicates within this request
+                    $existingOptionKeys[] = $optionKey;
+                }
+                
+                // Nullify parent stock if variants exist
+                if ($product->variants()->count() > 0) {
+                    $product->stock = null;
+                    $product->save();
+                }
             }
 
             // Handle optional image replacement or deletion via ImageService
@@ -465,6 +561,131 @@ if (request()->wantsJson()) {
         $variant->delete();
 
         return response()->json(['message' => 'Variant deleted']);
+    }
+
+    // Store new variants for an existing product
+    public function storeVariant(Request $request, Products $product)
+    {
+        $this->authorize('update', $product);
+
+        $rules = [
+            'variants' => ['required', 'array', 'min:1'],
+            'variants.*.attributes' => ['required', 'array', 'min:1'],
+            'variants.*.attributes.*.attribute_id' => ['required', 'exists:attributes,id'],
+            'variants.*.attributes.*.attribute_value_id' => ['required', 'integer'],
+            'variants.*.stock' => ['nullable', 'integer', 'min:0'],
+            'variants.*.price_adjustment' => ['nullable', 'numeric', 'min:0'],
+            'variants.*.prices' => ['sometimes', 'array'],
+            'variants.*.prices.*.min_qty' => ['sometimes', 'integer', 'min:1'],
+            'variants.*.prices.*.max_qty' => ['nullable', 'integer'],
+            'variants.*.prices.*.price' => ['sometimes', 'numeric', 'min:0.01'],
+        ];
+
+        $validated = $request->validate($rules);
+
+        // Validate attribute_value belongs to attribute and check for duplicate combinations
+        $existingOptionKeys = $product->variants()->pluck('option_key')->toArray();
+        $seen = [];
+
+        foreach ($validated['variants'] as $idx => $variant) {
+            $valueIds = [];
+            foreach ($variant['attributes'] as $pair) {
+                // Ensure attribute_value belongs to attribute
+                $exists = DB::table('attribute_values')
+                    ->where('id', $pair['attribute_value_id'])
+                    ->where('attribute_id', $pair['attribute_id'])
+                    ->exists();
+                if (!$exists) {
+                    abort(422, 'Attribute value does not belong to the specified attribute at variant index ' . $idx);
+                }
+                $valueIds[] = (int) $pair['attribute_value_id'];
+            }
+            sort($valueIds);
+            $sig = implode('-', $valueIds);
+            
+            // Check for duplicates in the request
+            if (isset($seen[$sig])) {
+                abort(422, 'Duplicate variant attribute combinations detected in request.');
+            }
+            // Check for duplicates with existing variants
+            if (in_array($sig, $existingOptionKeys)) {
+                abort(422, 'Variant combination already exists for this product.');
+            }
+            $seen[$sig] = true;
+        }
+
+        // Persist within a transaction
+        return DB::transaction(function () use ($validated, $product) {
+            $createdVariants = [];
+
+            foreach ($validated['variants'] as $variantData) {
+                // Build option_key as sorted attribute_value ids
+                $valueIds = array_map(fn($p) => (int) $p['attribute_value_id'], $variantData['attributes']);
+                sort($valueIds);
+                $optionKey = implode('-', $valueIds);
+
+                // SKU: {PARENT_SKU}-{VALUES}
+                $parts = [];
+                foreach ($variantData['attributes'] as $pair) {
+                    $val = AttributeValue::find($pair['attribute_value_id']);
+                    if ($val) {
+                        $parts[] = strtoupper(Str::slug($val->value, ''));
+                    }
+                }
+                $sku = $product->sku . '-' . implode('-', $parts);
+
+                $variant = $product->variants()->create([
+                    'sku' => $sku,
+                    'option_key' => $optionKey,
+                    'stock' => $variantData['stock'] ?? 0,
+                    'price_adjustment' => $variantData['price_adjustment'] ?? 0,
+                ]);
+
+                foreach ($variantData['attributes'] as $pair) {
+                    $variant->attributes()->create([
+                        'attribute_id' => $pair['attribute_id'],
+                        'attribute_value_id' => $pair['attribute_value_id'],
+                    ]);
+                }
+
+                // Optional variant tiered prices
+                if (!empty($variantData['prices'])) {
+                    foreach ($variantData['prices'] as $vp) {
+                        $variant->prices()->create([
+                            'min_qty' => $vp['min_qty'] ?? 1,
+                            'max_qty' => $vp['max_qty'] ?? null,
+                            'price' => $vp['price'],
+                        ]);
+                    }
+                }
+
+                $createdVariants[] = [
+                    'id' => $variant->id,
+                    'sku' => $variant->sku,
+                    'stock' => $variant->stock,
+                    'price_adjustment' => $variant->price_adjustment,
+                    'option_key' => $variant->option_key,
+                ];
+            }
+
+            // Nullify parent stock if this is the first set of variants
+            if ($product->variants()->count() > 0 && $product->stock !== null) {
+                $product->stock = null;
+                $product->save();
+            }
+
+            return response()->json([
+                'message' => 'Variants created successfully',
+                'data' => $createdVariants,
+            ], 201);
+        });
+    }
+
+    // Get attribute values for a specific attribute (AJAX helper)
+    public function getValues(Attribute $attribute)
+    {
+        $values = $attribute->values()->select('id', 'value')->get();
+        return response()->json(['data' => $values]);
     }
 
 private function generateVariantSku($baseSku, $variantData)

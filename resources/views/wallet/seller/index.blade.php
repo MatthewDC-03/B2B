@@ -118,20 +118,30 @@
                                 <th class="px-4 py-2 text-left font-medium text-gray-700">Type</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-700">Status</th>
                                 <th class="px-4 py-2 text-left font-medium text-gray-700">Amount</th>
-                                <th class="px-4 py-2 text-left font-medium text-gray-700">Reference</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-700">Payment Ref</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-700">Tracking ID</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-700">Receipt</th>
+                                <th class="px-4 py-2 text-left font-medium text-gray-700">Actions</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200">`;
             for (const t of items) {
                 const amountClass = t.type === 'payment' ? 'text-red-600' : 'text-green-600';
                 const sign = t.type === 'payment' ? '-' : '+';
+                const detailUrl = `{{ route('wallet.transactions.show', ':id') }}`.replace(':id', t.id);
+                const hasReceipt = t.receipts && t.receipts.length > 0;
                 html += `
                     <tr class="hover:bg-gray-50">
                         <td class="px-4 py-2">${t.created_at}</td>
                         <td class="px-4 py-2 capitalize">${t.type}</td>
                         <td class="px-4 py-2">${t.status}</td>
                         <td class="px-4 py-2 ${amountClass}">${sign} ₱ ${Number(t.amount).toFixed(2)}</td>
-                        <td class="px-4 py-2">${t.reference ?? '—'}</td>
+                        <td class="px-4 py-2 text-xs text-gray-500">${t.payment_reference ?? '—'}</td>
+                        <td class="px-4 py-2 text-xs text-gray-500">${t.reference ?? '—'}</td>
+                        <td class="px-4 py-2 text-sm">${hasReceipt ? `<a href="${detailUrl}" class="text-indigo-600 hover:text-indigo-800">View</a>` : '—'}</td>
+                        <td class="px-4 py-2">
+                            <a href="${detailUrl}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View Details</a>
+                        </td>
                     </tr>`;
             }
             html += `</tbody></table></div>`;

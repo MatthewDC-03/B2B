@@ -4,6 +4,20 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * DEPRECATED: This migration creates the legacy 'logs' table.
+ * 
+ * This table has been replaced by 'admin_audit_logs' which provides:
+ * - Unified logging for both admin and user activities
+ * - Better change tracking (old_values/new_values)
+ * - Entity-level tracking
+ * - Observer-based automatic logging
+ * 
+ * Legacy data was migrated via: 2025_10_04_000004_migrate_legacy_logs_to_audit_logs.php
+ * 
+ * This migration is kept for rollback compatibility only.
+ * New projects should use admin_audit_logs exclusively.
+ */
 return new class extends Migration
 {
     public function up(): void

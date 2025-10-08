@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Wallet;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Services\ReceiptStorageService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -227,5 +228,30 @@ class WalletTopupController extends Controller
             'transaction_id' => $result['transaction']->id,
             'data' => $result['topup'],
         ]);
+    }
+
+    // GET /admin/wallet-topups/{id}/receipt - Get signed URL for top-up receipt (admin access)
+    public function viewReceipt(Request $request, $id, ReceiptStorageService $receiptService)
+    {
+        // Find top-up (admin can view any)
+        $topup = WalletTopup::findOrFail($id);
+        
+        if (!$topup->receipt_path) {
+            return response()->json([
+                'message' => 'No receipt found for this top-up.',
+            ], 404);
+        }
+
+        // Generate signed URL
+        $signedUrl = $receiptService->getSignedUrl($topup->receipt_path, 3600);
+        
+        if (!$signedUrl) {
+            return response()->json([
+                'message' => 'Failed to generate signed URL.',
+            ], 500);
+        }
+
+        // Redirect to signed URL
+        return redirect($signedUrl);
     }
 }

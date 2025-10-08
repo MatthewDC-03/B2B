@@ -10,8 +10,13 @@ use App\Models\Products;
 
 class OrderController extends Controller
 {
+    /**
+     * DEPRECATED: This controller has been consolidated into SupplierOrderController
+     * All methods have been moved. This file is kept temporarily for backward compatibility.
+     */
     public function index(Request $request)
 {
+    \Log::warning('DEPRECATED: OrderController@index called. Use SupplierOrderController@index instead.');
     $perPage = (int) $request->get('per_page', 10);
     $allowed = [1, 10, 20, 30, 50, 100];
     if (!in_array($perPage, $allowed, true)) {
@@ -71,6 +76,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
+        \Log::warning('DEPRECATED: OrderController@show called. Use SupplierOrderController@show instead.');
         abort_unless($order->seller_id === auth()->id(), 403);
 
         return view('dashboard.user.seller.order-show', [
@@ -81,6 +87,7 @@ class OrderController extends Controller
     // Approve a pending order, generate invoice
     public function approve(Order $order)
     {
+        \Log::warning('DEPRECATED: OrderController@approve called. Use SupplierOrderController@approve instead.');
         abort_unless($order->seller_id === auth()->id(), 403);
         $this->authorize('approve', $order);
 
@@ -125,6 +132,7 @@ class OrderController extends Controller
     // Reject a pending order
     public function reject(Order $order)
     {
+        \Log::warning('DEPRECATED: OrderController@reject called. Use SupplierOrderController@reject instead.');
         abort_unless($order->seller_id === auth()->id(), 403);
         $this->authorize('approve', $order);
 
@@ -142,6 +150,7 @@ class OrderController extends Controller
     // Mark an approved order as shipped
     public function ship(Order $order)
     {
+        \Log::warning('DEPRECATED: OrderController@ship called. Use SupplierOrderController@ship instead.');
         abort_unless($order->seller_id === auth()->id(), 403);
         $this->authorize('ship', $order);
 
@@ -156,6 +165,7 @@ class OrderController extends Controller
     // Mark a shipped order as completed
     public function complete(Order $order)
     {
+        \Log::warning('DEPRECATED: OrderController@complete called. Use SupplierOrderController@complete instead.');
         abort_unless($order->seller_id === auth()->id(), 403);
         $this->authorize('complete', $order);
 
