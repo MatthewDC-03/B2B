@@ -46,7 +46,9 @@
 
                         {{-- [B2B Wallet] Admin Wallet dropdown: Top-ups + Transaction History --}}
                         @php
-                            $walletActive = request()->routeIs('dashboard.admin.wallet-topups.*') || request()->routeIs('dashboard.admin.transactions.*');
+                            $walletActive = request()->routeIs('dashboard.admin.wallet-topups.*') 
+                                || request()->routeIs('dashboard.admin.transactions.*')
+                                || request()->routeIs('dashboard.admin.adminwallet.*');
                         @endphp
                         <button type="button" id="wallet-menu-toggle" class="w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-all duration-200 rounded-lg group {{ $walletActive ? 'text-indigo-500 bg-white' : 'text-white hover:text-indigo-500 hover:bg-white/80' }}">
                             <span class="flex items-center">
@@ -63,6 +65,7 @@
                         <div id="wallet-submenu" class="mt-1 ml-12 space-y-1 {{ $walletActive ? '' : 'hidden' }}">
                             <a href="{{ route('dashboard.admin.wallet-topups.page') }}" class="block px-2 py-2 text-sm rounded {{ request()->routeIs('dashboard.admin.wallet-topups.*') ? 'text-indigo-600 bg-white/90' : 'text-white hover:text-indigo-600 hover:bg-white/80' }}">Top-ups</a>
                             <a href="{{ route('dashboard.admin.transactions.page') }}" class="block px-2 py-2 text-sm rounded {{ request()->routeIs('dashboard.admin.transactions.*') ? 'text-indigo-600 bg-white/90' : 'text-white hover:text-indigo-600 hover:bg-white/80' }}">Transaction History</a>
+                            <a href="{{ route('dashboard.admin.adminwallet.index') }}" class="block px-2 py-2 text-sm rounded {{ request()->routeIs('dashboard.admin.adminwallet.*') ? 'text-indigo-600 bg-white/90' : 'text-white hover:text-indigo-600 hover:bg-white/80' }}">Admin Wallet</a>
                         </div>
                     </nav>
 

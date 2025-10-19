@@ -6,6 +6,7 @@ use App\Mail\ApprovedMail;
 use App\Models\User;
 use App\Models\Admin;
 use App\Services\AdminAuthService;
+use App\Services\SettingsService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -49,7 +50,68 @@ class AdminController extends Controller
         if (!Auth::guard('admin')->check()) {
             abort(403);
         }
-        return view('dashboard.admin.settings');
+        /** @var SettingsService $settings */
+        $settings = app(SettingsService::class);
+        $data = [
+            'buyer_type' => $settings->get('transaction_buyer_type', 'percentage'),
+            'buyer_value' => $settings->get('transaction_buyer_value', config('wallet.buyer_fee_rate', 0.00)),
+            'supplier_type' => $settings->get('transaction_supplier_type', 'percentage'),
+            'supplier_value' => $settings->get('transaction_supplier_value', config('wallet.supplier_fee_rate', 0.00)),
+            'site_title' => $settings->get('site_title', 'B2B SYSTEM'),
+        ];
+        return view('dashboard.admin.settings', $data);
+    }
+
+    /**
+     * Update platform transaction fees (buyer and supplier)
+     */
+    public function updateFees(Request $request)
+    {
+        if (!Auth::guard('admin')->check()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'buyer_type' => ['required', 'in:percentage,flat'],
+            'buyer_value' => ['required','numeric','min:0'],
+            'supplier_type' => ['required', 'in:percentage,flat'],
+            'supplier_value' => ['required','numeric','min:0'],
+        ]);
+
+        /** @var SettingsService $settings */
+        $settings = app(SettingsService::class);
+        $settings->set('transaction_buyer_type', $validated['buyer_type']);
+        $settings->set('transaction_buyer_value', (string) $validated['buyer_value']);
+        $settings->set('transaction_supplier_type', $validated['supplier_type']);
+        $settings->set('transaction_supplier_value', (string) $validated['supplier_value']);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+        return back()->with('success', 'Transaction fees updated successfully.');
+    }
+
+    /**
+     * Update site branding (title displayed in the user navbar)
+     */
+    public function updateBranding(Request $request)
+    {
+        if (!Auth::guard('admin')->check()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'site_title' => ['required','string','max:100'],
+        ]);
+
+        /** @var SettingsService $settings */
+        $settings = app(SettingsService::class);
+        $settings->set('site_title', $validated['site_title']);
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true]);
+        }
+        return back()->with('success', 'Site title updated successfully.');
     }
 
     /**

@@ -1,13 +1,18 @@
 
 
 <nav class=" fixed z-50 h-fit w-full bg-indigo-500">
-    <div class="max-w-screen-xl flex lg:flex-wrap items-center justify-between mx-auto p-2 lg:p-4 lg:px-2 gap-2">
+    <div class="max-w-screen-xl flex lg:flex-wrap items-center justify-between mx-auto p-2 lg:p-4 lg:px-1">
         {{-- LOGO --}}
       <a href="{{ route('user.show', ['id' => auth()->id()]) }}" class="hidden lg:flex items-center space-x-3 rtl:space-x-reverse">
-          <span class="self-center text-2xl font-semibold whitespace-nowrap text-white">B2B SYSTEM</span>
+          @php
+              /** @var \App\Services\SettingsService $settings */
+              $settings = app(\App\Services\SettingsService::class);
+              $siteTitle = $settings->get('site_title', 'B2B SYSTEM');
+          @endphp
+          <span class="self-center text-2xl font-semibold text-white">{{ $siteTitle }}</span>
       </a>
         {{-- SEARCH INPUT --}}
-<form class="w-3/4 lg:w-2/4">
+<form class="w-3/4 lg:w-2/6">
     <label for="default-search" class="mb-2 text-sm font-medium text-gray-900 sr-only">Search</label>
     <div class="relative">
         <div class="absolute inset-y-0 start-0 flex items-center ps-3 pointer-events-none">

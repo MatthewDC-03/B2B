@@ -92,6 +92,15 @@ Route::prefix('dashboard/admin')
         Route::get('/settings/change-password', [AdminController::class, 'changePasswordForm'])->name('settings.password.form');
         Route::post('/settings/change-password', [AdminController::class, 'changePassword'])->name('settings.password.update');
         Route::post('/settings/check-current-password', [AdminController::class, 'checkCurrentPassword'])->name('settings.password.check');
+        // Admin Settings - Platform Fees
+        Route::post('/settings/fees', [AdminController::class, 'updateFees'])->name('settings.fees.update');
+        // Admin Settings - Branding (Site Title)
+        Route::post('/settings/branding', [AdminController::class, 'updateBranding'])->name('settings.branding.update');
+
+        // Admin Wallet (Reporting page for system transaction fees only)
+        Route::get('/admin-wallet', [\App\Http\Controllers\Admin\AdminWalletReportController::class, 'index'])
+            ->name('adminwallet.index');
+
     });
 
 
