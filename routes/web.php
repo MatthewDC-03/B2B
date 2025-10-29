@@ -504,3 +504,8 @@ Route::post('/cloudinary-test', function (Request $request) {
     return back()->with('success', 'Uploaded!')->with('url', $uploadedFileUrl);
 });
 #endregion
+
+// Test route for branding verification
+Route::get('/test-branding-final', function () {
+    return view('test-branding-final');
+})->name('test.branding.final');

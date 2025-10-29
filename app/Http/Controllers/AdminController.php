@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\Admin;
 use App\Services\AdminAuthService;
 use App\Services\SettingsService;
+use App\Models\SystemSetting;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -55,7 +56,7 @@ class AdminController extends Controller
             'buyer_value' => $settings->get('transaction_buyer_value', config('wallet.buyer_fee_rate', 0.00)),
             'supplier_type' => $settings->get('transaction_supplier_type', 'percentage'),
             'supplier_value' => $settings->get('transaction_supplier_value', config('wallet.supplier_fee_rate', 0.00)),
-            'site_title' => $settings->get('site_title', 'B2B SYSTEM'),
+            'site_title' => SystemSetting::get('site_name', 'B2B SYSTEM'),
         ];
         return view('dashboard.admin.settings', $data);
     }
@@ -102,9 +103,8 @@ class AdminController extends Controller
             'site_title' => ['required','string','max:100'],
         ]);
 
-        /** @var SettingsService $settings */
-        $settings = app(SettingsService::class);
-        $settings->set('site_title', $validated['site_title']);
+        // Use SystemSetting model instead of SettingsService
+        SystemSetting::set('site_name', $validated['site_title'], 'string', 'branding');
 
         if ($request->wantsJson()) {
             return response()->json(['success' => true]);

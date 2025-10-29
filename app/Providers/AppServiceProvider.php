@@ -15,6 +15,7 @@ use App\Models\Invoice;
 use App\Observers\InvoiceObserver;
 use App\Models\UserNotification;
 use App\Models\OrderMessage;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -35,6 +36,12 @@ class AppServiceProvider extends ServiceProvider
         Products::observe(ProductObserver::class);
         SystemSetting::observe(SystemSettingObserver::class);
         Invoice::observe(InvoiceObserver::class);
+
+        // Share site name with all views
+        View::composer('*', function ($view) {
+            $siteName = SystemSetting::get('site_name', 'B2B Platform');
+            $view->with('siteName', $siteName);
+        });
 
         // Share unread counts with the supplier navbar component
         View::composer('components.supplier-vertical-navbar', function ($view) {
@@ -63,6 +70,4 @@ class AppServiceProvider extends ServiceProvider
             $view->with(compact('supplierUnreadNotifs', 'supplierUnreadMessages'));
         });
     }
-
-
 }

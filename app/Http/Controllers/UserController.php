@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\User;
 use App\Models\orders;
 use App\Models\OrderMessage;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -29,7 +30,7 @@ class UserController extends Controller
         $products = Products::with('images')->get();
         // Provide categories for dynamic category component
         $categories = Category::query()->withCount('products')->orderBy('name')->get();
-
+        
         if($user->role === 'supplier') {
             $products = Products::where('seller_id', $user->id)->get();
             // return view('dashboard.user.seller.main', compact('user', 'products'));

@@ -9,7 +9,7 @@
               $settings = app(\App\Services\SettingsService::class);
               $siteTitle = $settings->get('site_title', 'B2B SYSTEM');
           @endphp
-          <span class="self-center text-2xl font-semibold text-white">{{ $siteTitle }}</span>
+          <span class="self-center text-2xl font-semibold text-white">{{ $siteName }}</span>
       </a>
         {{-- SEARCH INPUT --}}
 <form class="w-3/4 lg:w-2/6">

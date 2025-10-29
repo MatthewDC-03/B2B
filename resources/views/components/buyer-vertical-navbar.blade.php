@@ -11,7 +11,7 @@
             </div>
 
             <div class="flex items-center flex-shrink-0 text-2xl font-bold px-4 text-[#1E1E1E]">
-                <h1>Buyer</h1>
+                <h1>{{ $siteName ?? 'Buyer' }}</h1>
             </div>
 
             <div class="px-4 mt-6">

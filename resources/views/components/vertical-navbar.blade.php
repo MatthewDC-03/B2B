@@ -12,7 +12,7 @@
             </button>
       </div>
             <div class="flex items-center flex-shrink-0 text-2xl font-bold px-4 text-white">
-            <h1>B2B System</h1>
+            <h1>{{ $siteName ?? 'B2B System' }}</h1>
             </div>
 
             <div class="px-4 mt-6">
