@@ -230,7 +230,8 @@
                         <th class="px-4 py-2 text-left font-medium">#</th>
                         <th class="px-4 py-2 text-left font-medium">Company</th>
                         <th class="px-4 py-2 text-left font-medium">Company ID</th>
-                        <th class="px-4 py-2 text-left font-medium">Reference</th>
+                        <th class="px-4 py-2 text-left font-medium">Payment Reference</th>
+                        <th class="px-4 py-2 text-left font-medium">Tracking ID</th>
                         <th class="px-4 py-2 text-left font-medium">Amount</th>
                         <th class="px-4 py-2 text-left font-medium">Mode</th>
                         <th class="px-4 py-2 text-left font-medium">Status</th>
@@ -250,12 +251,13 @@
                     <td class="px-4 py-2">${t.id}</td>
                     <td class="px-4 py-2">${t.user?.companyname ?? '-'}</td>
                     <td class="px-4 py-2">${t.user?.company_id ?? '-'}</td>
-                    <td class="px-4 py-2">${t.reference}</td>
+                    <td class="px-4 py-2 font-medium">${t.reference_number || '-'}</td>
+                    <td class="px-4 py-2 text-xs text-gray-500">${t.reference}</td>
                     <td class="px-4 py-2 font-semibold text-green-600">${(t.currency || 'PHP')} ${Number(t.amount).toFixed(2)}</td>
                     <td class="px-4 py-2">${(t.mode || '').replaceAll('_',' ').replaceAll('-', ' ') || '-'}</td>
                     <td class="px-4 py-2"><span class="px-2 py-1 rounded-full text-xs font-medium ${t.status === 'approved' ? 'bg-green-100 text-green-800' : (t.status === 'rejected' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800')} ">${t.status}</span></td>
                     <td class="px-4 py-2">${t.requested_at ?? '-'}</td>
-                    <td class="px-4 py-2">${t.receipt_path ? `<a href="/storage/${t.receipt_path}" target="_blank" class="text-indigo-600 hover:underline">View</a>` : '-'}</td>
+                    <td class="px-4 py-2">${t.receipt_path ? `<a href="/dashboard/admin/wallet-topups/${t.id}/receipt" target="_blank" class="text-indigo-600 hover:underline">View</a>` : '-'}</td>
                     <td class="px-4 py-2 flex gap-2">
                         <button class="px-3 py-1 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700" onclick="approve(${t.id}, '${approveUrl}')">Approve</button>
                         <button class="px-3 py-1 bg-red-600 text-white text-xs rounded-lg hover:bg-red-700" onclick="rejectTopup(${t.id}, '${rejectUrl}')">Reject</button>

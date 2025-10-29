@@ -58,8 +58,8 @@
                     <input type="date" name="to" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Reference</label>
-                    <input type="text" name="reference" placeholder="Search reference" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
+                    <label class="block text-sm font-medium text-gray-700">Tracking ID</label>
+                    <input type="text" name="reference" placeholder="Search tracking ID" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" />
                 </div>
                 <div class="md:col-span-3 lg:col-span-6 flex items-end gap-2">
                     <button type="button" class="inline-flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition" onclick="loadTx()">Apply Filters</button>
@@ -188,28 +188,34 @@
                         <th class="px-4 py-2 text-left font-medium text-right">Old → New</th>
                         <th class="px-4 py-2 text-left font-medium">Status</th>
                         <th class="px-4 py-2 text-left font-medium">Action By</th>
-                        <th class="px-4 py-2 text-left font-medium">Reference</th>
+                        <th class="px-4 py-2 text-left font-medium">Payment Ref</th>
+                        <th class="px-4 py-2 text-left font-medium">Tracking ID</th>
                         <th class="px-4 py-2 text-left font-medium">Timestamp</th>
-                        <th class="px-4 py-2 text-left font-medium">Meta</th>
+                        <th class="px-4 py-2 text-left font-medium">Actions</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-200">`;
 
         for (const t of items) {
             const statusClass = t.status === 'success' ? 'bg-green-100 text-green-800' : (t.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800');
+            const detailUrl = `{{ route('dashboard.admin.transactions.show', ':id') }}`.replace(':id', t.id);
+            const paymentRef = t.payment_reference ? `<span class="font-medium">${t.payment_reference}</span>` : '-';
             html += `
                 <tr class="hover:bg-gray-50">
                     <td class="px-4 py-2">${t.id}</td>
                     <td class="px-4 py-2">${t.user?.companyname ?? t.user?.email ?? t.user_id}</td>
                     <td class="px-4 py-2">${t.user?.company_id ?? '-'}</td>
-                    <td class="px-4 py-2">${t.type}</td>
+                    <td class="px-4 py-2 capitalize">${t.type}</td>
                     <td class="px-4 py-2 text-right font-semibold">₱${Number(t.amount).toFixed(2)}</td>
-                    <td class="px-4 py-2 text-right">₱${Number(t.old_balance ?? 0).toFixed(2)} → ₱${Number(t.new_balance ?? 0).toFixed(2)}</td>
+                    <td class="px-4 py-2 text-right text-xs">₱${Number(t.old_balance ?? 0).toFixed(2)} → ₱${Number(t.new_balance ?? 0).toFixed(2)}</td>
                     <td class="px-4 py-2"><span class="px-2 py-1 rounded-full text-xs font-medium ${statusClass}">${t.status}</span></td>
-                    <td class="px-4 py-2">${t.admin?.email ?? '-'}</td>
-                    <td class="px-4 py-2">${t.reference ?? '-'}</td>
-                    <td class="px-4 py-2">${t.created_at}</td>
-                    <td class="px-4 py-2"><button class="text-indigo-600 hover:underline" onclick='openTxModal(${JSON.stringify(JSON.stringify(t.meta ?? {}, null, 2))})'>View</button></td>
+                    <td class="px-4 py-2 text-xs">${t.admin?.email ?? '-'}</td>
+                    <td class="px-4 py-2 text-xs">${paymentRef}</td>
+                    <td class="px-4 py-2 text-xs text-gray-500">${t.reference ?? '-'}</td>
+                    <td class="px-4 py-2 text-xs">${t.created_at}</td>
+                    <td class="px-4 py-2">
+                        <a href="${detailUrl}" class="text-indigo-600 hover:text-indigo-800 text-sm font-medium">View</a>
+                    </td>
                 </tr>`;
         }
 

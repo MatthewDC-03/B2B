@@ -18,10 +18,9 @@ use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\UserController;
-use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyProfileController;
-use App\Http\Controllers\OrderController;
+// use App\Http\Controllers\OrderController; // DEPRECATED - Consolidated into SupplierOrderController
 use App\Http\Controllers\OrderMessageController;
 
 use Illuminate\Http\Request;
@@ -48,17 +47,71 @@ Route::prefix('dashboard/admin')
     ->middleware(['auth:admin', 'is.admin', 'prevent-back-history'])
     ->name('dashboard.admin.')
     ->group(function () {
-        // Admin dashboard routes
-        Route::get('/', [AdminController::class, 'adminPage'])->name('page');
-        Route::get('/logs', [AdminController::class, 'showLogs'])->name('logs');
-        Route::get('/user-table', [AdminController::class, 'adminUserTable'])->name('user.table');
-        Route::post('/user/{id}/approve', [AdminController::class, 'approveUser'])->name('user.approve');
-        Route::post('/user/{id}/disapprove', [AdminController::class, 'disapproveUser'])->name('user.disapprove');
+        // Admin dashboard
+        Route::get('/', [\App\Http\Controllers\Admin\DashboardController::class, 'index'])->name('page');
+        Route::get('/dashboard/chart-data', [\App\Http\Controllers\Admin\DashboardController::class, 'getChartData'])->name('dashboard.chart-data');
+        Route::post('/dashboard/clear-cache', [\App\Http\Controllers\Admin\DashboardController::class, 'clearCache'])->name('dashboard.clear-cache');
 
-        // Resource routes
+        // Legacy routes REMOVED - use Admin\UserAdminController instead
+        // Old routes (lines 58-60) have been consolidated into dashboard.admin.users.* routes
+        // - adminUserTable() → Admin\UserAdminController@index
+        // - approveUser() → Admin\UserAdminController@approve  
+        // - disapproveUser() → Admin\UserAdminController@reject
+
+        // User Management
+        Route::prefix('users')->name('users.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\UserAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\UserAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [\App\Http\Controllers\Admin\UserAdminController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [\App\Http\Controllers\Admin\UserAdminController::class, 'reject'])->name('reject');
+            Route::post('/{id}/activate', [\App\Http\Controllers\Admin\UserAdminController::class, 'activate'])->name('activate');
+            Route::post('/{id}/deactivate', [\App\Http\Controllers\Admin\UserAdminController::class, 'deactivate'])->name('deactivate');
+            Route::post('/{id}/suspend', [\App\Http\Controllers\Admin\UserAdminController::class, 'suspend'])->name('suspend');
+            Route::post('/{id}/reset-password', [\App\Http\Controllers\Admin\UserAdminController::class, 'resetPassword'])->name('reset-password');
+        });
+
+        // Product Management
+        Route::prefix('products')->name('products.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\ProductAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/approve', [\App\Http\Controllers\Admin\ProductAdminController::class, 'approve'])->name('approve');
+            Route::post('/{id}/reject', [\App\Http\Controllers\Admin\ProductAdminController::class, 'reject'])->name('reject');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\ProductAdminController::class, 'destroy'])->name('destroy');
+        });
+
+        // Order Management
+        Route::prefix('orders')->name('orders.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\OrderAdminController::class, 'show'])->name('show');
+        });
+
+        // Invoice Management
+        Route::prefix('invoices')->name('invoices.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'show'])->name('show');
+            Route::post('/{id}/mark-paid', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'markAsPaid'])->name('mark-paid');
+            Route::post('/{id}/void', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'void'])->name('void');
+            Route::post('/{id}/regenerate', [\App\Http\Controllers\Admin\InvoiceAdminController::class, 'regenerate'])->name('regenerate');
+        });
+
+        // Catalog Management (Categories & Attributes)
         Route::resource('categories', CategoryController::class);
         Route::resource('attributes', AttributeController::class);
         Route::resource('attributes.values', AttributeValueController::class)->shallow();
+
+        // System Settings
+        Route::prefix('system-settings')->name('system-settings.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'store'])->name('store');
+            Route::put('/', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'update'])->name('update');
+            Route::delete('/{id}', [\App\Http\Controllers\Admin\SystemSettingsController::class, 'destroy'])->name('destroy');
+        });
+
+        // Audit Logs
+        Route::prefix('audit-logs')->name('audit-logs.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\AuditLogController::class, 'index'])->name('index');
+            Route::get('/{id}', [\App\Http\Controllers\Admin\AuditLogController::class, 'show'])->name('show');
+        });
 
         // Transactions history API (admin)
         Route::get('/transactions', [\App\Http\Controllers\Admin\TransactionController::class, 'index'])
@@ -67,11 +120,18 @@ Route::prefix('dashboard/admin')
         Route::get('/transactions/page', function () {
             return view('admin.transactions.index');
         })->name('transactions.page');
+        // Admin transaction detail
+        Route::get('/transactions/{id}', [\App\Http\Controllers\Admin\TransactionController::class, 'show'])
+            ->whereNumber('id')
+            ->name('transactions.show');
 
         // --- [B2B Wallet Top-Up] Admin approval routes (non-destructive addition) ---
         // These routes implement the admin approval workflow for wallet top-ups
         Route::prefix('wallet-topups')->name('wallet-topups.')->group(function () {
             Route::get('/pending', [\App\Http\Controllers\Admin\WalletTopupController::class, 'pending'])->name('pending');
+            Route::get('/{id}/receipt', [\App\Http\Controllers\Admin\WalletTopupController::class, 'viewReceipt'])
+                ->whereNumber('id')
+                ->name('receipt');
             Route::post('/{id}/approve', [\App\Http\Controllers\Admin\WalletTopupController::class, 'approve'])->name('approve');
             Route::post('/{id}/reject', [\App\Http\Controllers\Admin\WalletTopupController::class, 'reject'])->name('reject');
 
@@ -82,11 +142,7 @@ Route::prefix('dashboard/admin')
         });
         // --- [End Additions] ---
 
-        // Admin tables
-        Route::get('/products', [\App\Http\Controllers\Admin\ProductAdminController::class, 'index'])->name('products.index');
-        Route::get('/orders', [\App\Http\Controllers\Admin\OrderAdminController::class, 'index'])->name('orders.index');
-
-        // Admin Settings
+        // Admin Account Settings
         Route::get('/settings', [AdminController::class, 'settingsPage'])->name('settings.page');
         // Admin Settings - Change Password only
         Route::get('/settings/change-password', [AdminController::class, 'changePasswordForm'])->name('settings.password.form');
@@ -136,7 +192,7 @@ Route::post('/login-attempt', function(Request $request) {
     if ($request->input('login-type') === 'administrator') {
         return app(AdminController::class)->login($request);
     } else {
-        return app(AuthController::class)->login($request);
+        return app(LoginController::class)->login($request);
     }
 })->name('login.attempt');
 
@@ -271,17 +327,17 @@ Route::middleware(['auth:web', 'prevent-back-history'])->group(function () {
             ->name('products.variants.update');
         Route::delete('/products/variants/{variant}', [App\Http\Controllers\test\seller\ProductController::class, 'destroyVariant'])
             ->name('products.variants.destroy');
-        Route::post('/products/{product}/variants', [ProductController::class, 'storeVariant'])->name('products.variants.store');
-        Route::get('/attributes/{attribute}/values', [ProductController::class, 'getValues'])->name('seller.attributes.values');
+        Route::post('/products/{product}/variants', [App\Http\Controllers\test\seller\ProductController::class, 'storeVariant'])->name('products.variants.store');
+        Route::get('/attributes/{attribute}/values', [App\Http\Controllers\test\seller\ProductController::class, 'getValues'])->name('seller.attributes.values');
 
         Route::get('/orders', [\App\Http\Controllers\SupplierOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [\App\Http\Controllers\SupplierOrderController::class, 'show'])->name('orders.show');
 
-        // Seller actions: approve/reject/ship/complete order
-        Route::post('/orders/{order}/approve', [\App\Http\Controllers\OrderController::class, 'approve'])->name('orders.approve');
-        Route::post('/orders/{order}/reject', [\App\Http\Controllers\OrderController::class, 'reject'])->name('orders.reject');
-        Route::post('/orders/{order}/ship', [\App\Http\Controllers\OrderController::class, 'ship'])->name('orders.ship');
-        Route::post('/orders/{order}/complete', [\App\Http\Controllers\OrderController::class, 'complete'])->name('orders.complete');
+        // Seller actions: approve/reject/ship/complete order (consolidated into SupplierOrderController)
+        Route::post('/orders/{order}/approve', [\App\Http\Controllers\SupplierOrderController::class, 'approve'])->name('orders.approve');
+        Route::post('/orders/{order}/reject', [\App\Http\Controllers\SupplierOrderController::class, 'reject'])->name('orders.reject');
+        Route::post('/orders/{order}/ship', [\App\Http\Controllers\SupplierOrderController::class, 'ship'])->name('orders.ship');
+        Route::post('/orders/{order}/complete', [\App\Http\Controllers\SupplierOrderController::class, 'complete'])->name('orders.complete');
 
         // Supplier invoices
         Route::get('/invoices', [\App\Http\Controllers\Supplier\InvoiceController::class, 'index'])->name('invoices.index');
@@ -353,6 +409,10 @@ Route::prefix('user')->group(function () {
     Route::prefix('wallet')->name('wallet.')->group(function () {
         Route::get('/', [\App\Http\Controllers\WalletController::class, 'index'])->name('index');
         Route::get('/transactions', [\App\Http\Controllers\WalletController::class, 'transactions'])->name('transactions');
+        // Transaction detail view (role-aware: buyer/supplier)
+        Route::get('/transactions/{id}', [\App\Http\Controllers\WalletController::class, 'showTransaction'])
+            ->whereNumber('id')
+            ->name('transactions.show');
         // Legacy immediate top-up endpoint (feature-flagged)
         if (!config('wallet.topup.disable_legacy', true)) {
             Route::post('/top-up', [\App\Http\Controllers\WalletController::class, 'topUp'])->name('topup');
@@ -377,7 +437,18 @@ Route::prefix('user')->group(function () {
         Route::get('/topups/{id}', [\App\Http\Controllers\WalletTopupController::class, 'show'])
             ->whereNumber('id')
             ->name('topups.show');
+        Route::get('/topups/{id}/receipt', [\App\Http\Controllers\WalletTopupController::class, 'viewReceipt'])
+            ->whereNumber('id')
+            ->name('topups.receipt');
         Route::post('/topups', [\App\Http\Controllers\WalletTopupController::class, 'store'])->name('topups.store');
+        // --- [End Additions] ---
+
+        // --- [Receipt Upload] Transaction receipt management endpoints ---
+        Route::prefix('transactions/{transaction}')->name('transactions.')->group(function () {
+            Route::post('/receipt', [\App\Http\Controllers\WalletReceiptController::class, 'upload'])->name('receipt.upload');
+            Route::get('/receipt', [\App\Http\Controllers\WalletReceiptController::class, 'view'])->name('receipt.view');
+            Route::delete('/receipt', [\App\Http\Controllers\WalletReceiptController::class, 'delete'])->name('receipt.delete');
+        });
         // --- [End Additions] ---
     });
 

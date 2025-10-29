@@ -24,6 +24,7 @@ class WalletTopupSeeder extends Seeder
             [
                 'user_id' => $user->id,
                 'wallet_id' => optional($user->wallet)->id,
+                'reference_number' => 'SEED-REF-'.date('YmdHis'),
                 'amount' => 1500.00,
                 'currency' => 'PHP',
                 'mode' => 'bank_transfer',

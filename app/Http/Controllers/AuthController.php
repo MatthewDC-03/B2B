@@ -14,6 +14,15 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Support\Facades\Log;
 
+/**
+ * DEPRECATED: This controller is being phased out
+ * 
+ * - Signup logic → RegistrationController
+ * - Login logic → LoginController  
+ * - OTP logic → OtpController
+ * 
+ * Kept temporarily for backward compatibility only
+ */
 class AuthController extends Controller
 {
 
@@ -81,97 +90,10 @@ public function handleSignup(Request $request)
 
 #endregion
 
-#region Login
-    //SHOW LOGIN FORM
-    public function showLogin(){
-        return view('auth.login');
-    }
-public function login(Request $request) {
-    // Validate input
-
-
-    if($request->input('login-type') === 'user'){
-    $user = User::where('email', $request->email)
-                ->where('company_id', $request->company_id)
-                ->first();
-
-    $credentials = $request->validate([
-        'company_id' => 'required_if:login-type,user|integer',
-        'email' => 'required|email',
-        'password' => 'required|string',
-
-    ]);
-
-    $key = Str::lower($request->input('email')) . '|' . $request->ip();
-
-    // Check rate limit
-    if (RateLimiter::tooManyAttempts($key, 3)) {
-        $seconds = RateLimiter::availableIn($key);
-        return back()->withErrors([
-            'email' => ""
-        ])->with('retry_after', $seconds);
-    }
-
-
-    if (!$user) {
-        RateLimiter::hit($key, 60);
-        return back()->withErrors(['company_id' => 'Invalid Id'])->with('login_type', $request->input('login-type'));
-    }
-
-    // Check if the email exists
-    if (!$user) {
-        RateLimiter::hit($key, 60);
-        return back()->withErrors(['email' => 'Invalid email or password'])->with('login_type', $request->input('login-type'));
-    }
-
-
-    // Check if the password is correct
-    if (!Hash::check($credentials['password'], $user->password)) {
-        RateLimiter::hit($key, 60);
-        return back()->withErrors(['password' => 'Invalid email or password.'])->with('login_type', $request->input('login-type'));
-    }
-
-
-    // Try to authenticate
-    if (!Auth::attempt($credentials, $request->filled('remember'))) {
-        RateLimiter::hit($key, 60);
-        return back()->withErrors(['email' => 'Invalid email or password.'])->with('login_type', $request->input('login-type'));
-    }
-
-    if (!$user->is_activated) {
-        $lastSent = session('last_otp_sent') ?? 0;
-        $cooldown = 180; // 3 minutes
-
-        // Only send OTP if cooldown passed
-        if ((time() - $lastSent) >= $cooldown) {
-            session([
-        'getEmail' => $user->email,
-        'last_otp_sent' => time(), // ✅ save timestamp
-    ]);
-            $this->sendOtp($user);
-        }
-
-        $remaining = max(0, $cooldown - (time() - $lastSent));
-
-        return back()->withErrors([
-            'emailNotActivated' => $remaining > 0
-                ? "Your account is not activated. Please wait {$remaining} seconds before requesting a new OTP."
-                : "Your account is not activated. A verification code has been sent to your email."
-        ])    ->with('login_type', $request->input('login-type'));
-    }
-    if (!$user->is_approved) {
-        return back()->withErrors(['emailNotApproved' => 'Your account has not been approved yet.'])->with('login_type', $request->input('login-type'));
-    }
-        // Successful login
-        RateLimiter::clear($key);
-        $request->session()->regenerate();
-
-        return redirect()->route('user.show', $user->id);
-    }
-
-
-}
-
+#region Login - DEPRECATED
+    // DEPRECATED: Use LoginController instead
+    // This login method is no longer used - all authentication goes through LoginController
+    // which uses AdminAuthService and UserAuthService
 #endregion
 
 #region Verify-Account

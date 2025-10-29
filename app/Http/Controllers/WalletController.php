@@ -22,17 +22,26 @@ class WalletController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $wallet = Wallet::firstOrCreate(['user_id' => $user->id], ['balance' => 0]);
-        $transactions = WalletTransaction::where('user_id', $user->id)
-            ->latest()->paginate(20);
+        $wallet = $user->wallet;
 
-        // --- [B2B Wallet] Role-aware landing: render tailored views for buyer/seller (non-destructive) ---
-        $role = (string) ($user->role ?? 'buyer');
-        if (strtolower($role) === 'supplier') {
+        if (!$wallet) {
+            $wallet = Wallet::create([
+                'user_id' => $user->id,
+                'balance' => 0,
+            ]);
+        }
+
+        $transactions = WalletTransaction::where('user_id', $user->id)
+            ->with('receipts')
+            ->latest()
+            ->paginate(10);
+
+        // Role-aware view rendering
+        $role = strtolower((string) ($user->role ?? 'buyer'));
+        if ($role === 'supplier') {
             return view('wallet.seller.index', compact('wallet', 'transactions'));
         }
-        Log::info('User role: ' . $role);
-        // Default to buyer view
+        
         return view('wallet.buyer.index', compact('wallet', 'transactions'));
     }
 
@@ -43,12 +52,74 @@ class WalletController extends Controller
         $perPage = max(5, min(100, (int) $request->input('per_page', 50)));
         $filters = $request->only(['type','status','from','to','reference']);
         $transactions = WalletTransaction::where('user_id', $userId)
+            ->with('receipts')
             ->filter($filters)
             ->latest()
             ->paginate($perPage);
-        return response()->json([
-            'transactions' => $transactions,
-        ]);
+        
+        // Add payment_reference for top-ups
+        $transactions->getCollection()->transform(function ($transaction) {
+            if ($transaction->type === WalletTransaction::TYPE_TOPUP && $transaction->reference) {
+                $topup = \App\Models\WalletTopup::where('reference', $transaction->reference)
+                    ->select('id', 'reference', 'reference_number')
+                    ->first();
+                $transaction->payment_reference = $topup->reference_number ?? null;
+            } else {
+                $transaction->payment_reference = null;
+            }
+            
+            return $transaction;
+        });
+        
+        return response()->json(['transactions' => $transactions]);
+    }
+
+    // GET /wallet/transactions/{id}
+    public function showTransaction(Request $request, $id)
+    {
+        $user = $request->user();
+        
+        $transaction = WalletTransaction::with([
+            'wallet:id,user_id,balance,currency',
+            'order:id,order_number,total_amount,status',
+            'admin:id,email,user,role',
+            'receipts' => function($query) {
+                $query->latest('uploaded_at');
+            }
+        ])
+        ->where('user_id', $user->id)
+        ->findOrFail($id);
+
+        // Get related top-up request if this is a top-up transaction
+        $topup = null;
+        $topupSignedUrl = null;
+        if ($transaction->type === WalletTransaction::TYPE_TOPUP && $transaction->reference) {
+            $topup = \App\Models\WalletTopup::where('reference', $transaction->reference)
+                ->where('user_id', $user->id)
+                ->first();
+            
+            // Generate signed URL for top-up receipt if exists
+            if ($topup && $topup->receipt_path) {
+                $receiptService = app(\App\Services\ReceiptStorageService::class);
+                $topupSignedUrl = $receiptService->getSignedUrl($topup->receipt_path, 3600);
+            }
+        }
+
+        // Generate signed URL for transaction receipt if exists
+        $receiptSignedUrl = null;
+        if ($transaction->receipts->isNotEmpty()) {
+            $receipt = $transaction->receipts->first();
+            $receiptService = app(\App\Services\ReceiptStorageService::class);
+            $receiptSignedUrl = $receiptService->getSignedUrl($receipt->file_path, 3600);
+        }
+
+        // Role-aware view rendering
+        $role = strtolower((string) ($user->role ?? 'buyer'));
+        if ($role === 'supplier') {
+            return view('wallet.seller.transaction-detail', compact('transaction', 'topup', 'topupSignedUrl', 'receiptSignedUrl'));
+        }
+        
+        return view('wallet.buyer.transaction-detail', compact('transaction', 'topup', 'topupSignedUrl', 'receiptSignedUrl'));
     }
 
     // POST /wallet/top-up

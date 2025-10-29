@@ -55,12 +55,27 @@ class WalletTransaction extends Model
     protected $casts = [
         'meta' => 'array',
     ];
+    
+    protected $with = ['receipts'];
     // --- [End Additions] ---
 
     public function admin(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Admin::class, 'action_by_admin_id');
     }
+
+    // --- [Receipt Upload] Added relationship to transaction receipts ---
+    public function receipts(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(TransactionReceipt::class, 'transaction_id');
+    }
+
+    // Helper to get the first/primary receipt
+    public function receipt(): ?\Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(TransactionReceipt::class, 'transaction_id')->latestOfMany('uploaded_at');
+    }
+    // --- [End Additions] ---
 
     // Simple filter scopes
     public function scopeFilter($query, array $filters)

@@ -30,6 +30,31 @@ class EventServiceProvider extends ServiceProvider
     ];
 
     /**
+     * Determine if events and listeners should be automatically discovered.
+     *
+     * Disabled to prevent double registration of listeners.
+     * All listeners must be explicitly registered in the $listen array.
+     *
+     * @return bool
+     */
+    public function shouldDiscoverEvents(): bool
+    {
+        \Log::info('EventServiceProvider::shouldDiscoverEvents() called, returning false');
+        return false;
+    }
+    
+    /**
+     * Get the events and handlers.
+     *
+     * @return array
+     */
+    public function listens()
+    {
+        \Log::info('EventServiceProvider::listens() called', ['listen' => $this->listen]);
+        return $this->listen;
+    }
+
+    /**
      * Register any events for your application.
      */
     public function boot(): void

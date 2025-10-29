@@ -22,7 +22,9 @@ class WalletTopupTest extends TestCase
         $this->actingAs($user);
 
         $payload = [
+            'reference_number' => 'TEST-REF-' . uniqid(),
             'amount' => 1234.56,
+            'mode' => 'bank_transfer',
             'receipt' => UploadedFile::fake()->image('receipt.jpg'),
         ];
 
@@ -30,9 +32,11 @@ class WalletTopupTest extends TestCase
         $res->assertCreated();
         $res->assertJsonPath('data.status', WalletTopup::STATUS_PENDING);
         $res->assertJsonPath('data.amount', 1234.56);
+        $res->assertJsonPath('data.reference_number', $payload['reference_number']);
 
         $this->assertDatabaseHas('wallet_topups', [
             'user_id' => $user->id,
+            'reference_number' => $payload['reference_number'],
             'amount' => 1234.56,
             'status' => WalletTopup::STATUS_PENDING,
         ]);
@@ -53,8 +57,10 @@ class WalletTopupTest extends TestCase
         $topup = WalletTopup::create([
             'user_id' => $user->id,
             'wallet_id' => optional($user->wallet)->id,
+            'reference_number' => 'TEST-REF-' . uniqid(),
             'amount' => 500.00,
             'currency' => 'PHP',
+            'mode' => 'bank_transfer',
             'status' => WalletTopup::STATUS_PENDING,
             'reference' => strtoupper(uniqid('WTU-TEST-')),
             'requested_at' => now(),
@@ -94,8 +100,10 @@ class WalletTopupTest extends TestCase
         $topup = WalletTopup::create([
             'user_id' => $user->id,
             'wallet_id' => optional($user->wallet)->id,
+            'reference_number' => 'TEST-REF-' . uniqid(),
             'amount' => 300.00,
             'currency' => 'PHP',
+            'mode' => 'bank_transfer',
             'status' => WalletTopup::STATUS_PENDING,
             'reference' => strtoupper(uniqid('WTU-TEST-')),
             'requested_at' => now(),
@@ -132,8 +140,10 @@ class WalletTopupTest extends TestCase
         $topup = WalletTopup::create([
             'user_id' => $user->id,
             'wallet_id' => optional($user->wallet)->id,
+            'reference_number' => 'TEST-REF-' . uniqid(),
             'amount' => 750.00,
             'currency' => 'PHP',
+            'mode' => 'bank_transfer',
             'status' => WalletTopup::STATUS_PENDING,
             'reference' => strtoupper(uniqid('WTU-TEST-')),
             'requested_at' => now(),
@@ -151,5 +161,36 @@ class WalletTopupTest extends TestCase
         $wallet = Wallet::where('user_id', $user->id)->first();
         $this->assertEquals(750.00, (float) $wallet->balance, 'Balance should be incremented once');
         $this->assertEquals(1, WalletTransaction::where('reference', $topup->reference)->count());
+    }
+
+    public function test_duplicate_reference_number_is_rejected(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $referenceNumber = 'TEST-REF-' . uniqid();
+
+        // First submission should succeed
+        $payload1 = [
+            'reference_number' => $referenceNumber,
+            'amount' => 100.00,
+            'mode' => 'bank_transfer',
+        ];
+
+        $res1 = $this->postJson('/wallet/topups', $payload1);
+        $res1->assertCreated();
+
+        // Second submission with same reference number should fail
+        $payload2 = [
+            'reference_number' => $referenceNumber,
+            'amount' => 200.00,
+            'mode' => 'online_payment',
+        ];
+
+        $res2 = $this->postJson('/wallet/topups', $payload2);
+        $res2->assertStatus(422);
+        $res2->assertJsonValidationErrors(['reference_number']);
+        $res2->assertJsonPath('errors.reference_number.0', 'This reference number has already been used. Please check your previous submissions or use a different reference number.');
     }
 }

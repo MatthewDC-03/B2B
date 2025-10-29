@@ -8,4 +8,6 @@ return [
     'bucket' => env('SUPABASE_BUCKET', 'products'),
     // Dedicated bucket for company logos
     'bucket_company_logo' => env('SUPABASE_BUCKET_COMPANY_LOGO', 'company_logo'),
+    // Private bucket for payment receipts (wallet transactions & top-ups)
+    'bucket_payment_receipts' => env('SUPABASE_BUCKET_PAYMENT_RECEIPTS', 'payment_receipts'),
 ];
